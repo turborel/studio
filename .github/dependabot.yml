@@ -28,6 +28,9 @@ updates:
         versions: [">=19"]
       - dependency-name: "@types/react-dom"
         versions: [">=19"]
+      # marked stays at 4, Glide Data Grid's peer (D13).
+      - dependency-name: "marked"
+        versions: [">=5"]
       # TypeScript stays below 6.1 while typescript-eslint supports no
       # later (D18).
       - dependency-name: "typescript"
