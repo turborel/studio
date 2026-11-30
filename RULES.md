@@ -50,7 +50,7 @@ Each is told in full in [§7](#7-the-decisions).
 | **Studio's own** | |
 | D9 | Tauri 2 for the desktop shell |
 | D10 | turborel-client, a git dependency at a pinned commit |
-| D11 | React 18, the version Glide Data Grid supports |
+| D11 | React 19 |
 | D12 | CodeMirror 6 for the SQL editor |
 | D13 | Glide Data Grid for results |
 | D14 | dockview for the dockable panels |
@@ -532,13 +532,19 @@ The review checklist:
   turborel-client is the reference client; a pin makes each build the
   same.
 
-#### D11. React 18, the version Glide Data Grid supports
+#### D11. React 19
 
-- **Chosen:** `react` and `react-dom` 18.3.1, `@types/react` 18.3.31 and
-  `@types/react-dom` 18.3.7; MIT.
-- **Readiness:** React 18.3 is a stable release its makers support.
-- *Why:* Glide Data Grid 6.0.3 (D13) supports React up to 18; React 19
-  waits for a release of it that supports 19.
+- **Chosen:** `react` and `react-dom` 19.3.1, `@types/react` and
+  `@types/react-dom` 19.3.0; MIT.
+- **Readiness:** React 19.3 is a stable release its makers support; 18
+  has had no release since 18.3.1, while their fixes come to the 19
+  lines.
+- **Glide Data Grid:** its 6.0.3 (D13) names React 16 to 18 as its
+  peers. Its makers' README names 16 to 19, and their main line added
+  19 to those peers alone, with no change to the grid's code, in a
+  release not yet stable; `package.json`'s `overrides` gives the grid
+  Studio's React until a stable release names 19.
+- *Why:* the React its makers fix.
 
 #### D12. CodeMirror 6 for the SQL editor
 
@@ -553,8 +559,8 @@ The review checklist:
 - **Chosen:** `@glideapps/glide-data-grid` 6.0.3, MIT, with its peer
   packages `lodash` 4.18.1, `marked` 4.3.0 and
   `react-responsive-carousel` 3.2.23, from M5; `minimatch` 11.0.4 put
-  under its build tool's packages, whose own was found vulnerable.
-  `marked` stays at 4, the grid's peer.
+  under its build tool's packages, whose own was found vulnerable, and
+  Studio's React given it (D11); `marked` stays at 4, the grid's peer.
 - **Readiness:** 6.0.3 is its makers' latest stable release.
 - **Use:** a canvas grid that asks for the cells it draws, so the
   backend's pages fill it as it scrolls (R-SAFE-1). A header's click

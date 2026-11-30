@@ -16,6 +16,13 @@ Code never cites this file (R-DOC-5).
   own CREATE, and marks no line where a pause does not fall where it
   says; with it, `routine_text` gives it in place of the CREATE.
 
+## M5 Results
+
+- Waiting on Glide Data Grid: a stable release whose peers name React
+  19, its makers' main line's already; with it, `package.json`'s
+  `overrides` gives the grid Studio's React no more (D11), and `marked`
+  moves to the peer that release names (D13).
+
 ## M6 Data
 
 - Parquet files imported, once a crate fits R-DEP-2: the Apache Arrow

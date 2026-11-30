@@ -36,16 +36,16 @@
     "dockview-react": "8.9.1",
     "lodash": "4.18.1",
     "marked": "4.3.0",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "react-responsive-carousel": "3.2.23"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@tauri-apps/cli": "2.12.6",
     "@testing-library/react": "16.3.3",
-    "@types/react": "18.3.31",
-    "@types/react-dom": "18.3.7",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "@vitest/coverage-v8": "5.1.1",
     "eslint": "10.15.0",
@@ -64,6 +64,10 @@
     },
     "@linaria/react": {
       "minimatch": "11.0.4"
+    },
+    "@glideapps/glide-data-grid": {
+      "react": "$react",
+      "react-dom": "$react-dom"
     }
   }
 }

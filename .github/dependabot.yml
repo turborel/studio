@@ -19,15 +19,6 @@ updates:
     commit-message:
       prefix: build
     ignore:
-      # React stays at 18 while Glide Data Grid supports no later (D11).
-      - dependency-name: "react"
-        versions: [">=19"]
-      - dependency-name: "react-dom"
-        versions: [">=19"]
-      - dependency-name: "@types/react"
-        versions: [">=19"]
-      - dependency-name: "@types/react-dom"
-        versions: [">=19"]
       # marked stays at 4, Glide Data Grid's peer (D13).
       - dependency-name: "marked"
         versions: [">=5"]
