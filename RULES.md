@@ -1596,8 +1596,8 @@ The review checklist:
   documentation site show the one of the reader's theme. A scene that
   fails is pictured beside the images, and the run fails.
 - **Where it runs:** where tauri-driver runs, Linux under a display
-  server: the workflow `screenshots` runs it as the window's code changes
-  on main, or by hand, with the nightly image's server, and keeps the
+  server: the workflow `screenshots` runs it as the window's code or
+  its packages change on main, or by hand, with the nightly image's server, and keeps the
   images as an artifact, which a person commits; it never commits, and
   holds no change back.
 - **Kept current:** the images are made again as the window changes;

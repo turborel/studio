@@ -3,9 +3,9 @@
 # database, by `cargo xtask screenshots`, in each theme. The images are
 # kept as an artifact, to be committed under doc/images/ by a person,
 # with any scene that failed pictured beside them. It runs when the
-# window's code changes on main, or by hand; it never commits, and a
-# failure here holds no change back. Every action is pinned by its full
-# commit SHA, its version in a comment.
+# window's code or its packages change on main, or by hand; it never
+# commits, and a failure here holds no change back. Every action is
+# pinned by its full commit SHA, its version in a comment.
 name: screenshots
 
 on:
@@ -21,6 +21,8 @@ on:
       - "xtask/src/images.rs"
       - "xtask/src/webdriver.rs"
       - "xtask/screenshots/**"
+      - "package.json"
+      - "package-lock.json"
   workflow_dispatch:
 
 # A newer push replaces a run still waiting; one started finishes.
