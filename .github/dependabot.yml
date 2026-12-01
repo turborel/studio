@@ -22,10 +22,17 @@ updates:
       # marked stays at 4, Glide Data Grid's peer (D13).
       - dependency-name: "marked"
         versions: [">=5"]
-      # TypeScript stays below 6.1 while typescript-eslint supports no
-      # later (D18).
+      # TypeScript takes no new major, and stays below 6.1, until
+      # typescript-eslint supports 7: its peers stop below 6.1, and lint
+      # cannot run on a TypeScript it does not read (D18).
       - dependency-name: "typescript"
         versions: [">=6.1"]
+        update-types: ["version-update:semver-major"]
+    groups:
+      # TypeScript moves with typescript-eslint, which reads it, in one
+      # proposal.
+      typescript:
+        patterns: ["typescript", "typescript-eslint", "@typescript-eslint/*"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

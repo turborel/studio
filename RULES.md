@@ -625,7 +625,9 @@ The review checklist:
   `typescript-eslint` 8.73.0, `eslint-plugin-react-hooks` and `globals`;
   `prettier` 3.10.1; `vitest` 5.1.1 with `@vitest/coverage-v8`, `jsdom`
   and `@testing-library/react`. MIT, TypeScript Apache-2.0.
-- **TypeScript 6.0:** the newest that typescript-eslint supports.
+- **TypeScript 6.0:** the newest that typescript-eslint supports;
+  Dependabot proposes TypeScript and typescript-eslint together, and no
+  major of TypeScript until typescript-eslint supports it.
 - **Readiness:** each a stable release its makers support.
 - *Why:* the standard tools of a React front end on Vite, one of each.
 

@@ -22,6 +22,10 @@ Code never cites this file (R-DOC-5).
   19, its makers' main line's already; with it, `package.json`'s
   `overrides` gives the grid Studio's React no more (D11), and `marked`
   moves to the peer that release names (D13).
+- If no stable release of Glide Data Grid names React 19 by 2027-02-01,
+  a maintained grid that supports React 19 weighed in its place (D13,
+  R-DEP-1); the override goes either way, with that release or with the
+  grid.
 
 ## M6 Data
 
