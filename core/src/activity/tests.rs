@@ -1,5 +1,6 @@
 //! The recorder and its files, without a server.
 
+use super::heat::{Counted, IndexCount};
 use super::probes::{Counts, Read, SessionRow, StatementRow};
 use super::recorder::{KEPT_MS, MAX_BYTES, Recorder};
 use super::{Activity, MAX_FILE_BYTES, Source};
@@ -102,8 +103,9 @@ fn a_recording_keeps_at_most_its_bytes() {
     assert!(at > 1_000, "many seconds kept before the first let go");
 }
 
-/// [DESIGN] D76 [RULE] R-FMT-1 R-SEC-2: a recording saved is opened again
-/// whole, each text once in its file, its owner's alone; a file of another
+/// [DESIGN] D76 [DESIGN] D78 [RULE] R-FMT-1 R-SEC-2: a recording saved is
+/// opened again whole, its hot indexes with it, each text once in its file,
+/// its owner's alone; a file of another
 /// format, or naming a text it has not, or too long, is refused.
 #[test]
 fn a_recording_is_saved_and_opened() {
@@ -112,6 +114,9 @@ fn a_recording_is_saved_and_opened() {
     let mut recorder = Recorder::new();
     recorder.record(1_000, read(1, &[("RUNNING", Some("LOCK"), 1)], "UPDATE T SET V = 3"));
     recorder.record(2_000, read(4, &[], "UPDATE T SET V = 3"));
+    let index = |searches| IndexCount { schema: "ANN".into(), table: "T".into(), index: "T_K".into(), searches, entries_read: searches };
+    recorder.heat_mut().record(1_000, Counted { indexes: vec![index(1)], cut: false });
+    recorder.heat_mut().record(2_000, Counted { indexes: vec![index(9)], cut: false });
     activity.insert_for_tests(7, recorder);
     activity.save(7, "orders", &path).unwrap();
     let text = std::fs::read_to_string(&path).unwrap();
@@ -126,6 +131,8 @@ fn a_recording_is_saved_and_opened() {
     assert_eq!(opened.points, activity.view(Source::Connection { connection: 7 }, "orders").unwrap().points);
     let detail = activity.detail(Source::File, 1_000).unwrap().unwrap().detail;
     assert_eq!(detail.sessions[0].text.as_deref(), Some("UPDATE T SET V = 3"));
+    assert_eq!(activity.heat(Source::File, 2_000).unwrap(), activity.heat(Source::Connection { connection: 7 }, 2_000).unwrap());
+    assert_eq!(activity.heat(Source::File, 2_000).unwrap().map(|h| h.indexes[0].searches), Some(8));
     std::fs::write(&path, text.replacen("\"format\": 1", "\"format\": 2", 1)).unwrap();
     assert!(activity.open(&path).unwrap_err().message.contains("format 2"));
     let stray = text.replacen("\"texts\": [", "\"texts\": [\"spare\",", 1).replace("\"text\": 0", "\"text\": 9");
@@ -151,6 +158,8 @@ fn the_manuals_recording_is_read() {
     assert_eq!(detail.sessions[0].text.as_deref(), Some("UPDATE T SET V = 3 WHERE K = 1"));
     assert_eq!((detail.sessions[0].statement_ms, detail.sessions[0].transaction_ms), (Some(2_400), Some(2_400)));
     assert_eq!(detail.statements[0].text.as_deref(), Some("SELECT V FROM T WHERE K = ?"));
+    let heat = activity.heat(Source::File, 1_795_046_400_000).unwrap().unwrap();
+    assert_eq!((heat.indexes[0].index.as_str(), heat.tables[0].searches), ("T_K", 60));
     assert_eq!((second.blocking[0].id.as_str(), second.blocking[0].waiters[0].id.as_str()), ("8", "7"));
 }
 

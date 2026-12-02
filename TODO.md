@@ -80,6 +80,16 @@ manual, tests and README (D82, D83, D84):
   a range split or moved said in words as a member's role is (D79), in
   place of its "needs a newer server".
 
+- Waiting on Turborel: each table's own reads and writes counted, in
+  TABLE_STATISTICS or a view beside it. With them, activity's hot tables
+  show each table's rows read and written per second beside its reads
+  through its indexes, and the heatmap gives a table its heat of them.
+- Waiting on Turborel: a stable identifier of each statement's plan, and
+  a histogram of its calls' times, in STATEMENT_STATISTICS or a view
+  beside it. With them, a slower statement's alert shows the plan it ran
+  before and the one it runs now side by side, read of the plan's
+  identifier as it changed, and its calls' percentiles before and after
+  in place of their means.
 - Waiting on Turborel: a running statement's progress, as CONNECTIONS or
   a view of its own tells it, the rows read so far and the plan's
   estimate, and of a query spread over several nodes, each node's. With
