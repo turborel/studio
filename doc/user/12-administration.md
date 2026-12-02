@@ -100,7 +100,8 @@ another tab or panel is shown.
 Each second is five small queries of the views below, each reading only
 what the tab shows. The recording's own session is left out of what it
 counts and shows, as is any other Studio's, by the name it tells the
-server, `Turborel Studio activity`.
+server, `Turborel Studio activity`; and so are the statements it runs,
+each of which names the view it reads `STUDIO_ACTIVITY_PROBE`.
 
 | Chart | What it shows, each second | Of the view |
 |---|---|---|
