@@ -298,7 +298,7 @@ The query runs at once, then at each interval, as it is sorted and
 filtered, with the values its parameters were given, on the worksheet's
 connection. A run begins only once the one before has ended: a run that
 takes longer than the interval holds the next back. While the window is
-hidden or minimized none runs, and once it is shown the one held back
+hidden or minimised none runs, and once it is shown the one held back
 runs. **Pause Watching** holds the runs back until **Resume Watching**.
 The runs are not kept in the history or the timings.
 

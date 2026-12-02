@@ -4,6 +4,7 @@ import type { Ran, StudioError } from "../ipc/connections";
 import { SESSION } from "../test/backend";
 import { catalogBackend, must, opened, refused, settle } from "../test/catalog";
 import { closeRun } from "../results/actions";
+import { told } from "./actions";
 import { loadTable } from "./catalog";
 import { runStatements } from "./running";
 import type { Store } from "./store";
@@ -325,15 +326,27 @@ describe("the watches' timers", () => {
     stop();
   });
 
-  it("run none while the window is hidden, and the skipped one once it is shown [DESIGN] D80", async () => {
+  it("run none while the window is hidden, and the skipped one once it is shown [DESIGN] D80 [DESIGN] D81", async () => {
     const { stop, runs } = await watching();
-    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
     await pass(30000);
     document.dispatchEvent(new Event("visibilitychange"));
     await settle();
     expect(runs()).toBe(1);
-    Object.defineProperty(document, "hidden", { configurable: true, value: false });
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
     document.dispatchEvent(new Event("visibilitychange"));
+    await settle();
+    expect(runs()).toBe(2);
+    stop();
+  });
+
+  it("run none while the backend tells the window minimised, and the skipped one once it is restored [DESIGN] D80 [DESIGN] D81", async () => {
+    const { stop, runs, store } = await watching();
+    told(store, { kind: "window", shown: false });
+    await pass(30000);
+    await settle();
+    expect(runs()).toBe(1);
+    told(store, { kind: "window", shown: true });
     await settle();
     expect(runs()).toBe(2);
     stop();

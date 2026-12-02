@@ -15,6 +15,7 @@ import { editTarget } from "../results/edits";
 import { wrapped } from "../results/requery";
 import { type Changes, changesText, COMPARED_ROWS, watchChanges, type WatchInterval } from "../results/watch";
 import { session } from "./actions";
+import { windowShown } from "./shown";
 import { tableKey } from "../explorer/catalogState";
 import { failure, failureText, lobKeys, message, sessionAgain } from "./running";
 import type { Store } from "./store";
@@ -248,15 +249,33 @@ function endLost(store: Store): void {
   }
 }
 
+/** Calls `shown` as the window is shown again: its page made visible, or the backend telling it restored (RULES.md D81). What stops it. */
+function whenShownAgain(store: Store, shown: () => void): () => void {
+  let was = store.current().windowShown;
+  const stop = store.subscribe(() => {
+    const now = store.current().windowShown;
+    if (now && !was) {
+      shown();
+    }
+    was = now;
+  });
+  document.addEventListener("visibilitychange", shown);
+  return () => {
+    stop();
+    document.removeEventListener("visibilitychange", shown);
+  };
+}
+
 /**
  * Runs the window's watched queries, each on a timer of its worksheet's interval, as the window's store says: none
- * while the window is hidden, those skipped then run once it is shown again. What stops it all.
+ * while the window is minimised or hidden (RULES.md D81), those skipped then run once it is shown again. What stops
+ * it all.
  */
 export function watchQueries(store: Store): () => void {
   const timers = new Map<string, Timer>();
   const skipped = new Set<string>();
   const tick = (id: string) => {
-    if (document.hidden) {
+    if (!windowShown(store)) {
       skipped.add(id);
       return;
     }
@@ -281,7 +300,7 @@ export function watchQueries(store: Store): () => void {
     }
   };
   const shown = () => {
-    if (document.hidden) {
+    if (!windowShown(store)) {
       return;
     }
     for (const id of skipped) {
@@ -291,10 +310,10 @@ export function watchQueries(store: Store): () => void {
   };
   const stop = store.subscribe(reconcile);
   reconcile();
-  document.addEventListener("visibilitychange", shown);
+  const unshown = whenShownAgain(store, shown);
   return () => {
     stop();
-    document.removeEventListener("visibilitychange", shown);
+    unshown();
     for (const timer of timers.values()) {
       clearInterval(timer.handle);
     }

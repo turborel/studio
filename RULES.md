@@ -2077,7 +2077,7 @@ The review checklist:
 - **One at a time:** each worksheet's watch on a timer of the front
   end's (`ui/state/watching.ts`), no thread of its own (R-SAFE-5); a run
   begins only once the one before has ended, none while the window is
-  hidden, and one once it is shown again. Each run is one statement on
+  minimised or hidden (D81), and one once it is shown again. Each run is one statement on
   the worksheet's own connection, through its worker (D24), as sorted
   and filtered, with its parameters' values; kept in neither the
   history nor the timings. None runs while the result's rows are edited.
