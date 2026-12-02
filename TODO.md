@@ -63,6 +63,15 @@ Code never cites this file (R-DOC-5).
   one presenting and one joining directly; then both through a
   `studio-relay` on a third, reached by its address and fingerprint.
 
+## M11 Administration
+
+- Waiting on Turborel: how a database spread over many nodes splits its
+  data into ranges, as a view of the Information Schema. With it, the
+  monitor's Replication tab shows each range, its leader and its
+  replicas, and the page masters, read again at the monitor's interval,
+  a range split or moved said in words as a member's role is (D79), in
+  place of its "needs a newer server".
+
 ## M12 Polish and the security audit
 
 - The keychain checked by hand on Windows and Linux, as on macOS, by the
