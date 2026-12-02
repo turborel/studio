@@ -124,7 +124,7 @@ fn a_recording_is_saved_and_opened() {
     let opened = activity.open(&path).unwrap();
     assert_eq!((opened.name.as_str(), opened.points.len()), ("orders", 2));
     assert_eq!(opened.points, activity.view(Source::Connection { connection: 7 }, "orders").unwrap().points);
-    let detail = activity.detail(Source::File, 1_000).unwrap().unwrap();
+    let detail = activity.detail(Source::File, 1_000).unwrap().unwrap().detail;
     assert_eq!(detail.sessions[0].text.as_deref(), Some("UPDATE T SET V = 3"));
     std::fs::write(&path, text.replacen("\"format\": 1", "\"format\": 2", 1)).unwrap();
     assert!(activity.open(&path).unwrap_err().message.contains("format 2"));
@@ -146,7 +146,27 @@ fn the_manuals_recording_is_read() {
     let activity = Activity::new();
     let opened = activity.open(&path).unwrap();
     assert_eq!((opened.name.as_str(), opened.points.len(), opened.points[0].waiting_lock), ("Orders", 1, 1));
-    let detail = activity.detail(Source::File, 1_795_046_400_000).unwrap().unwrap();
+    let second = activity.detail(Source::File, 1_795_046_400_000).unwrap().unwrap();
+    let detail = &second.detail;
     assert_eq!(detail.sessions[0].text.as_deref(), Some("UPDATE T SET V = 3 WHERE K = 1"));
+    assert_eq!((detail.sessions[0].statement_ms, detail.sessions[0].transaction_ms), (Some(2_400), Some(2_400)));
     assert_eq!(detail.statements[0].text.as_deref(), Some("SELECT V FROM T WHERE K = ?"));
+    assert_eq!((second.blocking[0].id.as_str(), second.blocking[0].waiters[0].id.as_str()), ("8", "7"));
+}
+
+/// [DESIGN] D77 [DOC operator/11-monitoring.md What each session does]: a
+/// session's statement and transaction are timed from when each began to
+/// the database's clock of the same second, not Studio's; a time the
+/// server did not give is none.
+#[test]
+fn a_session_is_timed_by_the_database_clock() {
+    let mut recorder = Recorder::new();
+    let mut second = read(5, &[], "X");
+    second.sessions[0].cells[5] = Some("2026-12-01 11:59:58.500000+00:00".into());
+    second.sessions[0].cells[6] = Some("2026-12-01 12:59:00+01:00".into());
+    second.sessions.push(SessionRow { cells: vec![Some("8".into()), Some("BOB".into()), Some("IDLE".into())] });
+    recorder.record(1_000, second);
+    let detail = recorder.detail(1_000).unwrap();
+    assert_eq!((detail.sessions[0].statement_ms, detail.sessions[0].transaction_ms), (Some(6_500), Some(65_000)));
+    assert_eq!((detail.sessions[1].statement_ms, detail.sessions[1].transaction_ms), (None, None));
 }

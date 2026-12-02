@@ -79,6 +79,13 @@ manual, tests and README (D82, D83, D84):
   a range split or moved said in words as a member's role is (D79), in
   place of its "needs a newer server".
 
+- Waiting on Turborel: a running statement's progress, as CONNECTIONS or
+  a view of its own tells it, the rows read so far and the plan's
+  estimate, and of a query spread over several nodes, each node's. With
+  it, Activity's statements running long show the rows read against the
+  estimate, as a share and in words, and each node's beside its address,
+  in place of saying they need a newer server (RULES.md D77).
+
 ## M12 Polish and the security audit
 
 - The keychain checked by hand on Windows and Linux, as on macOS, by the

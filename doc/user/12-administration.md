@@ -66,7 +66,7 @@ server is not asked for what no one sees.
 
 | Tab | What it shows | Of the view |
 |---|---|---|
-| **Activity** | the server's activity second by second, recorded as asked and kept an hour: statements per second, sessions running and waiting by kind, transactions and rows per second; and the sessions and statements behind any second ([Activity](#activity)) | STATEMENT_STATISTICS, CONNECTIONS, SERVER |
+| **Activity** | the server's activity second by second, recorded as asked and kept an hour: statements per second, sessions running and waiting by kind, transactions and rows per second; and the sessions and statements behind any second, who blocks whom and the statements running long ([Activity](#activity)) | STATEMENT_STATISTICS, CONNECTIONS, SERVER |
 | **Sessions** | each connection the server serves: its ID, user, where it came from, whether it is secure, its state (LOGIN, IDLE or RUNNING), its application, the statement it runs and when it began, when its transaction began, and what it waits on, the lock and the session holding it; above them, each session that waits, in a line; and the attributes each client gave | CONNECTIONS, CONNECTION_ATTRIBUTES |
 | **Statements** | each statement run since the database opened, by its text, its literals written `?`, and its user, the costliest by total time first: its calls, its total, mean and longest time in microseconds, the rows it gave or changed, read and spilled, and when it last ran | STATEMENT_STATISTICS |
 | **Tables and Indexes** | each base table's engine, rows, bytes, whether they are estimated, and when it last changed and was compacted; each index's method, searches and the entries they read since the database opened, its entries, height and bytes | TABLE_STATISTICS, INDEX_STATISTICS |
@@ -129,6 +129,9 @@ and pauses there while the recording goes on; **Follow Live** follows
 the latest again. **Show as Table** gives the minute about the second
 shown as a table, each value as text. Below the charts, the second's:
 
+- who blocks whom ([Who blocks whom](#who-blocks-whom));
+- statements running 2 seconds or longer ([Statements running
+  long](#statements-running-long));
 - sessions, each running a statement or in a transaction: its ID, user
   and state, what it waits on, the lock and the session that holds it,
   when its statement and its transaction began, and its statement's
@@ -144,6 +147,48 @@ where you choose, its owner's alone, and only where your organisation's
 policy allows it ([Appendix E](../appendix/e-policy.md)). **Open Recording…** shows a
 recording of a file in place of the connection's, to go back over an
 incident; **Close** and its name return to the connection's.
+
+#### Who blocks whom
+
+Each session holding a lock another waits on is at a root of a tree,
+the sessions waiting on it beneath, and those waiting on them beneath
+those. It is drawn of the second shown, so it follows the recording
+live and stays on a second chosen; it asks the server nothing more.
+Each row says the session's ID and user, what it does and for how long,
+and how many wait on it, then its statement:
+
+```
+Session 8, BOB: idle in a transaction open 1 min 5 s; 1 waiting on it
+    its statement is not known: the server tells a session's statement only while it runs, and this one is idle in its transaction
+  Session 7, ANN: waits on a lock of ANN.T for 12 s, in a transaction open 20 s; 1 waiting on it
+    UPDATE T SET V = 3 WHERE K = 1
+```
+
+A session idle in a transaction is the commonest holder: the server
+tells when its transaction began, not when it went idle, and gives a
+session's statement only while it runs, so Studio says its statement is
+not known. Times are the database's, from when the statement or the
+transaction began to the server's clock of that second. Sessions that
+wait on each other are said to be in a cycle, and the row where the
+cycle comes back says so. A holder not among the sessions read of the
+second is named all the same.
+
+The tree is walked by the keyboard: the up and down arrows move, the
+right arrow opens a row or goes to the first beneath it, the left arrow
+closes it or goes to the row above it, and Home and End go to the first
+and last. Below it, **Cancel Statement of Session 8** and **End
+Connection 8** act on the row chosen, as in **Sessions**; a recording
+opened of a file has neither.
+
+#### Statements running long
+
+Each session running a statement for 2 seconds or longer, the longest
+first: its ID, user, how long it has run by the database's clock, what
+it waits on and its statement, with **Cancel Statement of Session 5**.
+How far a running statement has got, the rows it has read against its
+plan's estimate, and on each node of a query spread over several, no
+server tells yet, and Studio says it needs a newer server. Studio never
+explains another session's statement to guess at it.
 
 ### Replication
 
@@ -179,7 +224,8 @@ them yet.
 
 In **Sessions**, **Cancel Statement** cancels the statement a running
 session runs, and **End Connection** ends the session; ending one is
-marked as an act that destroys. Studio writes:
+marked as an act that destroys, and asked about first, wherever it is
+asked. Studio writes:
 
 ```sql
 CANCEL CONNECTION 7;
