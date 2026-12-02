@@ -71,11 +71,9 @@ manual, tests and README (D82, D83, D84):
 2. The monitor's tabs, the activity recorder, the cluster view and the
    administration acts disabled by the standing, each with its tip; the
    probes reading nothing the session cannot read.
-3. Workspace views: Developer, Analyst, Administrator and Custom, the
-   default and each saved connection's, switched in one click.
-4. The managed policy on Linux, `/etc/turborel-studio/policy.json`, its
+3. The managed policy on Linux, `/etc/turborel-studio/policy.json`, its
    keys and its locks shown "Turned off by your organisation".
-5. The managed policy on macOS and Windows, once the readers of the
+4. The managed policy on macOS and Windows, once the readers of the
    managed preferences and the registry are decided (R-DEP-1).
 
 ## M12 Polish and the security audit

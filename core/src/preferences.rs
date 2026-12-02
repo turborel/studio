@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::{Result, StudioError};
 use crate::store::{self, FORMAT};
+use crate::workspace_views::WorkspaceView;
 
 /// Studio's settings' file.
 pub const SETTINGS_FILE: &str = "settings.json";
@@ -127,6 +128,9 @@ pub struct Settings {
     /// Whether Explain Analyze of a data change keeps its changes at first,
     /// rather than rolling them back after (RULES.md D61).
     pub analyze_keeps_changes: bool,
+    /// The workspace view of a connection that has none of its own, and of
+    /// the window with none open (RULES.md D83).
+    pub workspace_view: WorkspaceView,
 }
 
 impl Default for Settings {
@@ -148,6 +152,7 @@ impl Default for Settings {
             notify_after_seconds: NOTIFY_AFTER_SECONDS.1,
             plan_view: PlanView::Visual,
             analyze_keeps_changes: false,
+            workspace_view: WorkspaceView::default(),
         }
     }
 }
@@ -189,7 +194,7 @@ impl Settings {
             text("a command", command, MAX_KEY_CHARS)?;
             text("a key", key, MAX_KEY_CHARS)?;
         }
-        Ok(())
+        self.workspace_view.validate()
     }
 
     /// The settings of `dir`'s file, the defaults if there is none.
@@ -268,6 +273,27 @@ impl Layout {
 #[cfg(test)]
 mod tests {
     use super::{KeyScheme, Layout, Settings, ThemeChoice};
+    use crate::workspace_views::{ViewName, ViewPart, WorkspaceView};
+
+    /// [DESIGN] D83 [STUDIO The default and a connection's view]: the default workspace view is
+    /// Administrator's, every panel; one chosen, Custom's panels with it,
+    /// is kept and read back; Custom's panels named twice are refused as
+    /// they are saved, and a view Studio does not know sets the file aside.
+    #[test]
+    fn the_default_workspace_view_is_kept() {
+        let dir = crate::testing::scratch("preferences/view");
+        assert_eq!(Settings::load(&dir).unwrap().workspace_view.view, ViewName::Administrator);
+        let workspace_view = WorkspaceView { view: ViewName::Custom, custom_panels: vec![ViewPart::Explorer, ViewPart::Monitor] };
+        let settings = Settings { workspace_view, ..Settings::default() };
+        settings.save(&dir).unwrap();
+        assert!(std::fs::read_to_string(dir.join(super::SETTINGS_FILE)).unwrap().contains(r#""view": "custom""#));
+        assert_eq!(Settings::load(&dir).unwrap(), settings);
+        let twice = WorkspaceView { view: ViewName::Developer, custom_panels: vec![ViewPart::Plan, ViewPart::Plan] };
+        assert!(Settings { workspace_view: twice, ..Settings::default() }.save(&dir).is_err());
+        std::fs::write(dir.join(super::SETTINGS_FILE), br#"{"format":1,"workspaceView":{"view":"everything"}}"#).unwrap();
+        assert_eq!(Settings::load(&dir).unwrap(), Settings::default());
+        assert!(!dir.join(super::SETTINGS_FILE).exists());
+    }
 
     /// [RULE] R-FMT-1: settings saved are read back, and none saved are the
     /// defaults, as is one a file lacks.
@@ -320,7 +346,10 @@ mod tests {
     fn the_manuals_examples_are_read() {
         let dir = crate::testing::scratch("preferences/manual");
         std::fs::write(dir.join(super::SETTINGS_FILE), crate::testing::manual_json("appendix/d-files.md", "settings.json")).unwrap();
-        assert_eq!(Settings::load(&dir).unwrap().zoom_percent, 110);
+        let settings = Settings::load(&dir).unwrap();
+        assert_eq!(settings.zoom_percent, 110);
+        assert_eq!(settings.workspace_view.view, ViewName::Developer);
+        assert_eq!(settings.workspace_view.custom_panels, [ViewPart::Explorer, ViewPart::Plan, ViewPart::Monitor]);
         std::fs::write(dir.join(super::LAYOUT_FILE), crate::testing::manual_json("appendix/d-files.md", "layout.json")).unwrap();
         assert!(Layout::load(&dir).unwrap().is_some());
     }
