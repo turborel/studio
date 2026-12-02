@@ -180,6 +180,7 @@ const TESTS: &[(&str, Test)] = &[
     ("a_monitor_holders_standing_is_read", standing::a_monitor_holders_standing_is_read),
     ("a_role_creators_standing_is_read", standing::a_role_creators_standing_is_read),
     ("a_plain_users_standing_is_read", standing::a_plain_users_standing_is_read),
+    ("a_plain_users_recording_reads_no_server", standing::a_plain_users_recording_reads_no_server),
     ("set_role_reads_the_standing_again", standing::set_role_reads_the_standing_again),
     ("a_tables_privileges_tell_who_may_grant", standing::a_tables_privileges_tell_who_may_grant),
     ("who_the_session_is_is_shown", standing::who_the_session_is_is_shown),

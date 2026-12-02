@@ -6,6 +6,8 @@
  */
 import { useState } from "react";
 import type { Point, RecordingView, Source, Sources } from "../ipc/activity";
+import { useStanding, withheld } from "../admin/standing";
+import { lower } from "../admin/views";
 import { PolicyButton } from "../shell/Locked";
 import { useStore, useStudio } from "../state/store";
 import { DetailView } from "./DetailView";
@@ -107,6 +109,16 @@ function Status({ shown, told }: { readonly shown: Shown; readonly told: string 
   );
 }
 
+/** What a session without MONITOR is told before and while it records: its own sessions alone, and what grants every one (RULES.md D82). */
+function OwnSessions({ connection }: { readonly connection: number }) {
+  const why = withheld(useStanding(connection), "monitor");
+  return why === null ? null : (
+    <p className="hint">
+      You see your own sessions alone, and other users&apos; statements without their text: every one, {lower(why)}.
+    </p>
+  );
+}
+
 /** The Activity tab of `connection`. */
 export function ActivityTab({ connection }: { readonly connection: number }) {
   const name = useStudio((s) => s.open.find((c) => c.id === connection)?.name ?? "");
@@ -137,6 +149,7 @@ export function ActivityTab({ connection }: { readonly connection: number }) {
           setChosen(null);
         }}
       />
+      <OwnSessions connection={connection} />
       {shown === null ? (
         <p className="hint">
           Record Activity reads this server&apos;s statements, sessions and waits each second on a connection of its

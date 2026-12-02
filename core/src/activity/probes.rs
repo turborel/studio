@@ -209,17 +209,23 @@ fn count(row: &[Cell], i: usize) -> u64 {
 }
 
 /// What the server lets `monitor` read: SERVER's rows, and of them the rows
-/// read and written; CONNECTIONS.
+/// read and written; CONNECTIONS. SERVER, the owner's alone, is not read
+/// at all unless `owner` may be the session's (RULES.md D82), so no probe
+/// reads a view the session sees no rows of.
 ///
 /// # Errors
 ///
 /// The server's failure, but of a view or column it has not.
-pub fn sources(manager: &ConnectionManager, monitor: ConnectionId) -> Result<Sources> {
+pub fn sources(manager: &ConnectionManager, monitor: ConnectionId, owner: bool) -> Result<Sources> {
     // A server that counts no rows read has no such column, refused as a
     // table not defined is (SQLCODE -103): it is read without them.
-    let (server, rows_counted) = match rows(manager, monitor, SERVER_ROWS, (&[], 1))? {
-        Some(found) => (!found.is_empty(), true),
-        None => (rows(manager, monitor, SERVER, (&[], 1))?.is_some_and(|r| !r.is_empty()), false),
+    let (server, rows_counted) = if owner {
+        match rows(manager, monitor, SERVER_ROWS, (&[], 1))? {
+            Some(found) => (!found.is_empty(), true),
+            None => (rows(manager, monitor, SERVER, (&[], 1))?.is_some_and(|r| !r.is_empty()), false),
+        }
+    } else {
+        (false, false)
     };
     let sessions = rows(manager, monitor, GROUPS, (&[], 1))?.is_some();
     Ok(Sources { server, rows: server && rows_counted, sessions })
