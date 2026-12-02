@@ -140,6 +140,40 @@ button:disabled {
   cursor: default;
 }
 
+.status-told {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+}
+
+/* The workspace views (RULES.md D83): the one that applies is pressed, shown by its weight and underline, never by colour alone. */
+.status-views {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.status-views button {
+  border: 1px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 0 6px;
+  border-radius: 3px;
+}
+
+.status-views button[aria-pressed="true"] {
+  font-weight: 700;
+  text-decoration: underline;
+  border-color: currentColor;
+}
+
+.status-views button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
 .status-bar span + span::before {
   content: "·";
   padding-right: 16px;
@@ -192,38 +226,6 @@ button:disabled {
 }
 
 .hint {
-  color: var(--text-muted);
-}
-
-/*
- * What the managed policy turns off (D84): the control stays focusable,
- * muted, its tip shown as text beside it while it is hovered or focused,
- * and named to a screen reader always; no motion.
- */
-[data-locked] {
-  color: var(--text-muted);
-  cursor: not-allowed;
-}
-
-.locked-tip {
-  display: none;
-  position: absolute;
-  z-index: 40;
-  padding: 2px 6px;
-  font-size: 0.85em;
-  white-space: nowrap;
-  color: var(--text);
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  border-radius: 4px;
-}
-
-[data-locked]:hover + .locked-tip,
-[data-locked]:focus-visible + .locked-tip {
-  display: inline-block;
-}
-
-.locked-note {
   color: var(--text-muted);
 }
 

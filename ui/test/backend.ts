@@ -51,6 +51,7 @@ export const SESSION: SessionState = {
   owner: true,
   transport: "tls",
   lost: false,
+  standing: { owner: true, createRole: false, monitor: false, backup: false, administers: [] },
 };
 
 /** The answers every test starts from. */

@@ -201,8 +201,9 @@ impl ConnectionManager {
             .spawn(move || match worker_settings.connect() {
                 Ok(connection) => {
                     let canceller = connection.canceller();
-                    let _ = ready.send(Ok((SessionState::of(&connection), canceller))); // The opener waits for it.
-                    Worker::new(id, connection, spool, events).serve(&inbox);
+                    let mut worker = Worker::new(id, connection, spool, events);
+                    let _ = ready.send(worker.opened().map(|s| (s, canceller))); // The opener waits for it.
+                    worker.serve(&inbox);
                 }
                 Err(failure) => {
                     let _ = ready.send(Err(failure.into())); // The opener waits for it.

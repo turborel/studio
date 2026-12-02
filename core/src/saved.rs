@@ -1,7 +1,8 @@
 //! Saved connections (RULES.md R-FMT-1, R-SEC-1, R-SEC-2): each a name, a
-//! folder, the settings it connects by, its environment and colour, and
-//! whether it is read-only or pinned, kept in a file of format 1 that
-//! holds no secret; its password, if saved, in the keychain alone.
+//! folder, the settings it connects by, its environment and colour,
+//! whether it is read-only or pinned, and its workspace view (D83), kept
+//! in a file of format 1 that holds no secret; its password, if saved, in
+//! the keychain alone.
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -14,6 +15,7 @@ use crate::error::{Result, StudioError};
 use crate::secret::Secret;
 use crate::secrets::SecretStore;
 use crate::store::{self, FORMAT};
+use crate::workspace_views::WorkspaceView;
 
 /// The saved connections' file, in the application's configuration.
 pub const FILE: &str = "connections.json";
@@ -77,6 +79,10 @@ pub struct SavedConnection {
     /// reach (RULES.md D59).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub embedded: Option<SavedEmbedded>,
+    /// Its workspace view, in place of the settings' default, if it has one
+    /// of its own (RULES.md D83).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub workspace_view: Option<WorkspaceView>,
 }
 
 /// An embedded database a saved connection opens: its directory, and
@@ -226,6 +232,9 @@ impl SavedConnection {
         }
         if self.colour.as_deref().is_some_and(|c| !is_colour(c)) {
             return Err(StudioError::misuse("[DESIGN] a colour is written #RRGGBB"));
+        }
+        if let Some(view) = &self.workspace_view {
+            view.validate()?;
         }
         if let Some(embedded) = &self.embedded {
             if embedded.directory.as_os_str().is_empty() {
