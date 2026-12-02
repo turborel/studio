@@ -1,8 +1,9 @@
-import { act, cleanup, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { Blocker, Detail, SessionAt } from "../ipc/activity";
 import { catalogBackend, opened, settle, within } from "../test/catalog";
 import { treeRows } from "./BlockingTree";
 import { DetailView } from "./DetailView";
+import { LongStatements } from "./LongStatements";
 import { doing, duration, longRunning, NEEDS_NEWER_SERVER, NO_STATEMENT_IDLE, statementOf } from "./sessions";
 
 afterEach(() => {
@@ -229,5 +230,14 @@ describe("statements running long", () => {
     expect(doing(session("1", { state: "IDLE" }))).toBe("");
     expect(statementOf(session("1", {}))).toEqual({ unknown: "its statement was not read" });
     expect(longRunning({ ...SECOND, sessions: [session("1", { statementMs: 1999 })] })).toEqual([]);
+  });
+
+  it("shows a long statement of no user named nor text told, what it waits on, and no acts of a file's recording [DESIGN] D77 [RULE] R-UI-4", () => {
+    const bare = session("6", { user: null, waitingOn: "LOCK", statementMs: 5_000 });
+    render(<LongStatements detail={{ ...SECOND, sessions: [bare] }} act={null} />);
+    const row = screen.getByRole("table", { name: "Statements running long" }).textContent;
+    expect(row).toContain("6");
+    expect(row).toContain("LOCK");
+    expect(screen.queryByRole("button", { name: /Cancel/ })).toBeNull();
   });
 });
