@@ -31,8 +31,9 @@ off.
 
 A key Studio does not know, or a value neither true nor false, is
 written to the failures' log ([Files](d-files.md)) and ignored; the
-other keys still hold. A policy that cannot be read, as one that is not
-JSON, of another format, or longer than 64 KiB, turns nothing off:
+other keys still hold. A policy that cannot be read, as a file that is
+not JSON or not a property list, of another format, or longer than 64
+KiB, turns nothing off:
 Studio says so in the window until the notice is dismissed, and writes
 it to the failures' log.
 
@@ -54,4 +55,85 @@ writes it, readable by everyone and writable by root alone:
 ```
 
 Studio reads it as it starts, so a change takes effect when Studio
-starts again. On macOS and Windows, this release reads no policy.
+starts again.
+
+## macOS
+
+On macOS, the policy is the managed preferences of the domain
+`com.turborel.studio`, which a configuration profile installs, by a
+device management service or by hand in **System Settings > General >
+Device Management**. Each key is a property list's `<true/>` or
+`<false/>`. A profile installed for the computer forces them for every
+user; macOS keeps them in
+`/Library/Managed Preferences/com.turborel.studio.plist`. One installed
+for a user forces them for that user, in
+`/Library/Managed Preferences/<user>/com.turborel.studio.plist`. Studio
+reads both, and a feature either turns off is off. A profile's own
+keys, which begin with `Payload`, are passed over.
+
+A profile of one payload, whose `PayloadType` is the domain:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>PayloadContent</key>
+  <array>
+    <dict>
+      <key>PayloadType</key>
+      <string>com.turborel.studio</string>
+      <key>PayloadIdentifier</key>
+      <string>com.example.turborel-studio.policy</string>
+      <key>PayloadUUID</key>
+      <string>5D1E2C3B-4A59-4E6F-8A7B-9C0D1E2F3A4B</string>
+      <key>PayloadVersion</key>
+      <integer>1</integer>
+      <key>adminActs</key>
+      <false/>
+      <key>resultExport</key>
+      <false/>
+      <key>assistant</key>
+      <false/>
+      <key>productionWrites</key>
+      <false/>
+    </dict>
+  </array>
+  <key>PayloadDisplayName</key>
+  <string>Turborel Studio policy</string>
+  <key>PayloadIdentifier</key>
+  <string>com.example.turborel-studio</string>
+  <key>PayloadScope</key>
+  <string>System</string>
+  <key>PayloadType</key>
+  <string>Configuration</string>
+  <key>PayloadUUID</key>
+  <string>0A1B2C3D-4E5F-4A6B-8C7D-8E9F0A1B2C3D</string>
+  <key>PayloadVersion</key>
+  <integer>1</integer>
+</dict>
+</plist>
+```
+
+`PayloadIdentifier` and `PayloadUUID` are the organisation's own: an
+identifier in its reversed domain, and a UUID made for the profile.
+
+## Windows
+
+On Windows, the policy is the registry's key
+`HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Turborel\Studio`, which Group Policy
+or the machine's administrator writes. Each key is a value of its name,
+of the type `REG_DWORD`: 0 turns its feature off, and 1 allows it. A
+value of another type or number is written to the failures' log and
+ignored. With no such key, nothing is turned off. A `.reg` file of the
+same policy:
+
+```reg
+Windows Registry Editor Version 5.00
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Turborel\Studio]
+"adminActs"=dword:00000000
+"resultExport"=dword:00000000
+"assistant"=dword:00000000
+"productionWrites"=dword:00000000
+```

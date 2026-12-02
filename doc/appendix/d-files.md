@@ -33,6 +33,7 @@ machine's administrator keeps it, and Studio never writes it
 | `failures.log` | the configuration | the failures the window did not handle, a line each |
 | `turborel-studio-*` | the cache, `results` | a result's pages, sealed, while it is open |
 | `policy.json` | `/etc/turborel-studio`, on Linux and the other Unix systems | the managed policy, which Studio reads and never writes ([Appendix E](e-policy.md)) |
+| `com.turborel.studio.plist` | `/Library/Managed Preferences`, and its folder of the user, on macOS | the managed policy a configuration profile installs, which Studio reads and never writes ([Appendix E](e-policy.md)) |
 
 A file of Studio's that does not fit, as one an earlier build wrote of
 another shape, too long, not JSON, of another format version, or of a

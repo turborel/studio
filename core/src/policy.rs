@@ -7,9 +7,12 @@
 //! boundary: a lock takes from what the window offers, never from what the
 //! server allows.
 //!
-//! Each platform's reader is chosen by `cfg` (R-PLAT-2): Linux and the
-//! other Unix systems read `/etc/turborel-studio/policy.json`, of format 1
-//! (R-FMT-1), at most `MAX_POLICY_BYTES` (R-SAFE-3).
+//! Each platform's reader is chosen by `cfg` (R-PLAT-2), every one of them
+//! of at most `MAX_POLICY_BYTES` (R-SAFE-3): Linux and the other Unix
+//! systems read `/etc/turborel-studio/policy.json`, of format 1 (R-FMT-1);
+//! macOS the managed preferences of `com.turborel.studio` a configuration
+//! profile installs (`macos`); Windows the registry's
+//! `HKLM\SOFTWARE\Policies\Turborel\Studio` (`windows`).
 
 use std::io::Read as _;
 use std::path::Path;
@@ -197,6 +200,21 @@ impl Managed {
         managed
     }
 
+    /// This policy and `other`, both read: a feature allowed only where
+    /// both allow it, what either tells told.
+    #[must_use]
+    pub fn and(self, other: Managed) -> Managed {
+        let mut policy = self.policy;
+        for lock in Lock::ALL {
+            policy.set(lock, self.policy.allows(lock) && other.policy.allows(lock));
+        }
+        let unreadable = match (self.unreadable, other.unreadable) {
+            (Some(first), Some(second)) => Some(format!("{first} {second}")),
+            (first, second) => first.or(second),
+        };
+        Managed { policy, unreadable, logged: [self.logged, other.logged].concat() }
+    }
+
     /// No policy, as `source` could not be read, `why`: it locks nothing,
     /// and is told.
     pub fn unreadable(source: &str, why: &str) -> Managed {
@@ -260,14 +278,30 @@ pub fn machine() -> Managed {
     read_file(Path::new(POLICY_FILE))
 }
 
-/// The machine's policy, of its platform's place (D84, R-PLAT-2): macOS's
-/// managed preferences and Windows's registry are read by readers of their
-/// own, which this build has not, so no policy is read and none locks
-/// anything.
-#[cfg(not(all(unix, not(target_os = "macos"))))]
+/// The machine's policy, of its platform's place (D84, R-PLAT-2): on
+/// macOS, the managed preferences a configuration profile installs.
+#[cfg(target_os = "macos")]
+pub fn machine() -> Managed {
+    macos::machine()
+}
+
+/// The machine's policy, of its platform's place (D84, R-PLAT-2): on
+/// Windows, the registry's policy key.
+#[cfg(windows)]
+pub fn machine() -> Managed {
+    windows::machine()
+}
+
+/// The machine's policy on a platform of no policy's place D84 names,
+/// neither Unix nor Windows: none, which locks nothing.
+#[cfg(not(any(unix, windows)))]
 pub fn machine() -> Managed {
     Managed::default()
 }
+
+#[cfg(target_os = "macos")]
+pub mod macos;
+pub mod windows;
 
 #[cfg(test)]
 mod tests;

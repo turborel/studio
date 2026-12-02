@@ -75,10 +75,6 @@ manual, tests and README (D82, D83, D84):
    probes reading nothing the session cannot read.
 3. Workspace views: Developer, Analyst, Administrator and Custom, the
    default and each saved connection's, switched in one click.
-4. The managed policy on macOS and Windows: the managed preferences of
-   `com.turborel.studio` and the registry's
-   `HKLM\SOFTWARE\Policies\Turborel\Studio`, of the readers D84 names
-   (S-FILE-13).
 
 The managed policy's lock of saving an activity recording,
 `activityRecordings` (D76), applied where that feature lands, its

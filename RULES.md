@@ -134,7 +134,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `core/src/saved.rs`, `secrets.rs` | saved connections, and the keychain (D16, D28) |
 | `core/src/preferences.rs`, `store.rs` | settings and the layout, and Studio's files of format 1 (R-FMT-1) |
 | `core/src/failures.rs` | the window's failures' log (D49) |
-| `core/src/policy.rs` | the managed policy: its keys, each platform's reader, and the locks the backend enforces (D84) |
+| `core/src/policy.rs`, `policy/` | the managed policy: its keys, each platform's reader (macOS's and Windows's in `policy/`), and the locks the backend enforces (D84) |
 | `ui/shell/Locked.tsx` | what the managed policy turns off, shown "Turned off by your organisation" (D84) |
 | `core/src/jsonl.rs` | the logs of JSON lines: the assistant's and Live Sessions' (D55, D56) |
 | `core/src/assistant/` | the assistant: its settings, policies and guard rails, wire formats, tools, turns and conversations (D55) |
@@ -2172,7 +2172,10 @@ The review checklist:
   Windows, the registry's `HKLM\SOFTWARE\Policies\Turborel\Studio`;
   Linux and the other Unix systems, `/etc/turborel-studio/policy.json`.
   Each read as Studio starts and never written; each platform's reader
-  chosen by `cfg` (R-PLAT-2).
+  chosen by `cfg` (R-PLAT-2). On macOS both the computer's managed
+  preferences and the session's user's are read, a feature either locks
+  off locked, a profile's own `Payload` keys passed over; on Windows each
+  key is a DWORD, 0 or 1.
 - **Readers:** `plist` 1.10.4, MIT, its makers' stable 1.x, for macOS's
   managed preferences; `windows-registry` 0.6.1, MIT or Apache-2.0,
   Microsoft's own of the windows-rs project, for the registry. Each is
