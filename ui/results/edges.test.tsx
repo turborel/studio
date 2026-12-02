@@ -71,7 +71,7 @@ async function holding(r: RunResult): Promise<{ store: Store; id: string }> {
 
 describe("the results' actions at their edges", () => {
   it("leave a run alone that is gone, running, or no query's, and say what the status bar has [DESIGN] D39", async () => {
-    const asked = catalogBackend({ session_state: () => ({ ...SESSION, authorization: "BOB" }) });
+    const asked = catalogBackend({ session_state: () => ({ ...SESSION, signedInAs: "BOB", user: "BOB" }) });
     const { store, id } = await holding(run([["x", "1"]], { sql: "CALL P()" }));
     expect(requeryable(run([]))).toBe(true);
     expect(
@@ -114,7 +114,7 @@ describe("the results' actions at their edges", () => {
     expect(worksheetOf(store.current(), id)?.runs).toEqual([]);
     changeWorksheet(store, id, (w) => ({ ...w, runs: [run([])] }));
     await closeRun(store, id, 1);
-    expect(store.current().open[0]?.session.authorization).toBe("BOB");
+    expect(store.current().open[0]?.session.user).toBe("BOB");
   });
 
   it("keep the rows when the query run again gives none, and copy none of a cell past the result [DESIGN] D39", async () => {
@@ -125,7 +125,7 @@ describe("the results' actions at their edges", () => {
           outcome: { kind: "done", sqlcode: 0, sqlstate: "00000", rowsAffected: null, generated: [] },
           warnings: [],
           serverTime: null,
-          session: { authorization: "ANN" },
+          session: { signedInAs: "ANN", user: "ANN" },
         },
       }),
     });

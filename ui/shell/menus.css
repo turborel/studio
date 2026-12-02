@@ -44,9 +44,15 @@
   color: var(--text-muted);
 }
 
-/* A disabled item's reason, under its name (D84). */
+.context-withheld,
+.context-withheld.context-destructive {
+  color: var(--text-muted);
+}
+
+/* Why an item is withheld, the standing's (D82) or the policy's (D84), under its name, never colour alone (R-UI-2). */
 .context-tip {
   grid-column: 2 / 4;
+  color: var(--text-muted);
   font-size: 0.85em;
 }
 

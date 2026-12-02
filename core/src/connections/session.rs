@@ -78,8 +78,13 @@ pub struct Transaction {
 pub struct SessionState {
     /// The server's product and version.
     pub server: String,
-    /// The session's current authorization identifier.
-    pub authorization: String,
+    /// The user the session signed in as, as the server authenticated it;
+    /// of an embedded database, the user it acts as (RULES.md D59).
+    pub signed_in_as: String,
+    /// The session's current authorization identifier, as the server last
+    /// told it: the signed-in user's until SET SESSION AUTHORIZATION sets
+    /// another (`[DOC client/05-protocol.md Status 'T']`).
+    pub user: String,
     /// Its default schema, as told.
     pub schema: Option<String>,
     /// The database's catalog, as told.
@@ -107,7 +112,8 @@ impl SessionState {
         let yes = |name: &str| connection.setting(name) == Some(status::YES);
         SessionState {
             server: connection.server().to_owned(),
-            authorization: connection.authorization().to_owned(),
+            signed_in_as: connection.authorization().to_owned(),
+            user: told(status::AUTHORIZATION).unwrap_or_else(|| connection.authorization().to_owned()),
             schema: told(status::SCHEMA),
             catalog: told(status::CATALOG),
             transaction: Transaction {

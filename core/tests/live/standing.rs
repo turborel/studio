@@ -3,6 +3,7 @@
 //! may change it, for the owner, a holder of MONITOR, a user who may
 //! create roles and a user of neither.
 
+use turborel_studio_core::catalog::Catalog;
 use turborel_studio_core::connections::manager::ConnectionManager;
 use turborel_studio_core::connections::standing::Standing;
 use turborel_studio_core::events::ConnectionId;
@@ -111,4 +112,49 @@ pub fn set_role_reads_the_standing_again(live: &Live) {
     assert_eq!(became.standing.unwrap(), Standing { monitor: true, ..Standing::default() });
     manager.close(late).unwrap();
     manager.close(owner).unwrap();
+}
+
+/// [DESIGN] D82 [DOC sql/statements/grant.md SYNOPSIS]: the privileges
+/// read with a table's catalog say what its grant and revoke follow: the
+/// table's owner holds each grantable, a user granted one WITH GRANT
+/// OPTION sees it held grantable, and what that user grants it sees
+/// granted by itself.
+pub fn a_tables_privileges_tell_who_may_grant(live: &Live) {
+    as_owner(
+        live,
+        &["CREATE TABLE ANN.ST_LEDGER (ID INTEGER)", &user("ST_CLERK"), "GRANT SELECT ON ANN.ST_LEDGER TO ST_CLERK WITH GRANT OPTION"],
+    );
+    let (manager, _) = live.manager();
+    let owner = live.owner(&manager);
+    let mine = Catalog::of(&manager, owner).table("ANN", "ST_LEDGER").unwrap().privileges;
+    assert!(mine.iter().any(|p| p.grantee == "ANN" && p.privilege == "INSERT" && p.grantable), "{mine:?}");
+    let clerk = connect_as(live, &manager, "ST_CLERK");
+    manager.set_autocommit(clerk, true).unwrap();
+    run(&manager, clerk, "GRANT SELECT ON ANN.ST_LEDGER TO PUBLIC").unwrap();
+    let seen = Catalog::of(&manager, clerk).table("ANN", "ST_LEDGER").unwrap().privileges;
+    assert!(seen.iter().any(|p| p.grantee == "ST_CLERK" && p.privilege == "SELECT" && p.grantable), "{seen:?}");
+    assert!(seen.iter().any(|p| p.grantor == "ST_CLERK" && p.grantee == "PUBLIC"), "{seen:?}");
+    assert!(!seen.iter().any(|p| p.grantee == "ST_CLERK" && p.privilege == "INSERT"), "{seen:?}");
+    manager.close(clerk).unwrap();
+    manager.close(owner).unwrap();
+}
+
+/// [DESIGN] D82 [DOC client/05-protocol.md Status 'T'] [DOC sql/statements/set-role.md DESCRIPTION]:
+/// after SET SESSION AUTHORIZATION the session's user is the one set, the
+/// signed-in user kept apart; after SET ROLE its role is read with the
+/// standing.
+pub fn who_the_session_is_is_shown(live: &Live) {
+    as_owner(live, &[&user("ST_WHO"), "CREATE ROLE ST_WHO_DESK", "GRANT ST_WHO_DESK TO ST_WHO"]);
+    let (manager, _) = live.manager();
+    let id = live.owner(&manager);
+    let before = manager.session(id).unwrap();
+    assert_eq!((before.user.as_str(), before.signed_in_as.as_str()), ("ANN", "ANN"));
+    assert_eq!(before.standing.unwrap().role, None);
+    let became = run(&manager, id, "SET SESSION AUTHORIZATION 'ST_WHO'").unwrap().session;
+    assert_eq!((became.user.as_str(), became.signed_in_as.as_str()), ("ST_WHO", "ANN"));
+    assert_eq!(became.standing.unwrap().role, None);
+    let set = run(&manager, id, "SET ROLE 'ST_WHO_DESK'").unwrap().session;
+    assert_eq!(set.user, "ST_WHO");
+    assert_eq!(set.standing.unwrap().role.as_deref(), Some("ST_WHO_DESK"));
+    manager.close(id).unwrap();
 }

@@ -56,7 +56,8 @@ describe("a table's actions", () => {
           warnings: [],
           serverTime: null,
           session: {
-            authorization: "ANN",
+            signedInAs: "ANN",
+            user: "ANN",
             schema: "ANN",
             transaction: { active: false, autocommit: false, readOnly: false },
           },

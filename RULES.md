@@ -180,7 +180,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `ui/assistant/` | the assistant's panel and settings (D55) |
 | `ui/activity/` | the monitor's Activity: its recording, timeline and the detail of a second (D76); the tree of who blocks whom and the statements running long (D77) |
 | `ui/activity/HeatView.tsx`, `AlertsView.tsx` | Activity's heatmap of the hot tables and indexes, and its slower statements (D78) |
-| `ui/admin/` | the monitor, and the dialogs and menus of users, roles and privileges (D57) |
+| `ui/admin/` | the monitor, its views, sessions and settings, and the dialogs and menus of users, roles and privileges (D57); what the standing offers of them, `standing.ts` (D82) |
 | `ui/admin/Replication.tsx`, `replicaGroup.ts` | the monitor's Replication tab: the members as node cards, the changes between reads, the ranges (D79) |
 | `ui/live/` | Live Sessions' panel, dialogs, the workspace shown and the workspace kept shared (D56) |
 | `ui/debugger/` | the debugger's panel, state and the routine's lines (D73) |
@@ -2386,6 +2386,13 @@ The review checklist:
   may have rolled back what changed it. What another session grants, or
   a CALL or dynamic SQL runs, is seen at the next of these, or a
   reconnection.
+- **Who:** CURRENT_ROLE rides on USERS's row, so the role SET ROLE set
+  costs no read of its own (`Standing.role`); the current user is the
+  status AUTHORIZATION the server sends after SET SESSION AUTHORIZATION
+  (`SessionState.user`), and the user signed in as kept apart
+  (`SessionState.signed_in_as`; of an embedded database, the user it
+  acts as). The status bar and an open connection's tooltip name them,
+  as "ANN (role CLERK), signed in as ADMIN".
 - **Kept:** with the open connection, in its worker
   (`core/src/connections/standing.rs`), and told the window in the
   session's state, `SessionState.standing`, with each statement's
@@ -2419,6 +2426,21 @@ The review checklist:
   cluster view and the probes read nothing the session cannot read, and
   the recorder of a session that sees only its own says so before it
   starts.
+- **Where:** in the monitor (`ui/admin/`), a tab of views the owner's
+  alone (Server, Jobs, Files, Memory, Replication), or the owner's and
+  a BACKUP role's (Backups), is marked `aria-disabled`, its tip its
+  description, and still chosen, showing its tip and reading nothing;
+  Sessions, Statements and Tables and Indexes say in a line what the
+  server narrows for a session without MONITOR; END and CANCEL
+  CONNECTION and the clients' attributes, the owner's, are hidden with
+  a line saying so, as a tip on every row would crowd the table; SET
+  DATABASE's buttons are marked. In the explorer's menus a withheld
+  item keeps its place, reached by the arrow keys, its tip beside it
+  (`MenuEntry.why`). A table privilege's GRANT follows the rows of
+  TABLE_PRIVILEGES read with the table: each ticked held WITH GRANT
+  OPTION by the session's user, PUBLIC or a role it enabled (a row of
+  another grantor); its REVOKE, each granted by the user to that
+  grantee, as a user revokes only what it granted.
 - **Cost:** the three reads above, at connect, after SET ROLE and after
   the statements that may change the standing; nothing on a timer.
 - *Why:* not every user needs to see everything, and an action offered

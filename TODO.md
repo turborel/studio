@@ -68,9 +68,10 @@ Code never cites this file (R-DOC-5).
 What the window offers, built in slices, each a pull request with its
 manual, tests and README (D82, D83, D84):
 
-2. The monitor's tabs, the activity recorder, the cluster view and the
-   administration acts disabled by the standing, each with its tip; the
-   probes reading nothing the session cannot read.
+2. The activity recorder and the cluster view taking the standing as the
+   monitor's tabs do: each view the session cannot read withheld with
+   its tip and not read, and the recorder of a session that sees only
+   its own sessions saying so before it starts (D82).
 
 - Waiting on Turborel: how a database spread over many nodes splits its
   data into ranges, as a view of the Information Schema. With it, the

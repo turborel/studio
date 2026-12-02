@@ -160,7 +160,8 @@ impl EmbeddedWorker {
         let catalog = session.setting(CATALOG_NAME).ok().filter(|v| !v.is_null()).map(|v| v.to_string());
         Ok(SessionState {
             server: format!("{} (embedded)", turborel::product()),
-            authorization: session.current_authorization(),
+            signed_in_as: self.database.user.clone(),
+            user: session.current_authorization(),
             schema: Some(session.default_schema()),
             catalog,
             transaction: Transaction {

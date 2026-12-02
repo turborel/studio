@@ -43,7 +43,8 @@ export type Handler = (args: Record<string, unknown>) => unknown;
 /** A session as a server over TLS tells it. */
 export const SESSION: SessionState = {
   server: "turborel 0.0.0 (alpha)",
-  authorization: "ANN",
+  signedInAs: "ANN",
+  user: "ANN",
   schema: "ANN",
   catalog: "TURBOREL",
   transaction: { active: false, autocommit: false, readOnly: false },
@@ -51,7 +52,7 @@ export const SESSION: SessionState = {
   owner: true,
   transport: "tls",
   lost: false,
-  standing: { owner: true, createRole: false, monitor: false, backup: false, administers: [] },
+  standing: { owner: true, createRole: true, monitor: false, backup: false, administers: [], role: null },
 };
 
 /** The answers every test starts from. */

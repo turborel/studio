@@ -3,7 +3,8 @@
  * secondary button or, from the keyboard, by Shift+F10 or the context
  * menu key on what has the focus; its items of the command registry where
  * a command does what they do, each with its icon and its key, the
- * destructive marked so. The arrows move through it, Right opens a
+ * destructive marked so, one the session's standing withholds with its
+ * reason beside it (D82). The arrows move through it, Right opens a
  * submenu and Left closes it, Enter or Space chooses, Escape closes it
  * and gives the focus back to what opened it.
  */
@@ -31,6 +32,11 @@ export interface MenuEntry {
   /** Whether it destroys: drawn in the colour of danger, and run through the guards as anything typed. */
   readonly destructive?: boolean;
   readonly disabled?: boolean;
+  /**
+   * Why the session's standing withholds it, naming what grants it (RULES.md D82): it stays focused by the keys,
+   * its reason shown beside it and named to a screen reader, and choosing it does nothing.
+   */
+  readonly why?: string;
   /** Why it is disabled, shown in its row: an item with one stays in the keys' reach, `aria-disabled` (RULES.md R-UI-1, D84). */
   readonly tip?: string;
   readonly run?: () => unknown;
@@ -115,7 +121,7 @@ export function useMenu(items: () => readonly MenuItem[]) {
 /** The entries of `items` that can be chosen, by their place. */
 function choosable(items: readonly MenuItem[]): number[] {
   return items.flatMap((item, i) =>
-    item === "separator" || (item.disabled === true && item.tip === undefined) ? [] : [i],
+    item === "separator" || (item.disabled === true && reasonOf(item) === undefined) ? [] : [i],
   );
 }
 
@@ -182,7 +188,7 @@ function useMenuState(items: readonly MenuItem[], onChoose: (entry: MenuEntry) =
   }, [focus, sub]);
   const act = (i: number) => {
     const item = items[i];
-    if (item === undefined || item === "separator" || item.disabled === true) {
+    if (item === undefined || item === "separator" || item.disabled === true || item.why !== undefined) {
       return;
     }
     if (item.items === undefined) {
@@ -244,6 +250,11 @@ function MenuList(props: {
   );
 }
 
+/** Why `item` is withheld, said beside it: the policy's tip of an item it disables, which is over the standing (D84), else the standing's (D82). */
+function reasonOf(item: MenuEntry): string | undefined {
+  return (item.disabled === true ? item.tip : undefined) ?? item.why;
+}
+
 /** A row of a menu: a line, or an item and its submenu if open. */
 function MenuRow(props: {
   readonly item: MenuItem;
@@ -256,23 +267,25 @@ function MenuRow(props: {
   } | null;
 }) {
   const { item, i, act, sub } = props;
-  const tipId = useId();
+  const reasonId = useId();
   if (item === "separator") {
     return <li role="separator" className="context-separator" />;
   }
-  const tipped = item.disabled === true && item.tip !== undefined;
+  // The policy's reason (D84) or the standing's (D82): either keeps the item in the keys' reach, said beside it.
+  const reason = reasonOf(item);
+  const withheld = reason !== undefined;
   return (
     <li role="none">
       <button
         type="button"
         role="menuitem"
         tabIndex={-1}
-        disabled={tipped ? undefined : item.disabled}
-        aria-disabled={tipped ? true : undefined}
-        aria-describedby={tipped ? tipId : undefined}
+        disabled={withheld ? undefined : item.disabled}
+        aria-disabled={withheld ? true : undefined}
+        aria-describedby={withheld ? reasonId : undefined}
         aria-haspopup={item.items === undefined ? undefined : "menu"}
         aria-expanded={item.items === undefined ? undefined : sub !== null}
-        className={item.destructive === true ? "context-item context-destructive" : "context-item"}
+        className={`context-item${item.destructive === true ? " context-destructive" : ""}${withheld ? " context-withheld" : ""}`}
         onClick={() => {
           act(i);
         }}
@@ -282,9 +295,10 @@ function MenuRow(props: {
         <span className="context-key" aria-hidden={item.key === undefined}>
           {item.key === undefined ? (item.items === undefined ? "" : "▸") : shown(item.key)}
         </span>
-        {tipped && (
-          <span id={tipId} className="context-tip">
-            {item.tip}
+        {withheld && (
+          // Its reason describes the item, and is no part of its name (R-UI-3).
+          <span id={reasonId} className="context-tip" aria-hidden="true">
+            {reason}
           </span>
         )}
       </button>
