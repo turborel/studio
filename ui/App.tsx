@@ -36,8 +36,9 @@ import { PromptDialog } from "./shell/PromptDialog";
 import { AssistantSettingsDialog } from "./assistant/AssistantSettings";
 import { JoinDialog, LiveSettingsDialog } from "./live/LiveDialogs";
 import { RecordsDialog } from "./live/RecordsDialog";
-import { takeLink } from "./live/live";
+import { takeLink } from "./shell/links";
 import { SecurityDialog } from "./admin/SecurityDialog";
+import { ConnectLinkDialog } from "./shell/ConnectLinkDialog";
 import { useLiveSync } from "./live/sync";
 import { PANELS, showPanel } from "./shell/layout";
 import { holds, partOfPanel, tellHidden } from "./shell/views";
@@ -162,6 +163,18 @@ function Dialogs({ context }: { readonly context: CommandContext }) {
   }
 }
 
+/** The dialog of a link Studio was opened by, if one is shown (RULES.md D66, D75). */
+function LinkDialogs({ dialog }: { readonly dialog: Dialog | null }) {
+  switch (dialog?.kind) {
+    case "liveJoin":
+      return <JoinDialog opened={dialog.opened} />;
+    case "connectLink":
+      return <ConnectLinkDialog opened={dialog.opened} />;
+    default:
+      return null;
+  }
+}
+
 /** The dialog of a task shown, if any: of data, the builder, the analyzer and reports. */
 function TaskDialogs({ dialog }: { readonly dialog: Dialog | null }) {
   switch (dialog?.kind) {
@@ -181,8 +194,6 @@ function TaskDialogs({ dialog }: { readonly dialog: Dialog | null }) {
       return <AssistantSettingsDialog />;
     case "liveSettings":
       return <LiveSettingsDialog />;
-    case "liveJoin":
-      return <JoinDialog opened={dialog.opened} />;
     case "security":
       return <SecurityDialog connection={dialog.connection} form={dialog.form} />;
     case "embedded":
@@ -192,7 +203,7 @@ function TaskDialogs({ dialog }: { readonly dialog: Dialog | null }) {
     case "analyzeChange":
       return <AnalyzeChangeDialog sql={dialog.sql} answer={dialog.answer} />;
     default:
-      return null;
+      return <LinkDialogs dialog={dialog ?? null} />;
   }
 }
 

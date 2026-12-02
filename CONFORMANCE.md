@@ -227,7 +227,8 @@ the manual.
 | S-SEC-8 | The assistant sends only what the user chose, shown first, and its tools never act alone (R-SEC-12) | done |
 | S-SEC-9 | A Live Session shares no connection, setting nor secret; is encrypted end to end, its certificate pinned; admits each viewer by name and safety code | done |
 | S-SEC-10 | An embedded database's folders chosen by the platform's dialog; its keys read by the engine from the keys directory, never kept in Studio's files | done |
-| S-SEC-11 | A workspace view hides panels and grants nothing: what a session may do is the server's alone, and a hidden panel's commands say which view shows them (RULES.md D83) | done |
+| S-SEC-11 | A connection's link carries no password, file, local socket nor service, TLS verify-full where it names no mode, and connects only once confirmed (RULES.md D75) | done |
+| S-SEC-12 | A workspace view hides panels and grants nothing: what a session may do is the server's alone, and a hidden panel's commands say which view shows them (RULES.md D83) | done |
 
 ## Implementation-defined
 
