@@ -20,6 +20,7 @@ use crate::connections::imports::{ImportReport, ImportSpec, Teller, Watch, run_i
 use crate::connections::outcome::{Outcome, Ran, ResultId, ServerTime};
 use crate::connections::pages::{PAGE_ROWS, Page, Pages};
 use crate::connections::session::SessionState;
+use crate::connections::standing::{Kept, Standing};
 use crate::connections::values::{CHUNK_BYTES, ValueRead, parameter_value};
 use crate::error::{DiagnosticsView, Result, StudioError};
 use crate::events::{ConnectionId, Event, EventSink};
@@ -112,6 +113,8 @@ pub(crate) struct Worker {
     spool: PathBuf,
     events: Arc<dyn EventSink>,
     told_lost: bool,
+    /// The session's standing, as last read (RULES.md D82).
+    standing: Kept,
 }
 
 /// `values`, as text or null, each cast to the type of `statement`'s
@@ -166,7 +169,41 @@ impl Worker {
     pub(crate) fn new(id: ConnectionId, mut connection: Connected, spool: PathBuf, events: Arc<dyn EventSink>) -> Worker {
         let sink = Arc::clone(&events);
         connection.set_notice_handler(Some(Box::new(move |notice: &Notice| sink.emit(notice_event(id, notice)))));
-        Worker { id, connection: Some(connection), results: BTreeMap::new(), next_result: 1, spool, events, told_lost: false }
+        Worker {
+            id,
+            connection: Some(connection),
+            results: BTreeMap::new(),
+            next_result: 1,
+            spool,
+            events,
+            told_lost: false,
+            standing: Kept::default(),
+        }
+    }
+
+    /// The session as it opens, its standing read first (RULES.md D82).
+    pub(crate) fn opened(&mut self) -> Result<SessionState> {
+        self.read_standing();
+        self.session()
+    }
+
+    /// Reads the session's standing (RULES.md D82), each read by one
+    /// request: where no transaction is active, each its own, committed as
+    /// it completes, so the read leaves none behind and SET ROLE, which
+    /// runs in none, may follow it; else in the session's. A standing that
+    /// cannot be read is none.
+    fn read_standing(&mut self) {
+        let Some(connection) = self.connection.as_mut() else { return };
+        let (autocommit, active) = (connection.autocommit(), connection.in_transaction());
+        if !active {
+            connection.set_autocommit(true);
+        }
+        let read = Standing::read(&mut |sql| match connection.query(sql)? {
+            turborel_client::connection::Outcome::Rows { rows, .. } => Ok(rows.iter().map(crate::connections::cells::cells).collect()),
+            turborel_client::connection::Outcome::Done(_) => Ok(Vec::new()),
+        });
+        connection.set_autocommit(autocommit);
+        self.standing.keep(read.ok(), active);
     }
 
     /// Answers each job until Terminate, or until no one can ask more.
@@ -232,9 +269,10 @@ impl Worker {
         Ok(())
     }
 
-    /// The session, as the server last told it.
+    /// The session, as the server last told it, and its standing.
     fn session(&mut self) -> Result<SessionState> {
-        Ok(SessionState::of(self.connection()?))
+        let standing = self.standing.standing();
+        Ok(SessionState::of(self.connection()?, standing))
     }
 
     /// Tells the front end once that the connection is lost.
@@ -267,7 +305,11 @@ impl Worker {
             Err(failure) => return Err(failure.into()),
         };
         let (warnings, server_time) = told;
-        Ok(Ran { outcome, warnings, server_time, session: SessionState::of(self.connection()?) })
+        let active = self.connection()?.in_transaction();
+        if self.standing.wanted(sql, active) {
+            self.read_standing();
+        }
+        Ok(Ran { outcome, warnings, server_time, session: self.session()? })
     }
 
     /// What the server told of the statement just completed: its warnings

@@ -36,6 +36,7 @@ mod guards;
 mod server;
 mod session;
 mod sessions;
+mod standing;
 mod statements;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -130,6 +131,7 @@ const TESTS: &[(&str, Test)] = &[
     ("a_password_is_refused_over_plain_tcp", connect::a_password_is_refused_over_plain_tcp),
     ("a_local_socket_is_trusted", connect::a_local_socket_is_trusted),
     ("connect_by_uri", connect::connect_by_uri),
+    ("connect_by_link", connect::connect_by_link),
     ("connect_by_service_file", connect::connect_by_service_file),
     ("connect_by_password_file", connect::connect_by_password_file),
     ("connect_by_certificate", connect::connect_by_certificate),
@@ -174,6 +176,11 @@ const TESTS: &[(&str, Test)] = &[
     ("hot_indexes_are_recorded", activity::hot_indexes_are_recorded),
     ("a_slower_statement_is_told", activity::a_slower_statement_is_told),
     ("the_probes_statements_are_not_counted", activity::the_probes_statements_are_not_counted),
+    ("the_owners_standing_is_read", standing::the_owners_standing_is_read),
+    ("a_monitor_holders_standing_is_read", standing::a_monitor_holders_standing_is_read),
+    ("a_role_creators_standing_is_read", standing::a_role_creators_standing_is_read),
+    ("a_plain_users_standing_is_read", standing::a_plain_users_standing_is_read),
+    ("set_role_reads_the_standing_again", standing::set_role_reads_the_standing_again),
     ("a_running_statement_is_cancelled", session::a_running_statement_is_cancelled),
     ("a_query_failed_before_its_rows_is_its_error_alone", session::a_query_failed_before_its_rows_is_its_error_alone),
     ("a_file_runs_and_is_cancelled_on_a_server", session::a_file_runs_and_is_cancelled_on_a_server),

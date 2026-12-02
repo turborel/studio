@@ -22,6 +22,7 @@ file `settings.json`, in Studio's folder of the user's configuration
 | `formatLineWidth` | The width the formatter keeps lines within, in characters | 40 to 240 | 100 |
 | `notifyAfterSeconds` | How long a run lasts, in seconds, before its end is notified while the window is in the background; 0 for never | 0 to 3600 | 10 |
 | `planView` | How a plan is first shown: drawn, or as EXPLAIN's text | `visual` or `raw` | `visual` |
+| `workspaceView` | The workspace view of a connection that has none of its own, and of the window with none open ([Workspace Views](../user/14-workspace-views.md)): `view`, the view, and `customPanels`, the panels the Custom view holds, kept whichever view is chosen | `view`: `developer`, `analyst`, `administrator` or `custom`; `customPanels`: each of `explorer`, `details`, `plan`, `charts`, `reports`, `debugger`, `model`, `assistant`, `live` and `monitor` at most once | `administrator`, and every panel |
 
 A setting the file lacks takes its default. A setting outside its values is refused, and the file is left as it was.
 A file Studio cannot read, or of another format, is refused: the window

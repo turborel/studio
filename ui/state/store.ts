@@ -5,7 +5,7 @@
  * when what it reads changes.
  */
 import type { DebugState } from "../debugger/debugging";
-import type { LinkOpened } from "../ipc/live";
+import type { ConnectionOpened, InvitationOpened } from "../ipc/links";
 import type { ModelDoc } from "../model/models";
 import type { DataTask } from "../data/tasks";
 import { createContext, useContext, useSyncExternalStore } from "react";
@@ -95,7 +95,12 @@ export type Dialog =
   | {
       readonly kind: "liveJoin";
       /** The invitation's link the platform opened Studio by, if it opened it so (RULES.md D66). */
-      readonly opened?: LinkOpened;
+      readonly opened?: InvitationOpened;
+    }
+  | {
+      /** A connection's link the platform opened Studio by, shown before anything connects (RULES.md D75). */
+      readonly kind: "connectLink";
+      readonly opened: ConnectionOpened;
     }
   | {
       readonly kind: "prompt";

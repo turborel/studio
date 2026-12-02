@@ -4,6 +4,8 @@ import { App, MENU_EVENT } from "./App";
 import { connectSpec } from "./state/actions";
 import { type Dialog, Store } from "./state/store";
 import { mockBackend } from "./test/backend";
+import { DEFAULT_SETTINGS } from "./ipc/preferences";
+import { HIDDEN_TAB } from "./shell/dockView";
 
 /** Renders the window over a store of its own, and waits for it to load. */
 async function renderWindow(): Promise<Store> {
@@ -23,6 +25,21 @@ describe("the window", () => {
     expect(document.querySelector(".dockview-theme-studio")).not.toBeNull();
   });
 
+  it("hides the tabs of the panels its workspace view does not hold, keeping them in the dock [STUDIO The layout kept]", async () => {
+    mockBackend({
+      load_settings: () => ({ ...DEFAULT_SETTINGS, workspaceView: { view: "analyst", customPanels: [] } }),
+    });
+    await renderWindow();
+    await act(async () => {
+      await new Promise((settled) => setTimeout(settled, 0));
+    });
+    const hidden = [...document.querySelectorAll<HTMLElement>(`.dv-tab[${HIDDEN_TAB}]`)];
+    expect(hidden.map((t) => [t.textContent, t.style.display])).toEqual([["Details", "none"]]);
+    const shown = [...document.querySelectorAll<HTMLElement>(".dv-tab")].filter((t) => !hidden.includes(t));
+    expect(shown.map((t) => t.style.display)).not.toContain("none");
+    expect(shown.length).toBeGreaterThan(0);
+  });
+
   it("applies the system's theme to the page [DESIGN] D20", async () => {
     mockBackend();
     await renderWindow();
@@ -32,15 +49,7 @@ describe("the window", () => {
 
   it("applies the theme the settings choose [DESIGN] D20", async () => {
     mockBackend({
-      load_settings: () => ({
-        format: 1,
-        theme: "dark",
-        zoomPercent: 120,
-        editorFontFamily: "",
-        editorFontPoints: 13,
-        keyBindings: {},
-        reconnectOnWake: true,
-      }),
+      load_settings: () => ({ ...DEFAULT_SETTINGS, theme: "dark", zoomPercent: 120 }),
     });
     await renderWindow();
     expect(document.documentElement.dataset["theme"]).toBe("dark");
@@ -113,6 +122,7 @@ describe("the window's parts", () => {
       [{ kind: "assistantSettings" }, "Assistant Settings"],
       [{ kind: "liveSettings" }, "Live Sessions Settings"],
       [{ kind: "liveJoin" }, "Join a Live Session"],
+      [{ kind: "connectLink", opened: { kind: "connectionRefused", why: "no" } }, "Connect from a Link"],
       [{ kind: "security", connection: 1, form: { kind: "createRole" } }, "New Role"],
     ];
     for (const [dialog, name] of dialogs) {

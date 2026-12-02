@@ -17,6 +17,7 @@ pub mod failures;
 pub mod files;
 pub mod guard;
 pub mod jsonl;
+pub mod links;
 pub mod live;
 pub mod preferences;
 pub mod reports;
@@ -26,6 +27,7 @@ pub mod secrets;
 pub mod store;
 pub mod version;
 pub mod worksheet;
+pub mod workspace_views;
 
 #[cfg(test)]
 mod testing;

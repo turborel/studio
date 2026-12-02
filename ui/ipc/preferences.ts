@@ -29,6 +29,35 @@ export interface Settings {
   readonly notifyAfterSeconds: number;
   /** How a plan is first shown: drawn, or as EXPLAIN's text. */
   readonly planView: PlanViewChoice;
+  /** The workspace view of a connection that has none of its own, and of the window with none open (RULES.md D83). */
+  readonly workspaceView: WorkspaceView;
+}
+
+/** A workspace view, by its name (RULES.md D83). */
+export type ViewName = "developer" | "analyst" | "administrator" | "custom";
+
+/** A panel of the dock, or a part within one, that a workspace view may hide. */
+export type ViewPart =
+  "explorer" | "details" | "plan" | "charts" | "reports" | "debugger" | "model" | "assistant" | "live" | "monitor";
+
+/** Every part a workspace view may hide, in the order the manual lists them. */
+export const VIEW_PARTS: readonly ViewPart[] = [
+  "explorer",
+  "details",
+  "plan",
+  "charts",
+  "reports",
+  "debugger",
+  "model",
+  "assistant",
+  "live",
+  "monitor",
+];
+
+/** A workspace view chosen, and the panels Custom holds, kept whichever view is chosen. */
+export interface WorkspaceView {
+  readonly view: ViewName;
+  readonly customPanels: readonly ViewPart[];
 }
 
 /** How a plan is first shown. */
@@ -55,6 +84,7 @@ export const DEFAULT_SETTINGS: Settings = {
   formatLineWidth: 100,
   notifyAfterSeconds: 10,
   planView: "visual",
+  workspaceView: { view: "administrator", customPanels: VIEW_PARTS },
 };
 
 /** The formatter's bounds: indentation in spaces, and line width in characters. */

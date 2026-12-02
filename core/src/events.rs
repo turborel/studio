@@ -90,11 +90,12 @@ pub enum Event {
         /// What happened.
         event: turborel_studio_live::guest::GuestEvent,
     },
-    /// An invitation's link the platform opened Studio by (RULES.md D66).
+    /// A link the platform opened Studio by: an invitation's or a
+    /// connection's (RULES.md D66, D75).
     #[serde(rename_all = "camelCase")]
-    LiveLink {
+    Link {
         /// What it holds, or why it is refused.
-        opened: crate::live::link::LinkOpened,
+        opened: crate::links::LinkOpened,
     },
     /// The user asked to quit: the window asks how each open transaction
     /// ends, then quits (RULES.md D59).
