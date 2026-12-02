@@ -113,6 +113,7 @@ describe("the window's parts", () => {
       [{ kind: "assistantSettings" }, "Assistant Settings"],
       [{ kind: "liveSettings" }, "Live Sessions Settings"],
       [{ kind: "liveJoin" }, "Join a Live Session"],
+      [{ kind: "connectLink", opened: { kind: "connectionRefused", why: "no" } }, "Connect from a Link"],
       [{ kind: "security", connection: 1, form: { kind: "createRole" } }, "New Role"],
     ];
     for (const [dialog, name] of dialogs) {

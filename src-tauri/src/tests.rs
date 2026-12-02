@@ -415,17 +415,27 @@ fn sql_files_not_chosen_are_refused() {
     assert_eq!(refusal(&window, "cancel_import", serde_json::json!({"connection": 7}))["sqlstate"], "TB910");
 }
 
-/// [DESIGN] D66: a link the platform opens Studio by is read and kept
+/// [DESIGN] D66 D75: a link the platform opens Studio by is read and kept
 /// until the window takes it, once; a link of no invitation is refused,
-/// saying why.
+/// saying why; a connection's link is read for its confirmation, of no
+/// password.
 #[test]
 fn a_link_opened_waits_for_the_window() {
     let (app, window) = window();
     crate::links::taken_in(app.handle(), "turborel-studio://join?code=nothing");
-    let taken = answer(&window, "take_live_link", serde_json::json!({}));
+    let taken = answer(&window, "take_link", serde_json::json!({}));
     assert_eq!(taken["kind"], "refused");
     assert!(taken["why"].as_str().unwrap().contains("not an invitation"), "{taken}");
-    assert_eq!(answer(&window, "take_live_link", serde_json::json!({})), serde_json::Value::Null);
+    assert_eq!(answer(&window, "take_link", serde_json::json!({})), serde_json::Value::Null);
+    crate::links::taken_in(app.handle(), "turborel-studio://connect?url=turborel%3A%2F%2Fann%40db.example");
+    let taken = answer(&window, "take_link", serde_json::json!({}));
+    assert_eq!(taken["kind"], "connection");
+    assert_eq!(taken["link"]["hosts"], serde_json::json!(["db.example:7422"]));
+    assert_eq!(taken["link"]["spec"]["tlsMode"], "verify-full");
+    crate::links::taken_in(app.handle(), "turborel-studio://connect?url=turborel%3A%2F%2Fann%3Apw%40db.example");
+    let taken = answer(&window, "take_link", serde_json::json!({}));
+    assert_eq!(taken["kind"], "connectionRefused");
+    assert!(!taken.to_string().contains("pw@"), "{taken}");
 }
 
 /// [DESIGN] D59 D66: with no window left to ask, quitting is not held for

@@ -114,6 +114,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D72 | The planner's statistics: read of COLUMN_STATISTICS, TABLE_STATISTICS and INDEX_STATISTICS, shown in the explorer and the analyzer, judged missing or stale |
 | D73 | The routine debugger: a second connection attached to the session, breakpoints by line, the stack and values, steps; on a server and embedded |
 | D74 | Each theme's editor, popups and fields of tokens of its own; drawings' edges seen and their labels clear of boxes and each other |
+| D75 | Connection links: Studio's scheme, where a server is and how TLS is used, never a secret, file or command, confirmed before anything connects |
 
 ---
 
@@ -132,6 +133,8 @@ Each is told in full in [§7](#7-the-decisions).
 | `core/src/failures.rs` | the window's failures' log (D49) |
 | `core/src/jsonl.rs` | the logs of JSON lines: the assistant's and Live Sessions' (D55, D56) |
 | `core/src/assistant/` | the assistant: its settings, policies and guard rails, wire formats, tools, turns and conversations (D55) |
+| `core/src/links.rs` | the links Studio is opened by, read by their action: an invitation's or a connection's (D66, D75) |
+| `core/src/connections/link.rs` | a connection's link read, of what a link may carry (D75) |
 | `core/src/live/` | Live Sessions in the backend: their settings, the workspace filtered, the log and the sessions (D56) |
 | `core/src/admin.rs` | administration: the monitor's views and the acts' statements (D57) |
 | `core/src/debugging.rs`, `debugging/` | the routine debugger: its calls on a server and embedded, what it tells, and the routine's text and line numbering (D73) |
@@ -1802,9 +1805,10 @@ The review checklist:
   without its `turborel-live:` (D56), the same one-use, short-lived
   invitation; **Copy Invite Link** beside **Copy Invitation**. Read back
   only of that scheme and action and its one parameter: a link of
-  another parameter, a fragment, or anything more is refused, so no link
-  carries SQL, data or settings; an expired invitation is refused as its
-  code is (`Invite::read_link`).
+  another parameter, a fragment, or anything more is refused, so no
+  invitation's link carries SQL, data or settings; an expired invitation
+  is refused as its code is (`Invite::read_link`). A link of the action
+  `connect` is a connection's, and carries only what D75 lets it.
 - **Opened:** `tauri-plugin-deep-link` 2.6.3, the Tauri project's own,
   MIT or Apache-2.0, stable and supported with Tauri 2, registers the
   scheme: macOS by the bundle's property list, Windows and Linux by the
@@ -1817,9 +1821,10 @@ The review checklist:
   none of its commands. Its reader of Linux's desktop files brings
   `tiny-keccak`, CC0-1.0, a dedication to the public domain, which
   `deny.toml` allows for it, approved on 2026-11-21.
-- **The window:** the backend reads each link (`live::link::opened`),
-  keeps the last until the window takes it (`take_live_link`, as a link
-  may start Studio before its page loads), and tells it (`liveLink`).
+- **The window:** the backend reads each link by its action
+  (`links::opened`), keeps the last until the window takes it
+  (`take_link`, as a link may start Studio before its page loads), and
+  tells it (`link`).
   The join dialog opens filled in, and shows what the link holds: the
   session, the presenter's fingerprint, the addresses and relay, and the
   expiry. Nothing joins until the user presses **Join**; the presenter
@@ -2056,6 +2061,39 @@ The review checklist:
 - **Checked:** tests hold every pair above to its minimum in both
   themes, and lay out a graph and a diagram to find no label on a box
   or on another label.
+
+#### D75. Connection links: Studio's scheme, where a server is and how TLS is used, never a secret, file or command, confirmed before anything connects
+
+- **The link:** `turborel-studio://connect?url=` and a connection URI
+  (`[CLIENT The connection URI]`), percent-encoded, its one parameter;
+  a raw `&` or `#` after it is a second parameter or a fragment, and
+  refused. At most the URI's 8192 bytes, each encoded. Read by
+  `connections::link::read`, of the scheme D66 registers, by the same
+  plug-ins, and kept and told the window as D66's are.
+- **What it carries:** of turborel-client's settings, `host`, `port`,
+  `user`, `tls_mode`, `tls_system_roots`, `server_name`,
+  `channel_binding`, `target`, `load_balance` and `connect_timeout`
+  (`LINK_SETTINGS`), and a user, always. Refused, each saying why: a
+  password, in the user part or as a setting; `passfile`,
+  `service_file`, `tls_roots`, `tls_certificate` and `tls_key`, files of
+  the user's computer; a host that is a local socket's path, `/` or `\`
+  first; `service`; `application_name`. The settings are resolved as
+  turborel-client resolves them, of no environment, so one it cannot
+  read is refused before anything is shown.
+- **TLS:** `verify-full` where the link names no mode (D26), written
+  into the settings it gives, so no environment's mode weakens it.
+- **The confirmation:** **Connect from a Link** shows the servers, each
+  `host:port`, the user, the TLS mode, whether the link named it, and
+  each other setting it gives; a mode weaker than `verify-full` is said
+  in plain words, as an alert. A password is typed there, if the server
+  asks for one. Nothing connects until **Connect**; **Edit Before
+  Connecting…** opens the connection dialog filled in, where it may be
+  saved; a connection made so is of Development and not saved. A link
+  refused is shown with why, Connect off.
+- *Why:* a server named in a page, a ticket or a chat is connected to by
+  a click, and a click must never carry a secret, make Studio read a
+  file of the user's computer, nor connect before the user has seen
+  where and how.
 ---
 
 ## 8. References

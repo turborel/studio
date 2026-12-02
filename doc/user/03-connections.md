@@ -128,6 +128,42 @@ Where no keychain can be opened, as a Linux session with no Secret
 Service, **Save the password in the keychain** is disabled, and the
 dialog says why.
 
+## Connecting from a link
+
+A link of Studio's scheme opens a connection's confirmation: a page, a
+ticket or a chat can hold one for a server, and a click opens Studio, or
+brings it forward, with the connection shown. Its form is `connect?url=`
+and a connection URI, percent-encoded:
+
+```text
+turborel-studio://connect?url=turborel%3A%2F%2Fann%40db1.example%3A7422%2F%3Ftarget%3Dread-only
+```
+
+A link carries where the servers are, the user, and how TLS and the
+connection are made: of the URI's settings, `host`, `port`, `user`,
+`tls_mode`, `tls_system_roots`, `server_name`, `channel_binding`,
+`target`, `load_balance` and `connect_timeout`. It carries nothing
+else, and a link that tries is refused, saying why:
+
+- no password, in the URI's user part or as a setting: one is typed in
+  the confirmation, if the server asks for one;
+- no file of this computer, as `passfile`, `service_file`, `tls_roots`,
+  `tls_certificate` and `tls_key` name, and no local socket;
+- no service, nor the application's name;
+- no second parameter, nor a fragment.
+
+A link that names no TLS mode is given `verify-full`, as a new
+connection is. The confirmation shows the servers, the user, the TLS
+mode and each other setting the link gives, and says plainly what a mode
+weaker than `verify-full` allows. Nothing connects until **Connect** is
+pressed; **Edit Before Connecting…** opens the connection dialog filled
+in, where the connection can be changed and saved; **Cancel** keeps
+nothing. A connection made from a link is of the Development
+environment, and is not saved.
+
+Studio registers its scheme as it is installed: on macOS by its
+bundle, on Windows and Linux by its installer.
+
 ## The explorer's connections
 
 At the top of the explorer is its toolbar, a row of icons, each named
