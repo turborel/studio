@@ -213,7 +213,7 @@ the manual.
 | S-FILE-10 | The assistant's settings and policies | done |
 | S-FILE-11 | Live Sessions' settings, and their log | done |
 | S-FILE-12 | The managed policy on Linux and the other Unix systems, `/etc/turborel-studio/policy.json`, read as Studio starts and never written (D84) | done |
-| S-FILE-13 | The managed policy on macOS, of the managed preferences, and on Windows, of the registry (D84) | not yet |
+| S-FILE-13 | The managed policy on macOS, of the managed preferences of `com.turborel.studio`, and on Windows, of `HKLM\SOFTWARE\Policies\Turborel\Studio`, read as Studio starts and never written (D84) | done |
 
 ## Security
 

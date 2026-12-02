@@ -71,10 +71,6 @@ manual, tests and README (D82, D83, D84):
 2. The monitor's tabs, the activity recorder, the cluster view and the
    administration acts disabled by the standing, each with its tip; the
    probes reading nothing the session cannot read.
-3. The managed policy on macOS and Windows: the managed preferences of
-   `com.turborel.studio` and the registry's
-   `HKLM\SOFTWARE\Policies\Turborel\Studio`, of the readers D84 names
-   (S-FILE-13).
 
 - Waiting on Turborel: how a database spread over many nodes splits its
   data into ranges, as a view of the Information Schema. With it, the

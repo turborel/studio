@@ -76,7 +76,8 @@ person who works with the database one window for it:
 - a [managed policy](doc/appendix/e-policy.md) an organisation deploys
   to a machine, turning the administration acts, copying and exporting
   rows, the assistant, connection links or production writes off for
-  everyone on it, on Linux and the other Unix systems.
+  everyone on it: a configuration profile on macOS, the registry on
+  Windows, a file on Linux and the other Unix systems.
 
 <p align="center">
     <picture>
