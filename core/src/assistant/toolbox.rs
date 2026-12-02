@@ -51,7 +51,7 @@ pub fn open_session(
         }
         None => password,
     };
-    let guards = Guards { environment: saved.environment, read_only: true };
+    let guards = Guards { environment: saved.environment, read_only: true, locked: false };
     let opened = match &saved.embedded {
         // An embedded database's session more, beside the user's own.
         Some(embedded) => manager.open_embedded_beside(&embedded.spec(), guards)?,

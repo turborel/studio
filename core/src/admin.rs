@@ -436,13 +436,15 @@ impl Act {
 }
 
 /// Runs `act` on `connection` through its guards: what it gave, or what
-/// to confirm, unless `confirmed`.
+/// to confirm, unless `confirmed`; none if the managed policy locks the
+/// acts off (D84).
 ///
 /// # Errors
 ///
-/// SQLCODE -910 of an act out of its bounds; the guards' refusal, or the
-/// server's.
+/// SQLCODE -910 of an act out of its bounds, or of the acts locked off;
+/// the guards' refusal, or the server's.
 pub fn run(manager: &ConnectionManager, connection: ConnectionId, act: &Act, confirmed: bool) -> Result<RunAnswer> {
+    manager.policy().check(crate::policy::Lock::AdminActs, "the administration acts")?;
     let statement = act.statement()?;
     manager.run(connection, statement.expose(), confirmed)
 }

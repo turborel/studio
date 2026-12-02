@@ -29,7 +29,7 @@ fn watched(manager: &ConnectionManager, id: ConnectionId) -> Page {
 /// data change are refused before they run, and change nothing.
 pub fn a_watched_query_reads_alone(live: &Live) {
     let (manager, _) = live.manager();
-    let guards = Guards { environment: Environment::Production, read_only: false };
+    let guards = Guards { environment: Environment::Production, read_only: false, ..Guards::default() };
     let id = manager.open((&live.spec(), guards), Some(&live.password()), no_environment).unwrap().connection;
     manager.set_autocommit(id, true).unwrap();
     run(&manager, id, "CREATE TABLE WATCHED_STOCK (ID INTEGER PRIMARY KEY, QTY INTEGER)").unwrap();
@@ -58,7 +58,7 @@ pub fn a_watched_query_reads_alone(live: &Live) {
 /// query runs in a transaction begun READ ONLY, as any query there does.
 pub fn a_watched_query_runs_read_only_where_its_connection_is(live: &Live) {
     let (manager, _) = live.manager();
-    let guards = Guards { environment: Environment::Development, read_only: true };
+    let guards = Guards { environment: Environment::Development, read_only: true, ..Guards::default() };
     let id = manager.open((&live.spec(), guards), Some(&live.password()), no_environment).unwrap().connection;
     let RunAnswer::Ran(ran) = manager.run_watched(id, ("VALUES (1)", &[])).unwrap() else { panic!("asked of a query") };
     assert!(ran.session.transaction.read_only);

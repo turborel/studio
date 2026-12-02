@@ -9,7 +9,11 @@ roles and privileges, from the Object Explorer. Each change is a
 statement Studio writes of what you choose, never typed, and runs
 through the connection's guards, as any statement runs
 ([Connections](03-connections.md)): a statement that destroys asks
-first, and a production connection asks before any write.
+first, and a production connection asks before any write. A machine's
+managed policy may turn these acts off
+([Appendix E](../appendix/e-policy.md)): each then says "Turned off by
+your organisation" where it stands, a menu's item in its row and a
+button in a tip beside it, and Studio refuses it if asked all the same.
 
 The server shows the rows of most of these views to the database's
 owner alone; to another user, the monitor shows none, and says so
@@ -134,7 +138,8 @@ shown as a table, each value as text. Below the charts, the second's:
 **Save Recording…** writes the recording to a file you choose
 ([Appendix D](../appendix/d-files.md#an-activity-recording)). Statement
 texts carry the values written in them, so a recording is written only
-where you choose, its owner's alone. **Open Recording…** shows a
+where you choose, its owner's alone, and only where your organisation's
+policy allows it ([Appendix E](../appendix/e-policy.md)). **Open Recording…** shows a
 recording of a file in place of the connection's, to go back over an
 incident; **Close** and its name return to the connection's.
 

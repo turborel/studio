@@ -72,7 +72,11 @@ person who works with the database one window for it:
   each saved connection, switched in one click, which show only what a
   task needs and never change what the server allows;
 - every command on the keyboard, in Studio's own keys or the function
-  keys' scheme, any key rebound ([Appendix A](doc/appendix/a-keyboard.md)).
+  keys' scheme, any key rebound ([Appendix A](doc/appendix/a-keyboard.md));
+- a [managed policy](doc/appendix/e-policy.md) an organisation deploys
+  to a machine, turning the administration acts, copying and exporting
+  rows, the assistant, connection links or production writes off for
+  everyone on it, on Linux and the other Unix systems.
 
 <p align="center">
     <picture>

@@ -71,7 +71,7 @@ pub fn rows_are_imported_from_a_file(live: &Live) {
     assert!(manager.import(id, spec(&file, &fields, (1, false)), false).unwrap_err().message.contains("no transaction active"));
     run(&manager, id, "ROLLBACK").unwrap();
     manager.set_autocommit(id, true).unwrap();
-    let guards = Guards { environment: Environment::Production, read_only: false };
+    let guards = Guards { environment: Environment::Production, read_only: false, locked: false };
     let production = manager.open((&live.spec(), guards), Some(&live.password()), no_environment).unwrap().connection;
     assert!(matches!(manager.import(production, spec(&file, &fields, (1, false)), false).unwrap(), ImportAnswer::Confirm(_)));
     manager.close(production).unwrap();

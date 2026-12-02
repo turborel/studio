@@ -1,7 +1,8 @@
 /**
  * The small tasks of a table's data (RULES.md D42, D43): its rows opened
  * in a worksheet to be edited, the first so many or those a condition
- * keeps; and its rows exported to a file, as CSV or native rows.
+ * keeps; and its rows exported to a file, as CSV or native rows, unless
+ * the managed policy turns exports off, which the dialog says (D84).
  */
 import { useState } from "react";
 import { type ExportKind, exportQuery } from "../ipc/results";
@@ -12,6 +13,7 @@ import type { Store } from "../state/store";
 import { useStore } from "../state/store";
 import { changeWorksheet, openWorksheet, worksheetOf } from "../state/worksheets";
 import { Modal } from "../shell/Modal";
+import { PolicyButton } from "../shell/Locked";
 import { type TableOf, tableSql } from "./tasks";
 
 /** The rows an edit opens at first. */
@@ -148,9 +150,9 @@ export function ExportDialog({ of }: { readonly of: TableOf }) {
         <button type="button" onClick={close}>
           Close
         </button>
-        <button type="button" onClick={() => void run()}>
+        <PolicyButton lock="resultExport" onClick={() => void run()}>
           Export…
-        </button>
+        </PolicyButton>
       </div>
     </Modal>
   );

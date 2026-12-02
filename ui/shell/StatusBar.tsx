@@ -4,12 +4,14 @@
  * the server told them, whether it is secure, and the server's time for
  * the last statement; and what the result's cells selected hold. A
  * connection not secure says so plainly; an embedded database says it is
- * embedded, or in memory and not saved (D59). At its end, the workspace
- * views, each a button that switches to it in one click (D83).
+ * embedded, or in memory and not saved (D59). A production connection
+ * whose writes the managed policy turns off says so (D84). At its end, the
+ * workspace views, each a button that switches to it in one click (D83).
  */
 import type { SessionState, Transport } from "../ipc/connections";
 import { openConnection, type OpenConnection, useStore, useStudio } from "../state/store";
 import { ENVIRONMENT_NAMES } from "./environment";
+import { LOCKED } from "./Locked";
 import { activeView, chooseView, VIEW_NAMES, VIEWS } from "./views";
 
 /** How each transport is shown: a server's, or an embedded database's (RULES.md D59). */
@@ -33,14 +35,16 @@ export function transactionState(session: SessionState): string {
   return session.transaction.autocommit ? `Autocommit${access}` : `No transaction${access}`;
 }
 
-/** The parts of the status bar of `connection`. */
-function parts(connection: OpenConnection): string[] {
+/** The parts of the status bar of `connection`, production writes allowed by the managed policy or not. */
+function parts(connection: OpenConnection, productionWrites: boolean): string[] {
   const { session } = connection;
   const shown = [`${connection.name} (${ENVIRONMENT_NAMES[connection.guards.environment]})`];
   shown.push(`${session.authorization}${session.schema === null ? "" : ` · ${session.schema}`}`);
   shown.push(transactionState(session));
   if (connection.guards.readOnly) {
     shown.push("Read-only connection");
+  } else if (connection.guards.environment === "production" && !productionWrites) {
+    shown.push(`Writes: ${LOCKED}`);
   }
   if (session.serverReadOnly) {
     shown.push("Replica");
@@ -76,6 +80,7 @@ export function ViewSwitch() {
 function Told() {
   const connection = useStudio((s) => openConnection(s, s.active));
   const cells = useStudio((s) => s.cellSummary);
+  const productionWrites = useStudio((s) => s.policy.productionWrites);
   const summary = cells === null ? null : <span className="status-cells">{cells}</span>;
   if (connection === undefined) {
     return (
@@ -88,7 +93,7 @@ function Told() {
   const { transport, lost } = connection.session;
   return (
     <div className="status-told" role="status" aria-label="Status bar">
-      {parts(connection).map((part) => (
+      {parts(connection, productionWrites).map((part) => (
         <span key={part}>{part}</span>
       ))}
       <span className={transport === "plain" ? "status-insecure" : "status-secure"}>{TRANSPORTS[transport]}</span>

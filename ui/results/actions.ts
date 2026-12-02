@@ -2,7 +2,9 @@
  * What the results do (RULES.md D39): a result sorted and filtered, its
  * query run again within one that does so; pinned; its cells copied in a
  * format; its query's rows exported to a file; and what the status bar
- * tells of the cells selected.
+ * tells of the cells selected. Neither copy nor export is made while the
+ * managed policy turns them off (D84), which the backend refuses of an
+ * export as well; each is told so.
  */
 import { closeResult, type Cell, runStatement } from "../ipc/connections";
 import { type ExportKind, exportQuery } from "../ipc/results";
@@ -14,6 +16,17 @@ import { wordScope } from "../worksheet/complete/words";
 import { type CopyFormat, copied } from "./copy";
 import { delimited } from "./literals";
 import { plain, type Query, sortable, wrapped } from "./requery";
+import { allows, LOCKED } from "../shell/Locked";
+
+/** Whether the managed policy allows a result's rows to be copied and exported; told in worksheet `id` if not. */
+export function exportAllowed(store: Store, id: string): boolean {
+  if (allows(store, "resultExport")) {
+    return true;
+  }
+  tell(store, id, message("error", `${LOCKED}: a result's rows are neither copied nor exported.`));
+  changeWorksheet(store, id, (w) => ({ ...w, pane: "messages" }));
+  return false;
+}
 
 /** Run `runId` of worksheet `id`. */
 function runOf(store: Store, id: string, runId: number): RunResult | undefined {
@@ -150,7 +163,7 @@ export async function copyCells(
   chosen: Chosen,
 ): Promise<void> {
   const run = runOf(store, id, runId);
-  if (run === undefined) {
+  if (run === undefined || !exportAllowed(store, id)) {
     return;
   }
   try {
@@ -170,6 +183,9 @@ export async function exportRows(
   { connection, sql }: { connection: number; sql: string },
   kind: ExportKind,
 ): Promise<void> {
+  if (!exportAllowed(store, id)) {
+    return;
+  }
   const title = worksheetOf(store.current(), id)?.title ?? "result";
   const name = title.replace(/\.sql$/iu, "").replaceAll(/[/\\\0]/gu, "_") || "result";
   try {
