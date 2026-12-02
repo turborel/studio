@@ -13,6 +13,7 @@ mod functions;
 mod icon;
 mod images;
 mod ipc;
+mod policy;
 mod screenshots;
 mod smoke;
 mod webdriver;
@@ -22,7 +23,7 @@ use std::process::ExitCode;
 use crate::error::Result;
 
 /// The commands, each with what it does, as `cargo xtask` lists them.
-const COMMANDS: [(&str, &str); 9] = [
+const COMMANDS: [(&str, &str); 10] = [
     ("verify", "every check a change must pass: formatting, lints, types, the repository's rules and every test"),
     ("coverage", "the Rust and TypeScript tests' coverage, held to their floors (RULES.md D7); --files shows each file's"),
     ("audit", "the supply chain: cargo deny, npm audit of the shipped packages, and no ring in the tree"),
@@ -36,6 +37,10 @@ const COMMANDS: [(&str, &str); 9] = [
     (
         "smoke",
         "the built application's window, launched under tauri-driver, drawn with no failure, of no app data and of an earlier build's",
+    ),
+    (
+        "managed-policy",
+        "macOS and Windows alone, as an administrator: the managed policy written to the platform's place, its reader's test run, and the policy removed",
     ),
     (
         "screenshots",
@@ -54,6 +59,7 @@ fn main() -> ExitCode {
         Some("icons") => icon::icons(),
         Some("install-hooks") => command::install_hooks(),
         Some("smoke") => smoke::smoke(args.get(1).map(String::as_str)),
+        Some("managed-policy") => policy::managed_policy(),
         Some("screenshots") => screenshots::screenshots(args.get(1).map(String::as_str)),
         _ => {
             usage();

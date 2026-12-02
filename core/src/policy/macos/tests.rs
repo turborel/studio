@@ -74,3 +74,25 @@ fn the_preferences_are_read() {
     assert_eq!(read.unreadable, None);
     assert!(read.logged.is_empty(), "{:?}", read.logged);
 }
+
+/// The variable that runs the test of a policy forced on this machine, set
+/// and not empty: `cargo xtask managed-policy` sets it, having written the
+/// policy as root, as CI's macOS runner may.
+#[cfg(target_os = "macos")]
+const FORCED_VARIABLE: &str = "STUDIO_TEST_MANAGED_POLICY";
+
+/// [DESIGN] D84 [STUDIO macOS]: the managed preferences `cargo xtask
+/// managed-policy` writes are forced, and read through Core Foundation as
+/// the policy: adminActs and productionWrites forced false lock, assistant
+/// forced true allows, the keys not written lock nothing. Skipped, saying
+/// so, unless `STUDIO_TEST_MANAGED_POLICY` is set.
+#[cfg(target_os = "macos")]
+#[test]
+fn a_forced_policy_is_read() {
+    if std::env::var(FORCED_VARIABLE).map_or(true, |set| set.is_empty()) {
+        println!("skipped: {FORCED_VARIABLE} is not set, so no policy is forced here");
+        return;
+    }
+    let read = super::machine();
+    assert_eq!(read, Managed { policy: Policy { admin_acts: false, production_writes: false, ..Policy::default() }, ..Managed::default() });
+}

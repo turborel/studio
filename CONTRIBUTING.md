@@ -64,6 +64,13 @@ on port 17440, with a data directory of its own under `.claude/`, and
 stops it. Without the variable, they are skipped; `cargo xtask coverage`
 counts them, so its floors are met with a server named.
 
+`cargo xtask managed-policy` tests the managed policy's reader against
+the platform's own place, on macOS and Windows alone: it writes a policy
+to the managed preferences or the registry, as an administrator, runs
+the test `STUDIO_TEST_MANAGED_POLICY` gates, and removes the policy
+again. CI runs it on its macOS and Windows runners; run it yourself only
+on a machine whose policy you may change.
+
 CI runs `cargo xtask verify` and a Tauri build on Linux, macOS and
 Windows, and the live tests, coverage and the supply chain on Linux
 (RULES.md D4, D7, D23). A change that passes on one platform and fails
