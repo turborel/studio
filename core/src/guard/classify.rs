@@ -120,6 +120,14 @@ pub fn classify(text: &str) -> Classified {
     Classified { class, destroys, floor, object, read_write, connects, ..unclassified }
 }
 
+/// Whether `text` is one query, a `<cursor specification>`: a SELECT,
+/// VALUES, TABLE or WITH, or a query in parentheses, whatever it reads
+/// ([DOC sql/06-queries.md Query Expressions]). EXPLAIN of one, FETCH,
+/// and every other statement are not.
+pub fn is_query(text: &str) -> bool {
+    query(&format!("{}\n", text.trim())).is_some()
+}
+
 /// The class of `text` if it is a query: Read, or WriteRows if it holds a
 /// data change delta table, as FINAL TABLE (INSERT ...), which changes
 /// rows, and so is judged by its words.

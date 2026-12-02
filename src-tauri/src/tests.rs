@@ -10,6 +10,7 @@ use tauri::{App, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use std::sync::Arc;
 
+use turborel_studio_core::connections::manager::watch;
 use turborel_studio_core::secrets::MemorySecrets;
 
 use crate::studio;
@@ -92,6 +93,19 @@ fn a_connection_not_open_is_refused() {
     assert_eq!(error["sqlstate"], "TB910");
     assert_eq!(error["sqlcode"], -910);
     let error = refusal(&window, "fetch_rows", serde_json::json!({"connection": 7, "result": 1, "from": 0, "count": 10}));
+    assert_eq!(error["sqlstate"], "TB910");
+}
+
+/// [RULE] R-SEC-6 [DESIGN] D80: a watched statement that is no query that
+/// reads is refused, with its reason, before its connection is looked for.
+#[test]
+fn a_watched_write_is_refused_before_its_connection() {
+    let (_app, window) = window();
+    let error = refusal(&window, "run_watched", serde_json::json!({"connection": 7, "sql": "DELETE FROM T"}));
+    assert_eq!((error["sqlstate"].as_str(), error["message"].as_str()), (Some("TB910"), Some(watch::NOT_A_QUERY)));
+    let error = refusal(&window, "run_watched", serde_json::json!({"connection": 7, "sql": "SELECT 1; SELECT 2"}));
+    assert_eq!(error["message"].as_str(), Some(watch::NOT_ONE));
+    let error = refusal(&window, "run_watched", serde_json::json!({"connection": 7, "sql": "SELECT 1"}));
     assert_eq!(error["sqlstate"], "TB910");
 }
 

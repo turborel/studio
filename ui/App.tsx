@@ -25,6 +25,7 @@ import { StatusBar } from "./shell/StatusBar";
 import { Toolbar } from "./shell/Toolbar";
 import { checkAfterWake, loadAll, told } from "./state/actions";
 import { keepAsChanged, restoreWorksheets } from "./state/worksheets";
+import { watchQueries } from "./state/watching";
 import { BuilderDialog } from "./builder/BuilderDialog";
 import { DataDialog } from "./data/DataDialog";
 import { FavouriteDialog, FoldersDialog, GuardDialog, HistoryDialog, ValuesDialog } from "./worksheet/dialogs";
@@ -74,6 +75,7 @@ function useWiring(context: CommandContext): void {
     void takeLink(store);
     void restoreWorksheets(store);
     const keeping = keepAsChanged(store);
+    const watching = watchQueries(store);
     const events = onStudioEvent((event) => {
       told(store, event);
     });
@@ -95,6 +97,7 @@ function useWiring(context: CommandContext): void {
       document.removeEventListener("visibilitychange", woke);
       window.removeEventListener("online", woke);
       keeping();
+      watching();
     };
   }, [store, context]);
   useKeys(context);

@@ -48,6 +48,7 @@
     "allow-reconnect",
     "allow-cancel-statement",
     "allow-run-statement",
+    "allow-run-watched",
     "allow-fetch-rows",
     "allow-close-result",
     "allow-result-value",

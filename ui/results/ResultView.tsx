@@ -2,11 +2,11 @@
  * A result (RULES.md D39): its toolbar, its rows in the view chosen, the
  * viewer of the cell selected beside them, and below, the rows read and
  * the time. The toolbar chooses the view, filters and sorts on the
- * server, copies, exports, pins and compares; the status bar tells of the
- * cells selected.
+ * server, copies, exports, pins, compares and watches (D80); the status
+ * bar tells of the cells selected.
  */
 import { CompactSelection, type GridSelection, type Item } from "@glideapps/glide-data-grid";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Icon, type IconName, LARGE } from "../icons/Icon";
 import { fetchMore } from "../state/running";
 import { type Store, useStore, useStudio } from "../state/store";
@@ -28,6 +28,7 @@ import { allOf, chosenOf } from "./selection";
 import { cellMenu, headerMenu } from "./menus";
 import { type MenuItem, openMenu } from "../shell/ContextMenu";
 import { ValueViewer, type Viewed } from "./viewers/ValueViewer";
+import { gridMarks, WatchBar, WatchTools } from "./WatchTools";
 
 /** How a result is shown. */
 export type ResultMode = "grid" | "text" | "record" | "graph" | "plane" | "chart";
@@ -324,6 +325,7 @@ function ResultToolbar(parts: Parts & { readonly names: ReadonlyMap<number, stri
         <Tool icon="export" name="Export as CSV…" onClick={() => void exportResult(store, id, run.id, "csv")} />
       </span>
       <KeepTools {...parts} />
+      <WatchTools id={id} run={run} />
       <EditTools id={id} run={run} selection={view.selection} />
       <button
         type="button"
@@ -346,8 +348,11 @@ function ResultToolbar(parts: Parts & { readonly names: ReadonlyMap<number, stri
 function ResultGrid({ id, run, view, change }: Parts) {
   const store = useStore();
   const running = useStudio((s) => worksheetOf(s, id)?.running ?? false);
+  const watch = useStudio((s) => worksheetOf(s, id)?.watch ?? null);
+  const marks = useMemo(() => gridMarks(watch?.runId === run.id ? watch.changes : null), [watch, run.id]);
   return (
     <Grid
+      marks={marks}
       columns={run.columns}
       rows={run.rows}
       complete={run.complete}
@@ -481,6 +486,7 @@ export function ResultView({
     <div className="result">
       <ResultToolbar {...parts} names={names} />
       {requeryable(run) && <FilterBar key={queryOf(run).filter} id={id} run={run} />}
+      <WatchBar id={id} run={run} />
       <div className="result-body">
         <div className="result-main">
           <ResultMain {...parts} />

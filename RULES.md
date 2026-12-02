@@ -114,6 +114,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D72 | The planner's statistics: read of COLUMN_STATISTICS, TABLE_STATISTICS and INDEX_STATISTICS, shown in the explorer and the analyzer, judged missing or stale |
 | D73 | The routine debugger: a second connection attached to the session, breakpoints by line, the stack and values, steps; on a server and embedded |
 | D74 | Each theme's editor, popups and fields of tokens of its own; drawings' edges seen and their labels clear of boxes and each other |
+| D80 | Watch a Query: a result run again every few seconds through the guards, its first page compared |
 
 ---
 
@@ -123,7 +124,7 @@ Each is told in full in [§7](#7-the-decisions).
 |---|---|
 | `Cargo.toml` | the Rust workspace: the version (D5), the pinned Turborel commit (D10), every Rust dependency and the lints |
 | `core/` | `turborel-studio-core`, the backend: everything Studio does but draw, tested without a window (D1) |
-| `core/src/connections/` | the connection manager and its workers (D24), settings (D26), statements' outcomes, results paged (D25), values read whole and exports (D39), and imports (D43) |
+| `core/src/connections/` | the connection manager and its workers (D24), settings (D26), statements' outcomes, results paged (D25), values read whole and exports (D39), imports (D43), and a watched query refused unless it reads (D80) |
 | `core/src/guard/` | statements classified, and the guards on what runs (D29) |
 | `core/src/catalog/` | the catalog read from the Information Schema, and the definitions written of it (D33) |
 | `core/src/worksheet/` | scripts split, the history, the worksheets and queries kept, and the files a worksheet may use (D36) |
@@ -154,7 +155,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `ui/explorer/` | the catalog's tree, the details panel and the definition view (D33) |
 | `ui/worksheet/` | the worksheet, its editor, panes, plan view, formatter and dialogs (D36, D37) |
 | `ui/worksheet/complete/` | completion, and the copy of Turborel's built-in functions (D40) |
-| `ui/results/` | a result's grid, its views and viewers, its copies, exports and comparisons, the timings (D39), and its rows edited (D42) |
+| `ui/results/` | a result's grid, its views and viewers, its copies, exports and comparisons, the timings (D39), its rows edited (D42), and a result watched (D80) |
 | `ui/model/` | models: their diagram, file, tables designed, and comparisons with schemas (D46, D47) |
 | `ui/builder/` | the query builder (D48) |
 | `ui/assistant/` | the assistant's panel and settings (D55) |
@@ -167,7 +168,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `ui/shell/ContextMenu.tsx` | the context menus, their items of the command registry (D53) |
 | `ui/analyzer/` | the analyzer's dialog, the plan's rule and findings, what-if indexes and reports (D50, D51, D52) |
 | `ui/data/` | the dialogs of a table's data and definitions: its rows edited, imported, exported and compared, and tables made and altered (D42 to D45) |
-| `ui/state/` | the window's store and its actions (D31) |
+| `ui/state/` | the window's store and its actions (D31), and the watches' timers (D80) |
 | `ui/commands/` | the commands and their keys (D30) |
 | `ui/test/` | the one Vitest setup and the one mock of the backend (R-TEST-7) |
 | `xtask/` | the checks tool (D19) and its copy of Turborel's headings (D6) |
@@ -2056,6 +2057,50 @@ The review checklist:
 - **Checked:** tests hold every pair above to its minimum in both
   themes, and lay out a graph and a diagram to find no label on a box
   or on another label.
+
+#### D80. Watch a Query: a result run again every few seconds through the guards, its first page compared
+
+- **Begun:** of a query's result, by its toolbar's **Watch Query**, or
+  the command of that name in the Worksheet menu, the palette or the
+  editor's menu; run at once, then every 2, 5, 10, 30 or 60 seconds,
+  5 at first, a fixed list and no setting (R-SAFE-6); paused, resumed
+  and stopped by the toolbar or the commands, which have no keys.
+- **Only a query:** the backend's `run_watched`
+  (`core/src/connections/manager/watch.rs`) refuses, SQLSTATE TB910,
+  anything but one statement that is a `<cursor specification>` the
+  guards judge a read, a query holding a data change among the refused;
+  it then runs it as `run_statement` does, through the connection's
+  guards (D29), never confirmed, so what they ask stops the watch and
+  nothing runs.
+- **One at a time:** each worksheet's watch on a timer of the front
+  end's (`ui/state/watching.ts`), no thread of its own (R-SAFE-5); a run
+  begins only once the one before has ended, none while the window is
+  hidden, and one once it is shown again. Each run is one statement on
+  the worksheet's own connection, through its worker (D24), as sorted
+  and filtered, with its parameters' values; kept in neither the
+  history nor the timings. None runs while the result's rows are edited.
+- **Compared:** the first page of 500 rows of the run before against the
+  new run's (D25, R-SAFE-1), whose page the result then shows; rows
+  matched by the key of the one base table the query reads, where the
+  result holds its columns (D42's), read of the explorer's catalog or
+  once of the server as the watch begins; else, or where the key finds
+  a row twice or holds a null, each row whole, as often as both have it.
+- **Told:** a cell changed on the colour of a change and marked `Δ`, a
+  row added marked `+` in its first cell; a line saying how often, how
+  rows are matched, when it last ran and what changed, as `1 row
+  changed, 1 added, 1 gone`, and when the result has more rows than are
+  compared; and each change as text, the rows gone among them, at most
+  100. Nothing moves or fades: the colour and the marks are static.
+  Every control is a named button or list, reached by the keyboard
+  (R-UI-1, R-UI-3), and no change is told by colour alone.
+- **Stops:** as its worksheet runs anything else or closes, its result
+  closes, its connection closes or is lost, or a run fails or is asked
+  about by the guards; told in the messages.
+- *Why:* watching a queue, a job's progress or a table being loaded
+  wanted a statement run again by hand; one statement an interval on
+  the user's own session, through every guard, costs the server no more
+  than that, and a result of any size is compared within the page the
+  grid already holds.
 ---
 
 ## 8. References

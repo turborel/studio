@@ -36,6 +36,9 @@ person who works with the database one window for it:
 - a [results grid](doc/user/06-results.md) that reads a query's rows a
   page at a time, and shows, edits, copies and sums exact numbers of
   every one of their 38 digits;
+- [watching a query](doc/user/06-results.md#watching-a-query), run again
+  every few seconds through the guards, the rows changed, added and gone
+  since the run before marked and told;
 - [editing a table's rows](doc/user/07-editing-data.md), importing
   them from CSV, JSON or Excel into a table or a new one typed from the
   file, each format a plug-in its file is found by, exporting them, dialogs that write DDL, and a schema's script
