@@ -2,7 +2,8 @@
 //! `turborel-studio://join?code=…`, read as an invitation, and what it
 //! holds shown in the join dialog, filled in; never joined until the user
 //! presses Join. A link of an invitation expired, or that is no
-//! invitation's, or carries more than one, is refused, saying why.
+//! invitation's, or carries more than one, is refused, saying why
+//! (`crate::links`).
 
 use serde::Serialize;
 use turborel_studio_live::invite::Invite;
@@ -25,37 +26,22 @@ pub struct LinkView {
     pub expires: u64,
 }
 
-/// What a link opened came to: what it holds, or why it is refused.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase", tag = "kind")]
-pub enum LinkOpened {
-    /// An invitation's link, to be shown and joined if the user says.
-    Invitation {
-        /// What it holds.
-        link: LinkView,
-    },
-    /// A link refused.
-    Refused {
-        /// Why.
-        why: String,
-    },
-}
-
-/// What `url`, a link the platform opened Studio by, holds.
-pub fn opened(url: &str) -> LinkOpened {
-    match Invite::read_link(url) {
-        Ok(invite) => LinkOpened::Invitation {
-            link: LinkView {
-                link: invite.link(),
-                session: invite.session.clone(),
-                fingerprint: invite.fingerprint.clone(),
-                direct: invite.direct.clone(),
-                relay: invite.relay.as_ref().map(|r| r.address.clone()),
-                expires: invite.expires,
-            },
-        },
-        Err(e) => LinkOpened::Refused { why: e.0 },
-    }
+/// What `url`, an invitation's link the platform opened Studio by, holds.
+///
+/// # Errors
+///
+/// Why it is refused, in plain words: an invitation expired, a link of
+/// no invitation, or one carrying more.
+pub fn read(url: &str) -> Result<LinkView, String> {
+    let invite = Invite::read_link(url).map_err(|e| e.0)?;
+    Ok(LinkView {
+        link: invite.link(),
+        session: invite.session.clone(),
+        fingerprint: invite.fingerprint.clone(),
+        direct: invite.direct.clone(),
+        relay: invite.relay.as_ref().map(|r| r.address.clone()),
+        expires: invite.expires,
+    })
 }
 
 #[cfg(test)]
@@ -63,7 +49,7 @@ mod tests {
     use turborel_studio_live::base64;
     use turborel_studio_live::invite::{Invite, VERSION, hex, now, random};
 
-    use super::{LinkOpened, opened};
+    use super::read;
 
     /// [DESIGN] D66: a link opened shows what its invitation holds, and the
     /// link itself, to be joined only as the user says; one expired, one of
@@ -79,14 +65,14 @@ mod tests {
             direct: vec!["192.0.2.7:4500".into()],
             relay: None,
         };
-        let LinkOpened::Invitation { link } = opened(&invite.link()) else { panic!("refused") };
+        let link = read(&invite.link()).unwrap();
         assert_eq!(
             (link.link.as_str(), link.session.as_str(), link.direct.as_slice()),
             (invite.link().as_str(), invite.session.as_str(), &["192.0.2.7:4500".to_owned()][..])
         );
         let expired = Invite { expires: now().saturating_sub(1), ..invite.clone() };
-        assert!(matches!(opened(&expired.link()), LinkOpened::Refused { why } if why.contains("expired")));
-        assert!(matches!(opened("turborel-studio://join?code=nothing"), LinkOpened::Refused { why } if why.contains("not an invitation")));
-        assert!(matches!(opened(&format!("{}&sql=x", invite.link())), LinkOpened::Refused { why } if why.contains("carries more")));
+        assert!(read(&expired.link()).unwrap_err().contains("expired"));
+        assert!(read("turborel-studio://join?code=nothing").unwrap_err().contains("not an invitation"));
+        assert!(read(&format!("{}&sql=x", invite.link())).unwrap_err().contains("carries more"));
     }
 }

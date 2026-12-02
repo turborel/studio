@@ -4,6 +4,7 @@
 
 pub mod cells;
 pub mod imports;
+pub mod link;
 pub mod manager;
 pub mod outcome;
 pub mod pages;

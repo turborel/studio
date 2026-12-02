@@ -130,6 +130,7 @@ const TESTS: &[(&str, Test)] = &[
     ("a_password_is_refused_over_plain_tcp", connect::a_password_is_refused_over_plain_tcp),
     ("a_local_socket_is_trusted", connect::a_local_socket_is_trusted),
     ("connect_by_uri", connect::connect_by_uri),
+    ("connect_by_link", connect::connect_by_link),
     ("connect_by_service_file", connect::connect_by_service_file),
     ("connect_by_password_file", connect::connect_by_password_file),
     ("connect_by_certificate", connect::connect_by_certificate),

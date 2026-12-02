@@ -78,15 +78,6 @@ export interface LinkView {
   readonly expires: number;
 }
 
-/** What a link the platform opened Studio by came to: what it holds, or why it is refused. */
-export type LinkOpened =
-  { readonly kind: "invitation"; readonly link: LinkView } | { readonly kind: "refused"; readonly why: string };
-
-/** The link the platform last opened Studio by, taken, if one is waiting. */
-export function takeLiveLink(): Promise<LinkOpened | null> {
-  return invoke<LinkOpened | null>("take_live_link");
-}
-
 /** A connection's environment. */
 export type EnvironmentName = "development" | "test" | "production";
 

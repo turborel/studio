@@ -1,13 +1,14 @@
-//! Invitations' links (RULES.md D66): Studio's scheme,
-//! `turborel-studio`, registered by the deep-link plug-in; each link the
-//! platform opens Studio by read by the backend, kept until the window
-//! takes it, and told the window, which opens the join dialog filled in.
-//! Nothing joins until the user presses Join.
+//! Links of Studio's scheme, `turborel-studio` (RULES.md D66, D75),
+//! registered by the deep-link plug-in: an invitation's or a connection's.
+//! Each link the platform opens Studio by is read by the backend, kept
+//! until the window takes it, and told the window, which opens the join
+//! dialog filled in, or a connection's confirmation. Nothing joins or
+//! connects until the user says.
 
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_deep_link::DeepLinkExt;
 use turborel_studio_core::events::Event;
-use turborel_studio_core::live::link::opened;
+use turborel_studio_core::links::opened;
 
 use crate::state::{EVENT, Studio};
 
@@ -28,7 +29,7 @@ pub(crate) fn taken_in<R: Runtime>(app: &AppHandle<R>, url: &str) {
         *studio.link.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(opened.clone());
     }
     // A window not yet loaded takes the link as it starts.
-    let _ = app.emit(EVENT, Event::LiveLink { opened });
+    let _ = app.emit(EVENT, Event::Link { opened });
     forward(app);
 }
 
