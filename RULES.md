@@ -2072,7 +2072,9 @@ The review checklist:
   debugger opens by too, D73), of the same server and user, read-only,
   its worker the manager's (R-SAFE-5), telling the server its name,
   `Turborel Studio activity`, so its own session is left out of what it
-  reads. A statement the user runs never waits on it, nor it on one. It
+  reads; and each query names the view it reads `STUDIO_ACTIVITY_PROBE`,
+  a name STATEMENT_STATISTICS's normalized texts keep, so its own
+  statements are left out of the statements counted and shown. A statement the user runs never waits on it, nor it on one. It
   closes with **Stop Recording**, or as the user's connection closes; one
   lost is connected again for the next second.
 - **A second:** five fixed queries (`core/src/activity/probes.rs`), each

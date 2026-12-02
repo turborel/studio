@@ -153,3 +153,23 @@ pub fn a_slower_statement_is_told(live: &Live) {
     activity.stop(&manager, user);
     run(&manager, user, "DROP TABLE ANN.SL_T CASCADE").unwrap();
 }
+
+/// [DESIGN] D76: a second in which no one runs a statement counts none, and
+/// shows none: the probes' own statements are left out by the name they
+/// give the views they read. Their four statements a second were counted
+/// before.
+pub fn the_probes_statements_are_not_counted(live: &Live) {
+    let (manager, _) = live.manager();
+    let user = live.owner(&manager);
+    let activity = Activity::new();
+    activity.start(&manager, user).unwrap();
+    activity.sample(&manager, user, 1_000).unwrap();
+    for at in [2_000, 3_000] {
+        let quiet = activity.sample(&manager, user, at).unwrap();
+        assert_eq!(quiet.calls, Some(0), "the probes' own statements are not counted");
+        let detail = activity.detail(Source::Connection { connection: user }, at).unwrap().unwrap();
+        assert_eq!(detail.statements, [], "nor shown");
+    }
+    activity.stop(&manager, user);
+    manager.close(user).unwrap();
+}

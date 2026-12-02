@@ -173,6 +173,7 @@ const TESTS: &[(&str, Test)] = &[
     ("activity_is_recorded", activity::activity_is_recorded),
     ("hot_indexes_are_recorded", activity::hot_indexes_are_recorded),
     ("a_slower_statement_is_told", activity::a_slower_statement_is_told),
+    ("the_probes_statements_are_not_counted", activity::the_probes_statements_are_not_counted),
     ("a_running_statement_is_cancelled", session::a_running_statement_is_cancelled),
     ("a_query_failed_before_its_rows_is_its_error_alone", session::a_query_failed_before_its_rows_is_its_error_alone),
     ("a_file_runs_and_is_cancelled_on_a_server", session::a_file_runs_and_is_cancelled_on_a_server),
