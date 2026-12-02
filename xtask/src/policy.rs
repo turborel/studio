@@ -22,51 +22,66 @@ const TESTS: &str = "a_forced_policy_is_read";
 /// A step that fails; on a platform of no such place, a refusal.
 #[cfg(any(target_os = "macos", windows))]
 pub fn managed_policy() -> Result<()> {
-    platform::write()?;
-    let tested = crate::command::run(
-        "cargo",
-        &["test", "--locked", "-p", "turborel-studio-core", "--lib", TESTS],
-        &[(VARIABLE, "1"), ("RUST_BACKTRACE", "1")],
-    );
+    // What a write that failed part way left is removed all the same.
+    let tested = platform::write().and_then(|()| {
+        crate::command::run(
+            "cargo",
+            &["test", "--locked", "-p", "turborel-studio-core", "--lib", TESTS],
+            &[(VARIABLE, "1"), ("RUST_BACKTRACE", "1")],
+        )
+    });
     let removed = platform::remove();
     tested.and(removed)
 }
 
 /// macOS: Studio's managed preferences, as a configuration profile leaves
-/// them, written by `defaults` as root, and the preferences' daemon
-/// restarted so it reads them again.
+/// them, put in place as root, and the preferences' daemons restarted so
+/// they read them again.
 #[cfg(target_os = "macos")]
 mod platform {
-    use crate::command::run;
+    use crate::command::{root, run};
     use crate::error::Result;
 
-    /// The managed preferences of Studio's domain, without `.plist`, as
-    /// `defaults` names a file.
-    const PREFERENCES: &str = "/Library/Managed Preferences/com.turborel.studio";
-    /// The file itself.
+    /// The managed preferences of Studio's domain, as a profile leaves them.
     const FILE: &str = "/Library/Managed Preferences/com.turborel.studio.plist";
+    /// The policy the test expects, as a property list.
+    const POLICY: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>adminActs</key>
+  <false/>
+  <key>productionWrites</key>
+  <false/>
+  <key>assistant</key>
+  <true/>
+</dict>
+</plist>
+"#;
 
-    /// Writes the policy the tests expect, and has the daemon read it.
+    /// Writes the policy the tests expect, root's and readable by every
+    /// user's preferences daemon as a profile leaves it, and has the
+    /// daemons read it again. The file is put in place whole by `install`,
+    /// not by `defaults`, whose daemon writes it later.
     pub fn write() -> Result<()> {
+        let written = root().join("target").join("managed-policy.plist");
+        std::fs::create_dir_all(root().join("target"))?;
+        std::fs::write(&written, POLICY)?;
+        let written = written.display().to_string();
         run("sudo", &["mkdir", "-p", "/Library/Managed Preferences"], &[])?;
-        for (key, value) in [("adminActs", "false"), ("productionWrites", "false"), ("assistant", "true")] {
-            run("sudo", &["defaults", "write", PREFERENCES, key, "-bool", value], &[])?;
-        }
-        // As macOS leaves a profile's: root's, and readable by every user's
-        // preferences daemon, which `defaults` as root does not make it.
-        run("sudo", &["chmod", "644", FILE], &[])?;
+        run("sudo", &["install", "-m", "0644", "-o", "root", "-g", "wheel", &written, FILE], &[])?;
         flush();
         Ok(())
     }
 
-    /// Removes the policy, and has the daemon forget it.
+    /// Removes the policy, and has the daemons forget it.
     pub fn remove() -> Result<()> {
         let removed = run("sudo", &["rm", "-f", FILE], &[]);
         flush();
         removed
     }
 
-    /// Restarts the preferences' daemon, which caches them; one not
+    /// Restarts the preferences' daemons, which cache preferences; one not
     /// running is started again as it is next asked.
     fn flush() {
         // No daemon running is no cache to clear.
