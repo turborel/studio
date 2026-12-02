@@ -32,9 +32,11 @@ const MAX_HEAT_BYTES: usize = 16 * 1024 * 1024;
 const ROW_BYTES: usize = 64;
 
 /// The indexes searched since the database opened, the most searched first
-/// (`[DOC operator/11-monitoring.md Table and index statistics]`).
+/// (`[DOC operator/11-monitoring.md Table and index statistics]`); the view
+/// named as every probe names it (`probes::PROBE_NAME`), so its statement
+/// is left out of the statements counted.
 const INDEXES: &str = "SELECT TABLE_SCHEMA, TABLE_NAME, INDEX_NAME, SEARCHES, ENTRIES_READ \
-     FROM INFORMATION_SCHEMA.INDEX_STATISTICS WHERE SEARCHES > 0 ORDER BY SEARCHES DESC";
+     FROM INFORMATION_SCHEMA.INDEX_STATISTICS AS STUDIO_ACTIVITY_PROBE WHERE SEARCHES > 0 ORDER BY SEARCHES DESC";
 
 /// An index's counts as read: its searches and the entries they gave since
 /// the database opened or it was made.

@@ -82,3 +82,10 @@ fn readings_are_kept_an_hour() {
     let again = HeatKept::of(heat.all().cloned().collect());
     assert_eq!(again.at(u64::MAX).map(|h| h.indexes[0].searches), Some(1));
 }
+
+/// [DESIGN] D76 [DESIGN] D78: the heat's query names its view as every
+/// probe does, so its own statement is left out of the statements counted.
+#[test]
+fn the_heats_query_is_named_as_a_probe() {
+    assert!(super::INDEXES.contains(crate::activity::probes::PROBE_NAME));
+}
