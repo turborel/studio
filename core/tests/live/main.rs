@@ -178,6 +178,7 @@ const TESTS: &[(&str, Test)] = &[
     ("ping_answers", session::ping_answers),
     ("a_read_only_connection_reads_alone", guards::a_read_only_connection_reads_alone),
     ("production_asks_before_a_write", guards::production_asks_before_a_write),
+    ("production_writes_locked_read_alone", guards::production_writes_locked_read_alone),
     ("a_drop_asks_first", guards::a_drop_asks_first),
     ("the_explorer_reads_a_schema", catalog::the_explorer_reads_a_schema),
     ("routines_and_users_are_read", catalog::routines_and_users_are_read),

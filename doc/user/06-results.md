@@ -245,6 +245,10 @@ An INSERT inserts into the one table the query reads, or into RESULT if
 it reads none or several. A large object is not copied as a value, as
 its cell holds only what it is.
 
+A machine's managed policy may turn copying and exporting off
+([Appendix E](../appendix/e-policy.md)): each item that copies or
+exports then says "Turned off by your organisation".
+
 ## Exporting
 
 **Export as CSV…**, of the toolbar, and **Export as Native Rows…**, of

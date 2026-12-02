@@ -100,3 +100,34 @@ export function setAsideNotices(): Promise<string[]> {
 export function logFailure(text: string): Promise<null> {
   return invoke<null>("log_failure", { text });
 }
+
+/** What the machine's managed policy allows (RULES.md D84): each feature true unless its key locks it off. */
+export interface Policy {
+  readonly adminActs: boolean;
+  readonly resultExport: boolean;
+  readonly activityRecordings: boolean;
+  readonly assistant: boolean;
+  readonly connectLinks: boolean;
+  readonly productionWrites: boolean;
+}
+
+/** The managed policy as Studio read it as it started: what it allows, and why it could not be read, if it could not. */
+export interface ManagedPolicy {
+  readonly policy: Policy;
+  readonly unreadable: string | null;
+}
+
+/** No managed policy: everything allowed. */
+export const NO_POLICY: Policy = {
+  adminActs: true,
+  resultExport: true,
+  activityRecordings: true,
+  assistant: true,
+  connectLinks: true,
+  productionWrites: true,
+};
+
+/** The machine's managed policy, as it was read as Studio started. */
+export function managedPolicy(): Promise<ManagedPolicy> {
+  return invoke<ManagedPolicy>("managed_policy");
+}

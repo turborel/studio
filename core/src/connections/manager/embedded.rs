@@ -99,9 +99,16 @@ impl ConnectionManager {
             .map_err(|e| StudioError::misuse(format!("[DESIGN] the database's worker cannot start: {e}")))?;
         let answer = started.recv().map_err(|_| StudioError::lost("[DESIGN] the database's worker ended"));
         match answer.and_then(|r| r) {
-            Ok((session, stop)) => {
-                Ok((Handle { jobs, thread, stopper: Stopper::Embedded(stop), origin: Origin::Embedded(embedded), guards }, session))
-            }
+            Ok((session, stop)) => Ok((
+                Handle {
+                    jobs,
+                    thread,
+                    stopper: Stopper::Embedded(stop),
+                    origin: Origin::Embedded(embedded),
+                    guards: self.policy.guards(guards),
+                },
+                session,
+            )),
             Err(error) => {
                 let _ = thread.join(); // It has ended: its failure is the one given.
                 Err(error)

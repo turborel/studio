@@ -47,6 +47,9 @@ pub struct Studio {
     pub files: Arc<Files>,
     /// The window's failures' log.
     pub failures: Arc<turborel_studio_core::failures::Failures>,
+    /// The machine's managed policy, as it was read as Studio started
+    /// (RULES.md D84).
+    pub managed: turborel_studio_core::policy::Managed,
     /// The assistant's conversations, settings, policies and log.
     pub assistant: Arc<turborel_studio_core::assistant::service::Service>,
     /// Live Sessions.

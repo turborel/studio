@@ -133,6 +133,8 @@ Each is told in full in [§7](#7-the-decisions).
 | `core/src/saved.rs`, `secrets.rs` | saved connections, and the keychain (D16, D28) |
 | `core/src/preferences.rs`, `store.rs` | settings and the layout, and Studio's files of format 1 (R-FMT-1) |
 | `core/src/failures.rs` | the window's failures' log (D49) |
+| `core/src/policy.rs` | the managed policy: its keys, each platform's reader, and the locks the backend enforces (D84) |
+| `ui/shell/Locked.tsx` | what the managed policy turns off, shown "Turned off by your organisation" (D84) |
 | `core/src/jsonl.rs` | the logs of JSON lines: the assistant's and Live Sessions' (D55, D56) |
 | `core/src/assistant/` | the assistant: its settings, policies and guard rails, wire formats, tools, turns and conversations (D55) |
 | `core/src/live/` | Live Sessions in the backend: their settings, the workspace filtered, the log and the sessions (D56) |

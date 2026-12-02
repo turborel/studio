@@ -14,6 +14,7 @@ use turborel_studio_core::connections::manager::MAX_SQL_BYTES;
 use turborel_studio_core::connections::values::{ExportFormat, from_base64};
 use turborel_studio_core::error::{Result, StudioError};
 use turborel_studio_core::events::ConnectionId;
+use turborel_studio_core::policy::Lock;
 use turborel_studio_core::worksheet::folders::Opened;
 
 use crate::state::Studio;
@@ -147,6 +148,9 @@ pub(crate) async fn export_query<R: Runtime>(
             "[DESIGN] a query exported is at most {MAX_SQL_BYTES} bytes, its file's name a name alone"
         )));
     }
+    // Refused before the dialog asks where, as the manager refuses it too
+    // (RULES.md D84).
+    studio.connections.policy().check(Lock::ResultExport, "exporting a result's rows")?;
     let manager = Arc::clone(&studio.connections);
     tauri::async_runtime::spawn_blocking(move || {
         let ((extension, label), format) = match kind {

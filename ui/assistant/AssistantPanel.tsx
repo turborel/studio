@@ -4,13 +4,15 @@
  * user, a request to send shown whole first and a query to run with its
  * class and objects; and the question asked, with what the user ticks to
  * send. A draft blocked for the assistant is marked in the colour of
- * danger, with the rule that holds it.
+ * danger, with the rule that holds it. While the managed policy turns the
+ * assistant off, the panel says so in their place (D84).
  */
 import { useEffect, useState } from "react";
 import { assistantSettings, type Question, type SettingsView, type Verdict } from "../ipc/assistant";
 import { show } from "../state/actions";
 import { useStore, useStudio } from "../state/store";
 import { Icon } from "../icons/Icon";
+import { LockedNote } from "../shell/Locked";
 import "./assistant.css";
 import { answer, ask, type ChatItem, type Include, openDraft, startOver } from "./chat";
 
@@ -226,6 +228,14 @@ export function AssistantPanel() {
   const items = useStudio((s) => s.chat.items);
   const questions = useStudio((s) => s.chat.questions);
   const busy = useStudio((s) => s.chat.busy);
+  const allowed = useStudio((s) => s.policy.assistant);
+  if (!allowed) {
+    return (
+      <div className="panel assistant-panel" role="region" aria-label="Assistant">
+        <LockedNote>the assistant is not offered on this machine, and nothing is sent to a model</LockedNote>
+      </div>
+    );
+  }
   return (
     <div className="panel assistant-panel" role="region" aria-label="Assistant">
       <div className="assistant-head">

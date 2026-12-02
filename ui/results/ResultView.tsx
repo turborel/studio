@@ -3,10 +3,11 @@
  * viewer of the cell selected beside them, and below, the rows read and
  * the time. The toolbar chooses the view, filters and sorts on the
  * server, copies, exports, pins and compares; the status bar tells of the
- * cells selected.
+ * cells selected. Copying and exporting say so where they stand while the
+ * managed policy turns them off (D84).
  */
 import { CompactSelection, type GridSelection, type Item } from "@glideapps/glide-data-grid";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { Icon, type IconName, LARGE } from "../icons/Icon";
 import { fetchMore } from "../state/running";
 import { type Store, useStore, useStudio } from "../state/store";
@@ -27,6 +28,7 @@ import { show } from "../state/actions";
 import { allOf, chosenOf } from "./selection";
 import { cellMenu, headerMenu } from "./menus";
 import { type MenuItem, openMenu } from "../shell/ContextMenu";
+import { LOCKED, LockedTip, lockedEntry, lockedProps } from "../shell/Locked";
 import { ValueViewer, type Viewed } from "./viewers/ValueViewer";
 
 /** How a result is shown. */
@@ -45,14 +47,32 @@ const MODES: readonly (readonly [ResultMode, IconName, string])[] = [
 /** No selection. */
 const NOTHING: GridSelection = { columns: CompactSelection.empty(), rows: CompactSelection.empty() };
 
-/** A button of the toolbar: its icon, and its name as its tooltip and accessible name. */
+/** A button of the toolbar: its icon, and its name as its tooltip and accessible name; its tip beside it if the managed policy turns it off (D84). */
 function Tool(props: {
   readonly icon: IconName;
   readonly name: string;
   readonly onClick: () => void;
   readonly pressed?: boolean;
   readonly disabled?: boolean;
+  readonly locked?: boolean;
 }) {
+  const tip = useId();
+  if (props.locked === true) {
+    return (
+      <>
+        <button
+          type="button"
+          className="tool"
+          title={`${props.name}: ${LOCKED}`}
+          aria-label={props.name}
+          {...lockedProps(tip)}
+        >
+          <Icon name={props.icon} size={LARGE} />
+        </button>
+        <LockedTip id={tip} />
+      </>
+    );
+  }
   return (
     <button
       type="button"
@@ -117,6 +137,7 @@ function FilterBar({ id, run }: { readonly id: string; readonly run: RunResult }
 /** The toolbar's copying: a format, with headers or not. */
 function CopyTools(props: { readonly onCopy: (format: CopyFormat) => void }) {
   const [format, setFormat] = useState<CopyFormat>("tsv");
+  const locked = !useStudio((s) => s.policy.resultExport);
   return (
     <span className="tool-group" role="group" aria-label="Copy">
       <select
@@ -136,6 +157,7 @@ function CopyTools(props: { readonly onCopy: (format: CopyFormat) => void }) {
       <Tool
         icon="copy"
         name="Copy"
+        locked={locked}
         onClick={() => {
           props.onCopy(format);
         }}
@@ -284,7 +306,11 @@ function moreItems(store: Store, parts: Parts, headers: [boolean, (on: boolean) 
   const { id, run, view } = parts;
   const [withHeaders, setHeaders] = headers;
   return [
-    { label: "Export as Native Rows…", icon: "save", run: () => exportResult(store, id, run.id, "native") },
+    lockedEntry(store, "resultExport", {
+      label: "Export as Native Rows…",
+      icon: "save",
+      run: () => exportResult(store, id, run.id, "native"),
+    }),
     {
       label: "Save as Report…",
       icon: "chart",
@@ -312,6 +338,7 @@ function ResultToolbar(parts: Parts & { readonly names: ReadonlyMap<number, stri
   const store = useStore();
   const { id, run, view } = parts;
   const [headers, setHeaders] = useState(true);
+  const exporting = useStudio((s) => s.policy.resultExport);
   const copy = (format: CopyFormat) => {
     const chosen = chosenOf(view.selection, run.rows.length, run.columns.length);
     void copyCells(store, id, run.id, { format, headers }, chosen ?? allOf(run.rows.length, run.columns.length));
@@ -321,7 +348,12 @@ function ResultToolbar(parts: Parts & { readonly names: ReadonlyMap<number, stri
       <ModeTools {...parts} />
       <CopyTools onCopy={copy} />
       <span className="tool-group" role="group" aria-label="Export">
-        <Tool icon="export" name="Export as CSV…" onClick={() => void exportResult(store, id, run.id, "csv")} />
+        <Tool
+          icon="export"
+          name="Export as CSV…"
+          locked={!exporting}
+          onClick={() => void exportResult(store, id, run.id, "csv")}
+        />
       </span>
       <KeepTools {...parts} />
       <EditTools id={id} run={run} selection={view.selection} />

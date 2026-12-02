@@ -121,6 +121,8 @@ pub struct ConnectionManager {
     /// What stops the file each connection runs, or the import, if one
     /// does (RULES.md D62, D63).
     files: Mutex<BTreeMap<ConnectionId, Arc<std::sync::atomic::AtomicBool>>>,
+    /// The managed policy each connection is opened under (D84).
+    policy: crate::policy::Policy,
 }
 
 impl std::fmt::Debug for ConnectionManager {
@@ -145,6 +147,7 @@ impl ConnectionManager {
             events,
             key_cache: turborel_client::scram::KeyCache::new(),
             files: Mutex::new(BTreeMap::new()),
+            policy: crate::policy::Policy::default(),
         }
     }
 
@@ -174,7 +177,7 @@ impl ConnectionManager {
         let mut settings = spec.resolve(password, variable)?;
         settings.key_cache = self.key_cache.clone();
         let id = self.next_id();
-        let (handle, session) = self.start(id, settings, guards)?;
+        let (handle, session) = self.start(id, settings, self.policy.guards(guards))?;
         self.handles().insert(id, handle);
         Ok(Opened { connection: id, session, told: None })
     }
@@ -431,18 +434,20 @@ impl ConnectionManager {
 
     /// Runs the query `sql` on connection `id` and writes its rows to `path`,
     /// as CSV or native rows, as they come: how many. Only a query is
-    /// exported, as its guards judge it, a read (RULES.md D39).
+    /// exported, as its guards judge it, a read (RULES.md D39), and only
+    /// as the managed policy allows (D84).
     ///
     /// # Errors
     ///
-    /// SQLCODE -910 for an unknown connection or a statement that is no
-    /// query; the file's; the query's.
+    /// SQLCODE -910 for an unknown connection, a statement that is no
+    /// query, or exports locked off; the file's; the query's.
     pub fn export(
         &self,
         id: ConnectionId,
         sql: &str,
         (path, format): (&std::path::Path, turborel_client::export::ExportFormat),
     ) -> Result<u64> {
+        self.policy.check(crate::policy::Lock::ResultExport, "exporting a result's rows")?;
         let classified = crate::guard::classify::classify(sql);
         if classified.class != crate::guard::classify::Class::Read {
             return Err(StudioError::misuse("[DESIGN] an export runs a query, which reads alone"));
@@ -589,5 +594,6 @@ pub mod ddlmodel;
 mod debugging;
 mod embedded;
 mod ending;
+mod managed;
 pub mod scripts;
 pub mod sqlfile;

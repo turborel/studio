@@ -212,6 +212,8 @@ the manual.
 | S-FILE-9 | The project folders | done |
 | S-FILE-10 | The assistant's settings and policies | done |
 | S-FILE-11 | Live Sessions' settings, and their log | done |
+| S-FILE-12 | The managed policy on Linux and the other Unix systems, `/etc/turborel-studio/policy.json`, read as Studio starts and never written (D84) | done |
+| S-FILE-13 | The managed policy on macOS, of the managed preferences, and on Windows, of the registry (D84) | not yet |
 
 ## Security
 
@@ -227,6 +229,7 @@ the manual.
 | S-SEC-8 | The assistant sends only what the user chose, shown first, and its tools never act alone (R-SEC-12) | done |
 | S-SEC-9 | A Live Session shares no connection, setting nor secret; is encrypted end to end, its certificate pinned; admits each viewer by name and safety code | done |
 | S-SEC-10 | An embedded database's folders chosen by the platform's dialog; its keys read by the engine from the keys directory, never kept in Studio's files | done |
+| S-SEC-11 | The managed policy's locks: the administration acts, a result's rows copied and exported, and the assistant turned off, each refused by the backend as well as the window; a production connection under a lock of its writes begins each transaction READ ONLY (D84, R-SEC-7) | done |
 
 ## Implementation-defined
 

@@ -75,10 +75,16 @@ manual, tests and README (D82, D83, D84):
    probes reading nothing the session cannot read.
 3. Workspace views: Developer, Analyst, Administrator and Custom, the
    default and each saved connection's, switched in one click.
-4. The managed policy on Linux, `/etc/turborel-studio/policy.json`, its
-   keys and its locks shown "Turned off by your organisation".
-5. The managed policy on macOS and Windows, once the readers of the
-   managed preferences and the registry are decided (R-DEP-1).
+4. The managed policy on macOS and Windows: the managed preferences of
+   `com.turborel.studio` and the registry's
+   `HKLM\SOFTWARE\Policies\Turborel\Studio`, of the readers D84 names
+   (S-FILE-13).
+
+The managed policy's two locks of features not yet built, each applied
+where its feature lands, its backend refusing it and its control saying
+"Turned off by your organisation" (D84): `connectLinks`, of connection
+links (D75), and `activityRecordings`, of saving an activity recording
+(D76). Until then each key is read and turns nothing off.
 
 ## M12 Polish and the security audit
 

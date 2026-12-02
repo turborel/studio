@@ -99,6 +99,7 @@ pub(crate) fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync 
         preferences::forget_layout,
         preferences::set_aside_notices,
         preferences::log_failure,
+        preferences::managed_policy,
         catalog::catalog_schemas,
         catalog::catalog_objects,
         catalog::catalog_table,

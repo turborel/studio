@@ -59,7 +59,11 @@ person who works with the database one window for it:
   run and the tables' and indexes' sizes and use, its settings, plug-ins,
   users and replication;
 - every command on the keyboard, in Studio's own keys or the function
-  keys' scheme, any key rebound ([Appendix A](doc/appendix/a-keyboard.md)).
+  keys' scheme, any key rebound ([Appendix A](doc/appendix/a-keyboard.md));
+- a [managed policy](doc/appendix/e-policy.md) an organisation deploys
+  to a machine, turning the administration acts, copying and exporting
+  rows, the assistant or production writes off for everyone on it, on
+  Linux and the other Unix systems.
 
 <p align="center">
     <picture>

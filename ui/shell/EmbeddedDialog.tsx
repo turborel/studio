@@ -6,8 +6,10 @@
  * process holds is refused, its server offered if one was found. An
  * encrypted database's keys folder is chosen too, and its checksum key
  * named; neither key is ever kept in Studio's files. The database opens,
- * is saved among the connections, or both.
+ * is saved among the connections, or both. A production one whose writes
+ * the managed policy turns off says so under its guards (D84).
  */
+import { ProductionWritesNote } from "./Locked";
 import { useShortPath } from "./paths";
 import { useEffect, useState } from "react";
 import { chooseDatabaseDirectory, chooseKeysDirectory, defaultOwner, type FoundServer } from "../ipc/embedded";
@@ -168,6 +170,7 @@ function Guards({ form, set }: { form: EmbeddedForm; set: (change: Partial<Embed
           set({ readOnly });
         }}
       />
+      <ProductionWritesNote environment={form.environment} />
     </>
   );
 }

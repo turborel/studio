@@ -8,7 +8,9 @@
  * memory's reservations; the backups, archived segments and restore
  * points; the replica group; the settings, each set for the session or
  * the database, or given its default; and the plug-ins, an embedded
- * database's as Studio gave them (D59), and the extensions.
+ * database's as Studio gave them (D59), and the extensions. Each act
+ * says so where it stands while the managed policy turns the acts off
+ * (D84).
  */
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import type { ViewName, ViewRows } from "../ipc/admin";
@@ -18,6 +20,7 @@ import { chartData } from "../results/chart";
 import { Drawing, Legend } from "../results/ChartView";
 import { isStudioError } from "../state/actions";
 import { useStore, useStudio } from "../state/store";
+import { PolicyButton } from "../shell/Locked";
 import { runAct } from "./admin";
 import { PlugIns } from "./PlugIns";
 import { Waits } from "./Waits";
@@ -139,24 +142,24 @@ function SessionActs(props: {
   const id = Number(props.row[0]);
   return (
     <>
-      <button
-        type="button"
+      <PolicyButton
+        lock="adminActs"
         disabled={props.row[4] !== "RUNNING"}
         onClick={() => {
           props.onAct("cancelConnection", id);
         }}
       >
         Cancel Statement
-      </button>
-      <button
-        type="button"
+      </PolicyButton>
+      <PolicyButton
+        lock="adminActs"
         className="danger"
         onClick={() => {
           props.onAct("endConnection", id);
         }}
       >
         End Connection
-      </button>
+      </PolicyButton>
     </>
   );
 }
@@ -305,16 +308,16 @@ function SetButtons(props: {
   return (
     <div className="dialog-buttons">
       {acts.map(([label, database, toDefault]) => (
-        <button
+        <PolicyButton
           key={label}
-          type="button"
+          lock="adminActs"
           disabled={!database && !props.sessionSettable}
           onClick={() => {
             props.set(database, toDefault);
           }}
         >
           {label}
-        </button>
+        </PolicyButton>
       ))}
     </div>
   );
