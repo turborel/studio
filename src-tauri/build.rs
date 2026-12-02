@@ -12,6 +12,7 @@
 /// three lists equal.
 const COMMANDS: [&str; 127] = [
     "app_info",
+    "take_link",
     "admin_view",
     "admin_act",
     "live_settings",
@@ -32,7 +33,6 @@ const COMMANDS: [&str; 127] = [
     "live_leave",
     "live_audit",
     "clear_live_audit",
-    "take_live_link",
     "live_records",
     "read_live_record",
     "assistant_settings",

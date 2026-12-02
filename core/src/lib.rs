@@ -16,6 +16,7 @@ pub mod failures;
 pub mod files;
 pub mod guard;
 pub mod jsonl;
+pub mod links;
 pub mod live;
 pub mod policy;
 pub mod preferences;

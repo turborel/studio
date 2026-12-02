@@ -24,7 +24,9 @@ person who works with the database one window for it:
 
 - [server connections, and embedded databases](doc/user/03-connections.md)
   opened, made new, or made in memory as a scratch database that is
-  never saved;
+  never saved, and a server's connection opened from a
+  [link](doc/user/03-connections.md#connecting-from-a-link), shown and
+  confirmed first;
 - a [Connections and Object Explorer](doc/user/04-explorer.md) tree of
   the catalog;
 - tabbed [SQL worksheets](doc/user/05-worksheets.md), each with its
