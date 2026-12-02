@@ -231,6 +231,38 @@ READ WRITE (SQLSTATE 25006).
 
 Every statement Studio runs on a connection goes through its guards.
 
+## What your standing allows
+
+The server decides what each session may read and do. So that the
+window offers what the server would allow, Studio reads the session's
+standing of the server's own views as the connection opens:
+
+| What | Read of |
+|---|---|
+| whether you own the database | USERS, your own row's IS_OWNER |
+| whether you may create roles | USERS, your own row's CREATE_ROLE |
+| whether the role MONITOR is yours, which shows every session and statement | APPLICABLE_ROLES |
+| whether a role BACKUP is yours, on a server that has one | APPLICABLE_ROLES |
+| the roles you may grant, revoke and drop | ADMINISTRABLE_ROLE_AUTHORIZATIONS |
+
+([The Information Schema](https://github.com/turborel/turborel/blob/main/doc/sql/07-information-schema.md),
+[Monitoring](https://github.com/turborel/turborel/blob/main/doc/operator/11-monitoring.md))
+
+Studio reads it again after a statement of yours that may change it:
+SET ROLE, SET SESSION AUTHORIZATION, CREATE or DROP ROLE, GRANT,
+REVOKE, a user's definition and ALTER DATABASE OWNER TO; and, of one
+run in a transaction, again as the transaction ends, as a rollback may
+undo it. It reads nothing on a timer: what another session grants you
+is seen at the next of these, or once you reconnect. Each read is a
+transaction of its own, so it leaves none open. The privileges on a
+table are read with the table, as the explorer opens it.
+
+The standing never decides anything itself: the server still checks
+every statement, and refuses what you may not do, as any failure is
+shown. An embedded database's session reads the same views of its own
+database, as the user it acts as: its owner, unless **Act as** names
+another ([Opening a database](#opening-a-database)).
+
 ## Ending and reconnecting
 
 **Connection > Disconnect** ends the active connection. If its

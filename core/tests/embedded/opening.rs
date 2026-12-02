@@ -214,3 +214,20 @@ pub fn the_assistant_opens_a_session_beside_the_users(scratch: &Scratch) {
     let again = open(&manager, &spec(&dir, false)).unwrap();
     manager.close(again.connection).unwrap();
 }
+
+/// [DESIGN] D82 [DESIGN] D59: an embedded database's session reads its
+/// standing of the same views, of its own database: acting as the owner,
+/// it owns the database, as another identifier set does not, read again
+/// after SET SESSION AUTHORIZATION; the read leaves no transaction.
+pub fn an_embedded_sessions_standing_is_read(scratch: &Scratch) {
+    let (manager, _) = scratch.manager();
+    let opened = open(&manager, &spec(&scratch.path("db"), true)).unwrap();
+    let id = opened.connection;
+    let standing = opened.session.standing.expect("the standing is read");
+    assert!(standing.owner, "{standing:?}");
+    assert!(!opened.session.transaction.active, "the read leaves no transaction");
+    let became = run(&manager, id, "SET SESSION AUTHORIZATION 'EM_BOB'").unwrap().session;
+    assert_eq!(became.authorization, "EM_BOB");
+    assert!(!became.standing.expect("read again").owner);
+    manager.close(id).unwrap();
+}

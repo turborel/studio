@@ -127,7 +127,7 @@ Each is told in full in [§7](#7-the-decisions).
 |---|---|
 | `Cargo.toml` | the Rust workspace: the version (D5), the pinned Turborel commit (D10), every Rust dependency and the lints |
 | `core/` | `turborel-studio-core`, the backend: everything Studio does but draw, tested without a window (D1) |
-| `core/src/connections/` | the connection manager and its workers (D24), settings (D26), statements' outcomes, results paged (D25), values read whole and exports (D39), and imports (D43) |
+| `core/src/connections/` | the connection manager and its workers (D24), settings (D26), statements' outcomes, results paged (D25), values read whole and exports (D39), imports (D43), and the session's standing (D82) |
 | `core/src/guard/` | statements classified, and the guards on what runs (D29) |
 | `core/src/catalog/` | the catalog read from the Information Schema, and the definitions written of it (D33) |
 | `core/src/worksheet/` | scripts split, the history, the worksheets and queries kept, and the files a worksheet may use (D36) |
@@ -2121,6 +2121,28 @@ The review checklist:
   cannot tell; the window offers the views, and they show what the
   server shows. A table's privileges are read with its catalog, as
   today (D33), never all at once.
+- **Read again:** by the connection's worker, once a statement of the
+  session that may change it has run, as Turborel's parser reads it:
+  SET ROLE; a statement of who may do what (SET SESSION AUTHORIZATION,
+  CREATE and DROP ROLE, GRANT, REVOKE, a user's definition), as CREATE
+  ROLE makes its creator the role's administrator; ALTER DATABASE OWNER
+  TO; and, once read in a transaction, as that transaction ends, which
+  may have rolled back what changed it. What another session grants, or
+  a CALL or dynamic SQL runs, is seen at the next of these, or a
+  reconnection.
+- **Kept:** with the open connection, in its worker
+  (`core/src/connections/standing.rs`), and told the window in the
+  session's state, `SessionState.standing`, with each statement's
+  outcome and the event `Session` (D24); typed in `ui/ipc/connections.ts`.
+  Each read is one request of its own transaction where none is active,
+  so it leaves none behind and SET ROLE, which runs in none, may follow
+  it. A standing that cannot be read, as of a server without the
+  views, is none, and the window offers everything, the server deciding.
+- **Embedded (D59):** an embedded database's session reads the same
+  views of its own database, as the user its connection acts as: the
+  database's owner unless the saved connection names another, so it
+  has the owner's standing, and a view of a server's alone it reads
+  says so as the monitor does today.
 - **What follows from it,** as the pinned commit's and the next
   release's manual say: SERVER, FILES, MEMORY_RESERVATIONS, JOBS,
   REPLICAS, BACKUPS and the restore points, the owner's alone; every
@@ -2141,8 +2163,8 @@ The review checklist:
   cluster view and the probes read nothing the session cannot read, and
   the recorder of a session that sees only its own says so before it
   starts.
-- **Cost:** the reads above, at connect and after SET ROLE; nothing on a
-  timer.
+- **Cost:** the three reads above, at connect, after SET ROLE and after
+  the statements that may change the standing; nothing on a timer.
 - *Why:* not every user needs to see everything, and an action offered
   only to be refused wastes the user's time and the server's.
 

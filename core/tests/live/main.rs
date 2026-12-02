@@ -35,6 +35,7 @@ mod guards;
 mod server;
 mod session;
 mod sessions;
+mod standing;
 mod statements;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -170,6 +171,11 @@ const TESTS: &[(&str, Test)] = &[
     ("no_setting_nor_secret_is_shared", sessions::no_setting_nor_secret_is_shared),
     ("the_monitors_views_are_read", admin::the_monitors_views_are_read),
     ("administration_acts_run", admin::administration_acts_run),
+    ("the_owners_standing_is_read", standing::the_owners_standing_is_read),
+    ("a_monitor_holders_standing_is_read", standing::a_monitor_holders_standing_is_read),
+    ("a_role_creators_standing_is_read", standing::a_role_creators_standing_is_read),
+    ("a_plain_users_standing_is_read", standing::a_plain_users_standing_is_read),
+    ("set_role_reads_the_standing_again", standing::set_role_reads_the_standing_again),
     ("a_running_statement_is_cancelled", session::a_running_statement_is_cancelled),
     ("a_query_failed_before_its_rows_is_its_error_alone", session::a_query_failed_before_its_rows_is_its_error_alone),
     ("a_file_runs_and_is_cancelled_on_a_server", session::a_file_runs_and_is_cancelled_on_a_server),
