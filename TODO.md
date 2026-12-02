@@ -71,10 +71,6 @@ manual, tests and README (D82, D83, D84):
 2. The monitor's tabs, the activity recorder, the cluster view and the
    administration acts disabled by the standing, each with its tip; the
    probes reading nothing the session cannot read.
-3. The managed policy on macOS and Windows: the managed preferences of
-   `com.turborel.studio` and the registry's
-   `HKLM\SOFTWARE\Policies\Turborel\Studio`, of the readers D84 names
-   (S-FILE-13).
 
 - Waiting on Turborel: how a database spread over many nodes splits its
   data into ranges, as a view of the Information Schema. With it, the
@@ -93,6 +89,12 @@ manual, tests and README (D82, D83, D84):
   before and the one it runs now side by side, read of the plan's
   identifier as it changed, and its calls' percentiles before and after
   in place of their means.
+- Waiting on Turborel: a running statement's progress, as CONNECTIONS or
+  a view of its own tells it, the rows read so far and the plan's
+  estimate, and of a query spread over several nodes, each node's. With
+  it, Activity's statements running long show the rows read against the
+  estimate, as a share and in words, and each node's beside its address,
+  in place of saying they need a newer server (RULES.md D77).
 
 ## M12 Polish and the security audit
 

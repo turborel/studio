@@ -51,6 +51,21 @@ export interface SessionAt {
   readonly waitingOn: string | null;
   readonly lockName: string | null;
   readonly lockHolder: string | null;
+  /** The milliseconds since its statement began, by the database's clock of the second (D77). */
+  readonly statementMs: number | null;
+  /** The milliseconds since its transaction began, by the same clock. */
+  readonly transactionMs: number | null;
+}
+
+/** A session in the tree of who blocks whom (D77), and the sessions waiting on it. */
+export interface Blocker {
+  /** Its connection's ID; one not among the sessions read is named all the same. */
+  readonly id: string;
+  /** Whether it is a root whose waiters come back to it: sessions waiting on each other. */
+  readonly cycle: boolean;
+  /** Whether it is drawn above already, where a cycle closes. */
+  readonly again: boolean;
+  readonly waiters: readonly Blocker[];
 }
 
 /** A statement run in a second, its counts those of the second. */
@@ -63,13 +78,15 @@ export interface StatementAt {
   readonly rowsRead: number;
 }
 
-/** The sessions and statements behind a second. */
+/** The sessions and statements behind a second, and who blocks whom among its sessions. */
 export interface Detail {
   readonly at: number;
   readonly sessions: readonly SessionAt[];
   readonly sessionsCut: boolean;
   readonly statements: readonly StatementAt[];
   readonly statementsCut: boolean;
+  /** Each session holding a lock another waits on, those waiting beneath (D77). */
+  readonly blocking: readonly Blocker[];
 }
 
 /** An index's searches and the entries they read in a reading's seconds (RULES.md D78). */

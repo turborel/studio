@@ -12,6 +12,8 @@ use turborel::lexer::{Tok, lex};
 use crate::connections::manager::{ConnectionManager, RunAnswer};
 use crate::error::{Result, StudioError};
 use crate::events::ConnectionId;
+use crate::guard::classify::Class;
+use crate::guard::policy::Confirm;
 use crate::secret::Secret;
 
 /// The most rows of a view read.
@@ -444,9 +446,23 @@ impl Act {
     }
 }
 
+impl Act {
+    /// What the act destroys, which the user confirms first wherever it is
+    /// asked (D57, D77): END CONNECTION ends a session, its transaction
+    /// rolled back and its work lost
+    /// (`[DOC sql/statements/end-connection.md DESCRIPTION]`).
+    pub fn destroys(&self) -> Option<String> {
+        match self {
+            Act::EndConnection { id } => Some(format!("END CONNECTION {id}, which ends session {id} and rolls back its transaction")),
+            _ => None,
+        }
+    }
+}
+
 /// Runs `act` on `connection` through its guards: what it gave, or what
 /// to confirm, unless `confirmed`; none if the managed policy locks the
-/// acts off (D84).
+/// acts off (D84). An act that destroys asks first, with whatever else
+/// the guards ask of its statement.
 ///
 /// # Errors
 ///
@@ -455,6 +471,13 @@ impl Act {
 pub fn run(manager: &ConnectionManager, connection: ConnectionId, act: &Act, confirmed: bool) -> Result<RunAnswer> {
     manager.policy().check(crate::policy::Lock::AdminActs, "the administration acts")?;
     let statement = act.statement()?;
+    if let (false, Some(destroys)) = (confirmed, act.destroys()) {
+        let asked = manager.judge(connection, statement.expose())?;
+        let mut confirm =
+            asked.unwrap_or(Confirm { class: Class::Administration, destroys: Vec::new(), unclassified: Vec::new(), production: false });
+        confirm.destroys.push(destroys);
+        return Ok(RunAnswer::Confirm(confirm));
+    }
     manager.run(connection, statement.expose(), confirmed)
 }
 

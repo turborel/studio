@@ -98,7 +98,7 @@ each as the session's user may see it.
 | S-VIEW-14 | USERS | users; the session's own row's IS_OWNER and CREATE_ROLE, of its standing (RULES.md D82) | done |
 | S-VIEW-15 | APPLICABLE_ROLES, ENABLED_ROLES, ADMINISTRABLE_ROLE_AUTHORIZATIONS | roles and their grants; of the session's standing, whether MONITOR and BACKUP are applicable and the roles it administers (RULES.md D82, [DOC operator/11-monitoring.md Who sees what]) | done |
 | S-VIEW-16 | TABLE_PRIVILEGES, COLUMN_PRIVILEGES, USAGE_PRIVILEGES, ROUTINE_PRIVILEGES | privileges | done |
-| S-VIEW-17 | SERVER, CONNECTIONS, CONNECTION_ATTRIBUTES | the server and session monitor: each session's statement, its transaction, what it waits on and who holds it; activity's sessions running and waiting each second, and its transactions, and rows where the server counts them (RULES.md D76) ([DOC operator/11-monitoring.md What each session does]) | done |
+| S-VIEW-17 | SERVER, CONNECTIONS, CONNECTION_ATTRIBUTES | the server and session monitor: each session's statement, its transaction, what it waits on and who holds it; activity's sessions running and waiting each second, and its transactions, and rows where the server counts them (RULES.md D76); who blocks whom as a tree, of each second's LOCK_HOLDER, and the statements running long, timed from STATEMENT_BEGAN and TRANSACTION_BEGAN (RULES.md D77) ([DOC operator/11-monitoring.md What each session does]) | done |
 | S-VIEW-18 | JOBS, FILES, FILE_FORMATS, MEMORY_RESERVATIONS, BACKUPS, ARCHIVED_SEGMENTS, RESTORE_POINTS | the server's work, files, memory, backups and restore points | done |
 | S-VIEW-19 | SETTINGS | session and database settings, each set or given its default | done |
 | S-VIEW-20 | REPLICAS | replication's status: each member a node card, or the table, what changed between reads said in words, the lag where a newer server tells it (D79); a node of no replica group, which has not the view, said so | done |
@@ -213,7 +213,7 @@ the manual.
 | S-FILE-10 | The assistant's settings and policies | done |
 | S-FILE-11 | Live Sessions' settings, and their log | done |
 | S-FILE-12 | The managed policy on Linux and the other Unix systems, `/etc/turborel-studio/policy.json`, read as Studio starts and never written (D84) | done |
-| S-FILE-13 | The managed policy on macOS, of the managed preferences, and on Windows, of the registry (D84) | not yet |
+| S-FILE-13 | The managed policy on macOS, of the managed preferences of `com.turborel.studio`, and on Windows, of `HKLM\SOFTWARE\Policies\Turborel\Studio`, read as Studio starts and never written (D84) | done |
 
 ## Security
 

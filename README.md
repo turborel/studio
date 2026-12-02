@@ -64,8 +64,9 @@ person who works with the database one window for it:
 - a [monitor](doc/user/12-administration.md) of the server or the
   database: its [activity](doc/user/12-administration.md#activity)
   second by second, recorded for the last hour to follow live or go back
-  to an incident, and saved to a file, with the statements that got
-  slower and the tables and indexes searched most; its sessions, what each runs and waits on, the statements
+  to an incident, and saved to a file, with who blocks whom as a tree,
+  the statements running long, the statements that got slower and the
+  tables and indexes searched most; its sessions, what each runs and waits on, the statements
   run and the tables' and indexes' sizes and use, its settings, plug-ins,
   users, and its replica group's members as live nodes;
 - [workspace views](doc/user/14-workspace-views.md), Developer,
@@ -77,7 +78,8 @@ person who works with the database one window for it:
 - a [managed policy](doc/appendix/e-policy.md) an organisation deploys
   to a machine, turning the administration acts, copying and exporting
   rows, the assistant, connection links or production writes off for
-  everyone on it, on Linux and the other Unix systems.
+  everyone on it: a configuration profile on macOS, the registry on
+  Windows, a file on Linux and the other Unix systems.
 
 <p align="center">
     <picture>

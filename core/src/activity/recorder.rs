@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use super::clock::elapsed_ms;
 use super::heat::{Heat, HeatKept};
 use super::probes::{Read, SessionRow, StatementRow};
 
@@ -25,7 +26,7 @@ const MAX_FOLLOWED: usize = 100_000;
 /// bound.
 const POINT_BYTES: usize = 256;
 /// The bytes a session or a statement of a second takes beside its text.
-const ROW_BYTES: usize = 160;
+const ROW_BYTES: usize = 192;
 
 /// A second of the timeline: what happened in it, each count since the
 /// point before.
@@ -88,6 +89,11 @@ pub struct SessionAt<T = Arc<str>> {
     pub lock_name: Option<String>,
     /// The connection holding that lock.
     pub lock_holder: Option<String>,
+    /// The milliseconds since its statement began, by the database's clock
+    /// of the second (D77).
+    pub statement_ms: Option<u64>,
+    /// The milliseconds since its transaction began, by the same clock.
+    pub transaction_ms: Option<u64>,
 }
 
 /// A statement run in a second, its counts those of the second.
@@ -198,7 +204,7 @@ impl Recorder {
         let at = at.max(self.before.at.unwrap_or(0));
         let point = self.point(at, &read);
         let mut bytes = POINT_BYTES;
-        let sessions = read.sessions.into_iter().map(|row| self.session(row, &mut bytes)).collect();
+        let sessions = read.sessions.into_iter().map(|row| self.session(row, &read.now, &mut bytes)).collect();
         let statements = self.statements(read.statements, &mut bytes);
         let detail = Detail { at, sessions, sessions_cut: read.sessions_cut, statements, statements_cut: read.statements_cut };
         self.before.now = Some(read.now);
@@ -243,20 +249,26 @@ impl Recorder {
         point
     }
 
-    /// A session of a second, its text kept once, its bytes counted.
-    fn session(&mut self, row: SessionRow, bytes: &mut usize) -> SessionAt {
+    /// A session of a second, its text kept once, its bytes counted, how
+    /// long it has run and held its transaction counted to `now`, the
+    /// database's clock of the second.
+    fn session(&mut self, row: SessionRow, now: &str, bytes: &mut usize) -> SessionAt {
         let mut cells = row.cells.into_iter();
         let mut next = || cells.next().flatten();
         let (id, user, state, application) = (next().unwrap_or_default(), next(), next().unwrap_or_default(), next());
         let (text, text_bytes) = self.intern(next());
+        let (statement_began, transaction_began) = (next(), next());
+        let since = |began: &Option<String>| began.as_deref().and_then(|b| elapsed_ms(now, b));
         let session = SessionAt {
             id,
             user,
             state,
             application,
             text,
-            statement_began: next(),
-            transaction_began: next(),
+            statement_ms: since(&statement_began),
+            transaction_ms: since(&transaction_began),
+            statement_began,
+            transaction_began,
             waiting_on: next(),
             lock_name: next(),
             lock_holder: next(),
@@ -408,6 +420,8 @@ impl<T> SessionAt<T> {
             waiting_on: self.waiting_on.clone(),
             lock_name: self.lock_name.clone(),
             lock_holder: self.lock_holder.clone(),
+            statement_ms: self.statement_ms,
+            transaction_ms: self.transaction_ms,
         }
     }
 }

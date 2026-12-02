@@ -11,8 +11,8 @@ use tauri_plugin_dialog::DialogExt;
 use turborel_studio_core::activity::alerts::Alert;
 use turborel_studio_core::activity::heat::Heat;
 use turborel_studio_core::activity::probes::Sources;
-use turborel_studio_core::activity::recorder::{Detail, Point};
-use turborel_studio_core::activity::{Activity, RecordingView, Source};
+use turborel_studio_core::activity::recorder::Point;
+use turborel_studio_core::activity::{Activity, RecordingView, Second, Source};
 use turborel_studio_core::error::{Result, StudioError};
 use turborel_studio_core::events::ConnectionId;
 use turborel_studio_core::policy::Lock;
@@ -67,7 +67,7 @@ pub(crate) async fn activity_view(studio: State<'_, Studio>, source: Source, nam
 
 /// The sessions and statements behind the second at `at` of `source`.
 #[tauri::command]
-pub(crate) async fn activity_detail(studio: State<'_, Studio>, source: Source, at: u64) -> Result<Option<Detail<String>>> {
+pub(crate) async fn activity_detail(studio: State<'_, Studio>, source: Source, at: u64) -> Result<Option<Second>> {
     let activity = activity(&studio);
     blocking(&studio, move |_| activity.detail(source, at)).await
 }

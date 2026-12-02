@@ -57,11 +57,14 @@ const DETAIL: Detail = {
       waitingOn: "LOCK",
       lockName: "ANN.T",
       lockHolder: "8",
+      statementMs: null,
+      transactionMs: null,
     },
   ],
   sessionsCut: false,
   statements: [{ id: "A1", user: "ANN", text: "SELECT V FROM T WHERE K = ?", calls: 12, micros: 3400, rowsRead: 12 }],
   statementsCut: true,
+  blocking: [],
 };
 
 /** What a server of an owner lets the recording read, as one that counts no rows. */
@@ -271,6 +274,8 @@ describe("activity", () => {
           waitingOn: null,
           lockName: null,
           lockHolder: null,
+          statementMs: null,
+          transactionMs: null,
         },
       ],
       sessionsCut: true,

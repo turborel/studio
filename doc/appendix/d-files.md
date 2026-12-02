@@ -429,12 +429,15 @@ It holds what the server let the recording read, `sources`; each
 statement's text once, in `texts`; and each second, the oldest first:
 its point, of what happened since the second before, and its detail, the
 sessions and statements behind it, each text named by its number in
-`texts`. A count is null where the server gave none, as of the first
-second. `heat` holds the readings of the hot indexes, the oldest first,
-each of its time, the milliseconds since the reading before, the indexes
-and tables searched in them with their searches and entries read, how
-many more there were than those kept, and whether more indexes had been
-searched than were read. Studio reads back a file of at most 256 MiB.
+`texts`; a session's `statementMs` and `transactionMs` are the
+milliseconds since its statement and its transaction began, by the
+database's clock of that second. A count is null where the server gave
+none, as of the first second. `heat` holds the readings of the hot
+indexes, the oldest first, each of its time, the milliseconds since the
+reading before, the indexes and tables searched in them with their
+searches and entries read, how many more there were than those kept, and
+whether more indexes had been searched than were read. Studio reads back
+a file of at most 256 MiB.
 
 ```json
 {
@@ -453,7 +456,8 @@ searched than were read. Studio reads back a file of at most 256 MiB.
           { "id": "7", "user": "ANN", "state": "RUNNING", "application": null, "text": 0,
             "statementBegan": "2026-11-17 12:00:00.100000+00:00",
             "transactionBegan": "2026-11-17 12:00:00.100000+00:00",
-            "waitingOn": "LOCK", "lockName": "ANN.T", "lockHolder": "8" }
+            "waitingOn": "LOCK", "lockName": "ANN.T", "lockHolder": "8",
+            "statementMs": 2400, "transactionMs": 2400 }
         ],
         "sessionsCut": false,
         "statements": [
