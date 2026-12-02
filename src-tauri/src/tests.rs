@@ -22,14 +22,18 @@ pub(crate) fn window() -> (App<MockRuntime>, WebviewWindow<MockRuntime>) {
     let app = studio(mock_builder()).build(crate::context()).unwrap();
     // The mock runtime runs no event loop, so the setup it would run as
     // the loop starts is run here, its results kept under the build's
-    // target directory rather than the user's cache.
+    // target directory rather than the user's cache: a folder of this
+    // test's and this run's own, made whole first, so two runs of the
+    // tests at once, as a run cut short and one begun after it, never
+    // take each other's folders away.
     let scratch = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("..")
         .join("target")
         .join("test-scratch")
-        .join("app")
+        .join(format!("app-{}", std::process::id()))
         .join(std::thread::current().name().unwrap_or("unnamed").replace("::", "-"));
     let _ = std::fs::remove_dir_all(&scratch);
+    std::fs::create_dir_all(&scratch).unwrap();
     let folders = crate::Folders { results: scratch.join("results"), config: scratch.join("config") };
     let keychain = crate::state::KeychainStatus { available: false, reason: Some("the tests keep secrets in memory".into()) };
     crate::manage(&app, &folders, (Arc::new(MemorySecrets::default()), keychain)).unwrap();
