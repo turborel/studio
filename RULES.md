@@ -117,6 +117,9 @@ Each is told in full in [§7](#7-the-decisions).
 | D76 | Activity: a server read each second on a connection of its own, kept an hour by a flight recorder in memory, drawn as a timeline, each second's sessions and statements behind it |
 | D77 | Who blocks whom and statements running long: drawn of the recorder's second, no query of their own, timed by the database's clock, acted on through the acts |
 | D81 | The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility |
+| D82 | What the window offers follows the session's standing: read of the server at connect and after SET ROLE, never a security boundary of its own |
+| D83 | Workspace views: Developer, Analyst, Administrator and Custom, chosen per connection or as a default, never changing rights |
+| D84 | A managed policy: features locked off for everyone on a machine, deployed the platform's way, read-only to the user |
 
 ---
 
@@ -564,9 +567,13 @@ The review checklist:
 
 - **Chosen:** `@glideapps/glide-data-grid` 6.0.3, MIT, with its peer
   packages `lodash` 4.18.1, `marked` 4.3.0 and
-  `react-responsive-carousel` 3.2.23, from M5; `minimatch` 11.0.4 put
-  under its build tool's packages, whose own was found vulnerable, and
-  Studio's React given it (D11); `marked` stays at 4, the grid's peer.
+  `react-responsive-carousel` 3.2.23, from M5; `minimatch` 11.0.9 put
+  under its build tool's packages, whose own was found vulnerable, as
+  11.0.4 later was (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4,
+  GHSA-hqmv-qgp3-jx75, fixed in 11.0.8; 11.0.9 its makers' newest
+  published two weeks before, BlueOak-1.0.0, the one the tree's other
+  packages already take), and Studio's React given it (D11); `marked`
+  stays at 4, the grid's peer.
 - **Readiness:** 6.0.3 is its makers' latest stable release.
 - **Use:** a canvas grid that asks for the cells it draws, so the
   backend's pages fill it as it scrolls (R-SAFE-1). A header's click
@@ -2170,6 +2177,96 @@ The review checklist:
   platforms, and the window's own state misses a page the webview hid;
   between them, nothing is read for a window no one can see.
 
+#### D82. What the window offers follows the session's standing: read of the server at connect and after SET ROLE, never a security boundary of its own
+
+- **The boundary:** the server alone decides what a session may read or
+  do. The window offers what the server would allow, so nothing is
+  offered only to fail; it never hides anything as a safeguard of its
+  own, and a refusal the server gives is shown as any failure is.
+- **The standing:** read on the connection as it opens and after each
+  SET ROLE (`[DOC sql/statements/set-role.md SET ROLE]`), by one small
+  read of each, none on a timer: USERS's row of the session's user,
+  IS_OWNER and CREATE_ROLE, which a user sees of itself; and
+  APPLICABLE_ROLES, whether MONITOR is applicable
+  (`[DOC operator/11-monitoring.md Who sees what]`), and
+  ADMINISTRABLE_ROLE_AUTHORIZATIONS, the roles it may grant. A MONITOR
+  another user created gives nothing on the server, which a non-owner
+  cannot tell; the window offers the views, and they show what the
+  server shows. A table's privileges are read with its catalog, as
+  today (D33), never all at once.
+- **What follows from it,** as the pinned commit's and the next
+  release's manual say: SERVER, FILES, MEMORY_RESERVATIONS, JOBS,
+  REPLICAS, BACKUPS and the restore points, the owner's alone; every
+  session and statement text to the owner and MONITOR, the session's
+  own to others; END and CANCEL CONNECTION, SET DATABASE, CREATE, ALTER
+  and DROP USER and BACKUP DATABASE, the owner's alone; CREATE ROLE to a
+  user of CREATE_ROLE; GRANT and REVOKE of a role it administers, and
+  of a table privilege it holds grantable. A role named BACKUP
+  applicable to the session, which the next release adds for backups
+  and their views, offers BACKUP DATABASE, the restore points and the
+  backups' views, found by name in APPLICABLE_ROLES as MONITOR is, so a
+  server that has it lights them up with no new Studio.
+- **Shown:** what a session may not do is disabled where it stands, with
+  a tip naming what grants it ("The database's owner alone", "Needs the
+  role MONITOR", "Needs CREATE ROLE"), reachable by the keyboard and
+  named to a screen reader; a view it cannot read says why in place of
+  its rows, as the monitor does today. The activity recorder, the
+  cluster view and the probes read nothing the session cannot read, and
+  the recorder of a session that sees only its own says so before it
+  starts.
+- **Cost:** the reads above, at connect and after SET ROLE; nothing on a
+  timer.
+- *Why:* not every user needs to see everything, and an action offered
+  only to be refused wastes the user's time and the server's.
+
+#### D83. Workspace views: Developer, Analyst, Administrator and Custom, chosen per connection or as a default, never changing rights
+
+- **The views,** of the dock's panels (`ui/shell/layout.ts`): Developer,
+  the explorer, worksheets, details, the plan viewer and the debugger;
+  Analyst, the explorer, worksheets, results and their charts, and
+  reports; Administrator, every panel the session's standing allows
+  (D82); Custom, the panels the user picks.
+- **Chosen:** a default in `settings.json`, and one of each saved
+  connection's in `connections.json`, both format 1, changed in place
+  (R-FMT-1); one click in the status bar and the View menu switches, by
+  name, of the command registry (D30). Both approved as new settings on
+  2026-12-02, as the user asked for them (R-SAFE-6).
+- **Rights unchanged:** a view hides what it does not hold and nothing
+  more; it grants nothing and takes nothing from the server's word, so
+  an owner may work in a calm Developer view and see no monitoring.
+  Commands of a panel a view hides say which view shows it.
+- *Why:* each person works with the panels of their task, whatever
+  their rights.
+
+#### D84. A managed policy: features locked off for everyone on a machine, deployed the platform's way, read-only to the user
+
+- **Where:** macOS, the managed preferences of the domain
+  `com.turborel.studio`, as a configuration profile installs them;
+  Windows, the registry's `HKLM\SOFTWARE\Policies\Turborel\Studio`;
+  Linux and the other Unix systems, `/etc/turborel-studio/policy.json`.
+  Each read as Studio starts and never written; each platform's reader
+  chosen by `cfg` (R-PLAT-2).
+- **Readers:** `plist` 1.10.4, MIT, its makers' stable 1.x, for macOS's
+  managed preferences; `windows-registry` 0.6.1, MIT or Apache-2.0,
+  Microsoft's own of the windows-rs project, for the registry. Each is
+  the version Tauri already takes, so the tree gains nothing; approved
+  on 2026-12-02 (R-DEP-1).
+- **Keys,** each named for what it controls, true or absent allowing it
+  and false locking it off: `adminActs`, the administration acts;
+  `resultExport`, exporting and copying a result's rows;
+  `activityRecordings`, saving a recording; `assistant`, the assistant;
+  `connectLinks`, connection links (D75); `productionWrites`, a write on
+  a production connection, which then begins each transaction READ
+  ONLY (R-SEC-7). A key Studio does not know is told in the failures'
+  log and ignored; a policy that cannot be read is told, and locks
+  nothing.
+- **Order:** a lock is over the session's standing (D82), which is over
+  the view (D83); what a lock turns off says "Turned off by your
+  organisation" where it stands. The user can change none of it.
+- **Documented:** each key and an example of each platform's form in the
+  manual, as each Studio file is (R-FMT-2).
+- *Why:* a team decides what its machines offer, whatever a database
+  grants each person.
 ---
 
 ## 8. References
