@@ -57,6 +57,8 @@ pub struct Studio {
     /// The invitation's link the platform last opened Studio by, until the
     /// window takes it, as it may before its page has loaded (RULES.md D66).
     pub link: std::sync::Mutex<Option<turborel_studio_core::live::link::LinkOpened>>,
+    /// Whether the main window was last told shown (RULES.md D81).
+    pub shown: std::sync::Mutex<bool>,
 }
 
 /// Tells the backend's events to the webview.

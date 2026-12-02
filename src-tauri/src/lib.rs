@@ -6,6 +6,7 @@ mod commands;
 mod links;
 pub mod menu;
 mod plugins;
+mod shown;
 mod state;
 
 use std::path::PathBuf;
@@ -83,6 +84,7 @@ pub(crate) fn manage<R: Runtime>(
         failures: Arc::new(turborel_studio_core::failures::Failures::new(&folders.config)),
         quit_asked: std::sync::Mutex::new(None),
         link: std::sync::Mutex::new(None),
+        shown: std::sync::Mutex::new(true),
     });
     Ok(())
 }
@@ -134,6 +136,7 @@ fn ask_before_quitting<R: Runtime>(app: &AppHandle<R>) -> bool {
 /// asked first how each open transaction ends; every connection closed at
 /// the end, each embedded database with a checkpoint (RULES.md D59).
 fn quitting<R: Runtime>(app: &AppHandle<R>, event: RunEvent) {
+    shown::told(app, &event);
     match event {
         RunEvent::ExitRequested { code: None, api, .. } if ask_before_quitting(app) => api.prevent_exit(),
         RunEvent::WindowEvent { event: WindowEvent::CloseRequested { api, .. }, .. } if ask_before_quitting(app) => api.prevent_close(),

@@ -380,6 +380,8 @@ export function told(store: Store, event: StudioEvent): void {
     store.update((now) => ({ ...now, dialog: { kind: "liveJoin", opened: event.opened } }));
   } else if (event.kind === "quitAsked") {
     void quitAsked(store);
+  } else if (event.kind === "window") {
+    store.update((now) => ({ ...now, windowShown: event.shown }));
   } else if (event.kind === "sqlFile" || event.kind === "import") {
     // The dialog of the file's run, or of the import, listens for its progress itself.
   } else if (event.kind === "lost") {
