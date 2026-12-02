@@ -1,0 +1,189 @@
+import { cleanup, fireEvent, screen } from "@testing-library/react";
+import type { ViewRows } from "../ipc/admin";
+import { catalogBackend, opened, refused, settle, within } from "../test/catalog";
+import { changes, groupOf, heard, type Member, summary } from "./replicaGroup";
+import { MAX_CHANGES } from "./Replication";
+import { MonitorPanel } from "./MonitorPanel";
+
+afterEach(() => {
+  cleanup();
+});
+
+/** REPLICAS's columns at the pinned server. */
+const COLUMNS = ["MEMBER", "ADDRESS", "IS_SELF", "ROLE", "EPOCH", "VIEW_NUMBER", "IS_CONNECTED", "LAST_HEARD_MS"];
+
+/** A group of three, member 1 the primary and this node, as the replication chapter shows it. */
+const THREE: ViewRows = {
+  columns: COLUMNS,
+  rows: [
+    ["1", "db1.example.com:7423", "YES", "PRIMARY", "0", "0", "YES", null],
+    ["2", "db2.example.com:7423", "NO", "BACKUP", "0", "0", "YES", "18"],
+    ["3", "db3.example.com:7423", "NO", "BACKUP", "0", "0", "YES", "22"],
+  ],
+  absent: false,
+};
+
+/** The same group a view later: member 3 the primary, member 1 a backup, member 2's link down. */
+const MOVED: ViewRows = {
+  columns: COLUMNS,
+  rows: [
+    ["1", "db1.example.com:7423", "YES", "BACKUP", "0", "1", "YES", null],
+    ["2", "db2.example.com:7423", "NO", "BACKUP", "0", "1", "NO", "4200"],
+    ["3", "db3.example.com:7423", "NO", "PRIMARY", "0", "1", "YES", "9"],
+  ],
+  absent: false,
+};
+
+/** What a view the server has not gives. */
+const ABSENT: ViewRows = { columns: [], rows: [], absent: true };
+
+/** Shows the monitor's Replication tab over a backend that gives `answer` of each view asked and how often it was. */
+async function replication(answer: (view: string, read: number) => unknown): Promise<string[]> {
+  const asked: string[] = [];
+  catalogBackend({
+    admin_view: (args) => {
+      const view = String(args["view"]);
+      asked.push(view);
+      return answer(view, asked.filter((v) => v === view).length);
+    },
+  });
+  const store = await opened();
+  within(store, <MonitorPanel />);
+  fireEvent.click(screen.getByRole("tab", { name: "Replication" }));
+  await settle();
+  return asked;
+}
+
+/** Reads the monitor's views again. */
+async function refresh(): Promise<void> {
+  fireEvent.click(screen.getByRole("button", { name: "Refresh" }));
+  await settle();
+}
+
+describe("the replica group as nodes", () => {
+  it("shows each member as a node, its role, link and when last heard, and the table as asked [DESIGN] D79", async () => {
+    await replication((view) => (view === "replicas" ? THREE : ABSENT));
+    expect(screen.getByText("3 members, member 1 the primary, every link up.")).toBeTruthy();
+    const one = screen.getByRole("listitem", { name: "Member 1 (this node)" }).textContent;
+    expect(one).toContain("db1.example.com:7423");
+    expect(one).toContain("PRIMARY");
+    expect(one).toContain("epoch 0, view 0");
+    const two = screen.getByRole("listitem", { name: "Member 2" }).textContent;
+    expect(two).toContain("BACKUP");
+    expect(two).toContain("Linkup");
+    expect(two).toContain("18 ms ago");
+    expect(screen.getByRole("status").textContent).toBe("Changes are told once read twice.");
+    expect(screen.getByText(/Needs a newer server: this server does not tell how far each member lags/u)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Table" }));
+    expect(screen.getByRole("button", { name: "Table" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("table", { name: "Replica group" }).textContent).toContain("db3.example.com:7423");
+    fireEvent.click(screen.getByRole("button", { name: "Nodes" }));
+    expect(screen.getByRole("list", { name: "Members" })).toBeTruthy();
+  });
+
+  it("tells a role changed and a link gone down between reads in words [DESIGN] D79", async () => {
+    await replication((view, read) => (view === "replicasLag" ? ABSENT : read <= 2 ? THREE : MOVED));
+    await refresh();
+    expect(screen.getByRole("status").textContent).toBe("No change since the last read.");
+    await refresh();
+    expect(screen.getByRole("status").textContent).toBe(
+      "Since the last read: view 1 began; member 1 became BACKUP; member 2's link went down; member 3 became PRIMARY.",
+    );
+    expect(screen.getByText("3 members, member 3 the primary, the link to member 2 down.")).toBeTruthy();
+    const two = screen.getByRole("listitem", { name: "Member 2" });
+    expect(two.getAttribute("data-link")).toBe("down");
+    expect(two.textContent).toContain("4 s ago");
+    const kept = screen.getByRole("list", { name: "Changes kept" }).textContent;
+    expect(kept).toContain("member 3 became PRIMARY");
+    expect(kept).toContain("view 1 began");
+  });
+
+  it("reads the lag a newer server tells, and REPLICAS alone once a server refuses it [DESIGN] D79", async () => {
+    const newer: ViewRows = {
+      columns: [...COLUMNS, "LAG_LSN", "LAG_MS"],
+      rows: [
+        ["1", "db1.example.com:7423", "YES", "PRIMARY", "0", "0", "YES", null, "0", "0"],
+        ["2", "db2.example.com:7423", "NO", "BACKUP", "0", "0", "YES", "18", "12", "30"],
+        ["3", "db3.example.com:7423", "NO", "BACKUP", "0", "0", "YES", "22", null, null],
+        ["4", null, "NO", null, null, null, null, null, "5", null],
+      ],
+      absent: false,
+    };
+    const asked = await replication((view) => (view === "replicasLag" ? newer : ABSENT));
+    expect(screen.getByRole("listitem", { name: "Member 2" }).textContent).toContain("12 log positions, 30 ms");
+    expect(screen.getByRole("listitem", { name: "Member 3" }).textContent).toContain("not told on this node");
+    const four = screen.getByRole("listitem", { name: "Member 4" }).textContent;
+    expect(four).toContain("Addressnone");
+    expect(four).toContain("Rolenot told");
+    expect(four).toContain("epoch none, view none");
+    expect(four).toContain("Linknot told");
+    expect(four).toContain("5 log positions");
+    expect(screen.queryByText(/how far each member lags/u)).toBeNull();
+    expect(asked.filter((v) => v.startsWith("replicas"))).toEqual(["replicasLag"]);
+    cleanup();
+    const older = await replication((view) => (view === "replicas" ? THREE : ABSENT));
+    await refresh();
+    expect(older.filter((v) => v.startsWith("replicas"))).toEqual(["replicasLag", "replicas", "replicas"]);
+  });
+
+  it("tells a database in no replica group, a failure, and the ranges no server tells yet [DESIGN] D79", async () => {
+    await replication(() => ABSENT);
+    expect(screen.getByText("This database is in no replica group.")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Ranges" }).textContent).toContain(
+      "Needs a newer server: this server does not tell how its data is split into ranges, nor their leaders.",
+    );
+    cleanup();
+    await replication(() => refused({ sqlcode: -1, sqlstate: "42000", message: "unreadable" }));
+    expect(screen.getByText("unreadable")).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Ranges" })).toBeTruthy();
+  });
+
+  it("tells members joined and left, an epoch begun, and keeps the latest changes [DESIGN] D79", () => {
+    const [one, two, three] = groupOf(THREE).members as [Member, Member, Member];
+    const four: Member = { ...three, member: "4", address: "db4.example.com:7423" };
+    expect(changes([one, two, three], [{ ...one, epoch: "1" }, two, four])).toEqual([
+      "epoch 1 began",
+      "member 4 joined the group",
+      "member 3 left the group",
+    ]);
+    expect(changes([two], [{ ...two, connected: false }, three])).toEqual([
+      "member 2's link went down",
+      "member 3 joined the group",
+    ]);
+    expect(changes([{ ...two, connected: false }], [{ ...two, connected: true, role: null }])).toEqual([
+      "member 2's link came up",
+    ]);
+    expect(changes(null, [one])).toEqual([]);
+    expect(MAX_CHANGES).toBe(50);
+  });
+
+  it("says each member's state in words, whatever the server leaves untold [DESIGN] D79", () => {
+    const [one, two] = groupOf(THREE).members as [Member, Member];
+    expect(heard(one)).toBe("this node");
+    expect(heard({ ...two, heardMs: null })).toBe("not heard");
+    expect(heard({ ...two, heardMs: "999" })).toBe("999 ms ago");
+    expect(summary([{ ...one, role: "UNKNOWN" }])).toBe("1 member, no primary known to this node, every link up.");
+    expect(summary([one, { ...two, connected: false }, { ...two, member: "3", connected: false }])).toBe(
+      "3 members, member 1 the primary, the link to members 2, 3 down.",
+    );
+    const bare = groupOf({ columns: ["MEMBER", "IS_CONNECTED"], rows: [["5", "MAYBE"]], absent: false });
+    expect(bare).toEqual({
+      members: [
+        {
+          member: "5",
+          address: null,
+          self: false,
+          role: null,
+          epoch: null,
+          view: null,
+          connected: null,
+          heardMs: null,
+          lagLsn: null,
+          lagMs: null,
+        },
+      ],
+      lag: false,
+    });
+    expect(groupOf({ columns: [], rows: [[]], absent: false }).members[0]?.member).toBe("");
+  });
+});

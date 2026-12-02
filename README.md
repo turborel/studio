@@ -66,7 +66,7 @@ person who works with the database one window for it:
   second by second, recorded for the last hour to follow live or go back
   to an incident, and saved to a file; its sessions, what each runs and waits on, the statements
   run and the tables' and indexes' sizes and use, its settings, plug-ins,
-  users and replication;
+  users, and its replica group's members as live nodes;
 - [workspace views](doc/user/14-workspace-views.md), Developer,
   Analyst, Administrator or a custom set of panels, a default and one of
   each saved connection, switched in one click, which show only what a

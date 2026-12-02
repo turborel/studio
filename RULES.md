@@ -116,6 +116,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D74 | Each theme's editor, popups and fields of tokens of its own; drawings' edges seen and their labels clear of boxes and each other |
 | D75 | Connection links: Studio's scheme, where a server is and how TLS is used, never a secret, file or command, confirmed before anything connects |
 | D76 | Activity: a server read each second on a connection of its own, kept an hour by a flight recorder in memory, drawn as a timeline, each second's sessions and statements behind it |
+| D79 | The replica group live: each member a node card, what changed between reads told in words, ranges said to need a newer server |
 | D80 | Watch a Query: a result run again every few seconds through the guards, its first page compared |
 | D81 | The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility |
 | D82 | What the window offers follows the session's standing: read of the server at connect and after SET ROLE, never a security boundary of its own |
@@ -176,6 +177,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `ui/assistant/` | the assistant's panel and settings (D55) |
 | `ui/activity/` | the monitor's Activity: its recording, timeline and the detail of a second (D76) |
 | `ui/admin/` | the monitor, and the dialogs and menus of users, roles and privileges (D57) |
+| `ui/admin/Replication.tsx`, `replicaGroup.ts` | the monitor's Replication tab: the members as node cards, the changes between reads, the ranges (D79) |
 | `ui/live/` | Live Sessions' panel, dialogs, the workspace shown and the workspace kept shared (D56) |
 | `ui/debugger/` | the debugger's panel, state and the routine's lines (D73) |
 | `core/src/analyzer.rs` | the analyzer's rules of the catalog and the settings (D50) |
@@ -1471,7 +1473,8 @@ The review checklist:
   Statements, Tables and Indexes, Server, Jobs, Files, Memory, Backups,
   Replication, Settings and Plug-ins (D59), each
   read of Turborel's own views by a fixed query (`core/src/admin.rs`),
-  again each 1, 2, 5, 10 or 30 seconds, 5 at first, or as asked. The
+  again each 1, 2, 5, 10 or 30 seconds, 5 at first, or as asked; at
+  most each 10 seconds while the window is minimised or hidden (D81). The
   server's counters are drawn over the time the panel is open, the last
   120 readings, by the reports' chart (D52). A non-owner, who sees no
   rows of these views, is told so; REPLICAS, which a node of no replica
@@ -2167,6 +2170,44 @@ The review checklist:
   without the user's own session waiting, and with the server asked for
   little: what each second shows, and less while no one looks.
 
+#### D79. The replica group live: each member a node card, what changed between reads told in words, ranges said to need a newer server
+
+- **Its read:** the Replication tab reads REPLICAS as D57's other tabs
+  read their views, on the user's own connection, at the monitor's
+  interval and only while the tab is shown: one small read, its rows the
+  group's members. It reads LAG_LSN and LAG_MS too, which newer servers
+  tell (`View::ReplicasLag`); a server without them refuses the columns
+  as SQLCODE -103, as it refuses REPLICAS of no replica group, and the
+  tab then reads REPLICAS's columns alone while it stays shown, so each
+  read but its first is one query. Both refused is no replica group, told
+  as D57 tells it.
+- **Nodes:** each member a card (`ui/admin/Replication.tsx`): its
+  number and address, whether it is this node, its role (PRIMARY,
+  BACKUP or UNKNOWN), its epoch and view, whether this node's link to it
+  is up, how long since it was last heard, and its lag where the server
+  tells it; a sentence above them says how many members there are,
+  which is the primary, and which links are down. Each is said in
+  words; a card's edges, heavier of the primary and dashed of a link
+  down, only repeat them.
+- **Changes:** each read is compared with the one before
+  (`ui/admin/replicaGroup.ts`), and what changed is said in a status:
+  an epoch or view begun, a member joined or left, a member's new role,
+  a link gone down or come up. The last 50 are kept below it, each with
+  the time of its read. No motion.
+- **The table:** **Table** shows the rows as D57's table, each column of
+  the view as the server gives it; **Nodes** the cards again.
+- **Ranges:** no server's Information Schema tells how a database
+  spread over many nodes splits its data into ranges, their leaders, or
+  page masters, so the tab says it needs a newer server, naming no
+  column a server has not.
+- *Why:* an operator sees the group as it is and as it moves, a primary
+  lost or a link down said in words that a screen reader reads too,
+  with no more asked of the server than the table asked before.
+- **Checked:** front end tests over mocked rows of a primary and
+  backups, a link down and a role changed between reads, a newer
+  server's lag and an older server's REPLICAS; a Rust test of the
+  views' columns; the live test reads both on a server of no group.
+
 #### D80. Watch a Query: a result run again every few seconds through the guards, its first page compared
 
 - **Begun:** of a query's result, by its toolbar's **Watch Query**, or
@@ -2220,7 +2261,8 @@ The review checklist:
   (`windowShown`).
 - **Read:** the window is shown while the backend last told it shown
   and its page is visible (`ui/state/shown.ts`, `windowShown`). What
-  reads a server on a timer reads less while it is not.
+  reads a server on a timer reads less while it is not: every tab of the
+  monitor at most each 10 seconds (`readEvery`, `HIDDEN_SECONDS`).
 - *Why:* the page's visibility misses a window minimised on some
   platforms, and the window's own state misses a page the webview hid;
   between them, nothing is read for a window no one can see.
