@@ -80,11 +80,10 @@ manual, tests and README (D82, D83, D84):
    `HKLM\SOFTWARE\Policies\Turborel\Studio`, of the readers D84 names
    (S-FILE-13).
 
-The managed policy's two locks of features not on this branch, each
-applied where its feature is, its backend refusing it and its control
-saying "Turned off by your organisation" (D84): `connectLinks`, of
-connection links (D75), and `activityRecordings`, of saving an activity
-recording (D76). Until then each key is read and turns nothing off.
+The managed policy's lock of saving an activity recording,
+`activityRecordings` (D76), applied where that feature lands, its
+backend refusing it and its control saying "Turned off by your
+organisation" (D84). Until then the key is read and turns nothing off.
 
 ## M12 Polish and the security audit
 

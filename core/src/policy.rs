@@ -42,7 +42,7 @@ pub enum Lock {
     ActivityRecordings,
     /// `assistant`: the assistant (D55).
     Assistant,
-    /// `connectLinks`: connection links.
+    /// `connectLinks`: connection links (D75), refused as they are read.
     ConnectLinks,
     /// `productionWrites`: a write on a production connection (R-SEC-7).
     ProductionWrites,

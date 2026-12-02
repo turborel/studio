@@ -26,7 +26,7 @@ off.
 | `resultExport` | a result's rows are neither copied nor exported: the result's **Copy**, **Export as CSV…** and **Export as Native Rows…**, a cell's **Copy**, **Copy with Headers**, **Copy As** and **Export Selection…**, **Run to CSV File…** and **Run to Native Rows File…**, which say so in the messages, and a table's **Export…** ([Results](../user/06-results.md)) |
 | `activityRecordings` | read, and turns off saving an activity recording, which this release does not offer |
 | `assistant` | the assistant is off: its panel says so in place of the conversation, and no question is sent to a model ([The Assistant](../user/10-assistant.md)) |
-| `connectLinks` | read, and turns off connection links, which this release does not offer |
+| `connectLinks` | a connection's link is refused: its confirmation says so, with no **Connect** ([Connections](../user/03-connections.md#connecting-from-a-link)); an invitation's link to a live session is read as before |
 | `productionWrites` | a production connection writes nothing: each of its transactions begins READ ONLY, and Studio refuses a statement that may write before it is sent, SQLSTATE 25006, as on a read-only connection ([Connections](../user/03-connections.md#environments-and-guards)) |
 
 A key Studio does not know, or a value neither true nor false, is

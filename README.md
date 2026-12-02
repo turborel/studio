@@ -64,8 +64,8 @@ person who works with the database one window for it:
   keys' scheme, any key rebound ([Appendix A](doc/appendix/a-keyboard.md));
 - a [managed policy](doc/appendix/e-policy.md) an organisation deploys
   to a machine, turning the administration acts, copying and exporting
-  rows, the assistant or production writes off for everyone on it, on
-  Linux and the other Unix systems.
+  rows, the assistant, connection links or production writes off for
+  everyone on it, on Linux and the other Unix systems.
 
 <p align="center">
     <picture>

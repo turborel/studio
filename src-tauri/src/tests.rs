@@ -501,3 +501,17 @@ fn the_managed_policy_is_told_and_its_locks_refused() {
         assert!(message.contains(LOCKED) && message.contains(key), "{message}");
     }
 }
+
+/// [DESIGN] D84 D75: under a policy that turns connection links off, a
+/// connection's link the platform opens Studio by is refused, saying so,
+/// before the window shows any Connect.
+#[test]
+fn a_connection_link_locked_is_refused() {
+    use turborel_studio_core::policy::{LOCKED, Policy};
+    let managed = Managed { policy: Policy { connect_links: false, ..Policy::default() }, ..Managed::default() };
+    let (app, window) = window_under(managed);
+    crate::links::taken_in(app.handle(), "turborel-studio://connect?url=turborel%3A%2F%2Fann%40db.example");
+    let taken = answer(&window, "take_link", serde_json::json!({}));
+    assert_eq!(taken["kind"], "connectionRefused");
+    assert!(taken["why"].as_str().is_some_and(|why| why.contains(LOCKED)), "{taken}");
+}

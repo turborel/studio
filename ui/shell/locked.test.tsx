@@ -19,6 +19,7 @@ import { mockBackend, SESSION } from "../test/backend";
 import { catalogBackend, must, opened, settle, within } from "../test/catalog";
 import { Panes } from "../worksheet/Panes";
 import { ConnectionDialog } from "./ConnectionDialog";
+import { ConnectLinkDialog } from "./ConnectLinkDialog";
 import { type MenuEntry, type MenuItem, openMenu } from "./ContextMenu";
 import { LOCKED } from "./Locked";
 import { StatusBar } from "./StatusBar";
@@ -161,5 +162,13 @@ describe("the managed policy", () => {
     expect(screen.queryByRole("note")).toBeNull();
     fireEvent.change(screen.getByLabelText("Environment"), { target: { value: "production" } });
     expect(screen.getByRole("note").textContent).toContain(LOCKED);
+  });
+
+  it("shows a connection's link the policy refuses, with no Connect [DESIGN] D84 [DESIGN] D75", () => {
+    mockBackend();
+    const why = `${LOCKED} (the managed policy's connectLinks)`;
+    within(new Store(), <ConnectLinkDialog opened={{ kind: "connectionRefused", why }} />);
+    expect(screen.getByRole("status").textContent).toBe(`The link is refused: ${why}.`);
+    expect(screen.queryByRole("button", { name: "Connect" })?.hasAttribute("disabled") ?? true).toBe(true);
   });
 });

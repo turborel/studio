@@ -164,6 +164,11 @@ environment, and is not saved.
 Studio registers its scheme as it is installed: on macOS by its
 bundle, on Windows and Linux by its installer.
 
+A machine's managed policy may turn connection links off
+([Appendix E](../appendix/e-policy.md)): every connection's link is
+then refused, and its confirmation says "The link is refused: Turned
+off by your organisation", with no **Connect**.
+
 ## The explorer's connections
 
 At the top of the explorer is its toolbar, a row of icons, each named

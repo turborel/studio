@@ -230,7 +230,7 @@ the manual.
 | S-SEC-9 | A Live Session shares no connection, setting nor secret; is encrypted end to end, its certificate pinned; admits each viewer by name and safety code | done |
 | S-SEC-10 | An embedded database's folders chosen by the platform's dialog; its keys read by the engine from the keys directory, never kept in Studio's files | done |
 | S-SEC-11 | A connection's link carries no password, file, local socket nor service, TLS verify-full where it names no mode, and connects only once confirmed (RULES.md D75) | done |
-| S-SEC-12 | The managed policy's locks: the administration acts, a result's rows copied and exported, and the assistant turned off, each refused by the backend as well as the window; a production connection under a lock of its writes begins each transaction READ ONLY (D84, R-SEC-7) | done |
+| S-SEC-13 | The managed policy's locks: the administration acts, a result's rows copied and exported, the assistant and connection links turned off, each refused by the backend as well as the window; a production connection under a lock of its writes begins each transaction READ ONLY (D84, R-SEC-7) | done |
 
 ## Implementation-defined
 
