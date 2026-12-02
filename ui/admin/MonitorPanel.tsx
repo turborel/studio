@@ -6,7 +6,7 @@
  * the costliest first; the tables' and indexes' sizes and use; the
  * server's counters, drawn over the time the panel is open; the jobs; the files; the
  * memory's reservations; the backups, archived segments and restore
- * points; the replica group; the settings, each set for the session or
+ * points; the replica group, its members as nodes (D79); the settings, each set for the session or
  * the database, or given its default; and the plug-ins, an embedded
  * database's as Studio gave them (D59), and the extensions. Each act
  * says so where it stands while the managed policy turns the acts off
@@ -19,9 +19,11 @@ import type { ColumnInfo } from "../ipc/connections";
 import { chartData } from "../results/chart";
 import { Drawing, Legend } from "../results/ChartView";
 import { isStudioError } from "../state/actions";
+import { readEvery, useWindowShown } from "../state/shown";
 import { useStore, useStudio } from "../state/store";
 import { PolicyButton } from "../shell/Locked";
 import { runAct } from "./admin";
+import { Replication } from "./Replication";
 import { PlugIns } from "./PlugIns";
 import { ActivityTab } from "../activity/ActivityTab";
 import { Waits } from "./Waits";
@@ -290,9 +292,6 @@ function ViewTable(props: {
   readonly name: string;
 }) {
   const read = useView(props.connection, props.view, props.tick);
-  if (props.view === "replicas" && typeof read === "object" && read?.absent === true) {
-    return <p className="hint">This database is in no replica group.</p>;
-  }
   return <RowsTable read={read} label={props.name} />;
 }
 
@@ -427,6 +426,11 @@ const BACKUP_VIEWS: readonly (readonly [ViewName, string])[] = [
   ["archivedSegments", "Archived segments"],
 ];
 
+/** The replica group's rows as a table (D79's table view). */
+function replicaTable(read: Read) {
+  return <RowsTable read={read} label="Replica group" />;
+}
+
 /** The tab `tab`'s content. */
 function TabContent({
   tab,
@@ -462,7 +466,7 @@ function TabContent({
     case "backups":
       return <Views connection={connection} tick={tick} views={BACKUP_VIEWS} />;
     case "replication":
-      return <Views connection={connection} tick={tick} views={[["replicas", "Replica group"]]} />;
+      return <Replication connection={connection} tick={tick} table={replicaTable} />;
     case "statements":
       return <Views connection={connection} tick={tick} views={[["statementStatistics", "Statements"]]} />;
     case "tables":
@@ -478,9 +482,11 @@ function TabContent({
   }
 }
 
-/** Reads again each `every` seconds, and as asked: the tick that says when. */
-function useTick(every: number): [number, () => void] {
+/** Reads again each `chosen` seconds, at least each 10 while the window is not shown (RULES.md D81), and as asked: the tick that says when. */
+function useTick(chosen: number): [number, () => void] {
   const [tick, setTick] = useState(0);
+  // Every tab reads less while no one can see the window (RULES.md D81).
+  const every = readEvery(chosen, useWindowShown());
   useEffect(() => {
     if (every === 0) {
       return undefined;

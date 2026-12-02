@@ -72,6 +72,13 @@ manual, tests and README (D82, D83, D84):
    administration acts disabled by the standing, each with its tip; the
    probes reading nothing the session cannot read.
 
+- Waiting on Turborel: how a database spread over many nodes splits its
+  data into ranges, as a view of the Information Schema. With it, the
+  monitor's Replication tab shows each range, its leader and its
+  replicas, and the page masters, read again at the monitor's interval,
+  a range split or moved said in words as a member's role is (D79), in
+  place of its "needs a newer server".
+
 ## M12 Polish and the security audit
 
 - The keychain checked by hand on Windows and Linux, as on macOS, by the

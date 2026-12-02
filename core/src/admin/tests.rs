@@ -98,6 +98,7 @@ fn each_view_names_its_columns() {
         View::ArchivedSegments,
         View::RestorePoints,
         View::Replicas,
+        View::ReplicasLag,
         View::Extensions,
         View::StatementStatistics,
         View::TableStatistics,
@@ -105,4 +106,15 @@ fn each_view_names_its_columns() {
     ] {
         assert!(view.query().starts_with("SELECT ") && !view.columns().is_empty(), "{view:?}");
     }
+}
+
+/// [DESIGN] D79: REPLICAS read with the lag a newer server tells is
+/// REPLICAS's columns at the pinned server, then LAG_LSN and LAG_MS
+/// ([DOC sql/07-information-schema.md This implementation's own views *(extension)*]).
+#[test]
+fn the_lag_is_read_after_replicas_columns() {
+    let lag = View::ReplicasLag.columns();
+    assert_eq!(View::Replicas.columns(), ["MEMBER", "ADDRESS", "IS_SELF", "ROLE", "EPOCH", "VIEW_NUMBER", "IS_CONNECTED", "LAST_HEARD_MS"]);
+    assert_eq!(lag[..8], View::Replicas.columns()[..]);
+    assert_eq!(lag[8..], ["LAG_LSN", "LAG_MS"]);
 }

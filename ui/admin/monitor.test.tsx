@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { vi } from "vitest";
 import { catalogBackend, opened, refused, settle, within } from "../test/catalog";
+import { told } from "../state/actions";
 import { runAct } from "./admin";
 import { MonitorPanel } from "./MonitorPanel";
 
@@ -121,6 +122,50 @@ describe("the monitor at its edges", () => {
       await vi.advanceTimersByTimeAsync(2100);
     });
     expect(reads).toBeGreaterThan(before);
+  });
+
+  it("reads its sessions no more than each 10 seconds while the window is minimised or hidden, and as chosen once shown [DESIGN] D57 [DESIGN] D81", async () => {
+    let reads = 0;
+    catalogBackend({
+      admin_view: () => {
+        reads += 1;
+        return { columns: ["ID"], rows: [], absent: false };
+      },
+    });
+    const store = await opened();
+    vi.useFakeTimers();
+    within(store, <MonitorPanel />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Read again every" }), { target: { value: "1" } });
+    act(() => {
+      told(store, { kind: "window", shown: false });
+    });
+    const minimised = reads;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(9_500);
+    });
+    expect(reads).toBe(minimised);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    expect(reads).toBeGreaterThan(minimised);
+    act(() => {
+      told(store, { kind: "window", shown: true });
+    });
+    const restored = reads;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_100);
+    });
+    expect(reads).toBeGreaterThanOrEqual(restored + 2);
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    act(() => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+    const hidden = reads;
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(9_500);
+    });
+    expect(reads).toBe(hidden);
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
   });
 
   it("tells a failure of any kind, and an act the guards ask about twice [DESIGN] D57", async () => {
