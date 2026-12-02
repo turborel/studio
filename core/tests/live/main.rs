@@ -38,6 +38,7 @@ mod session;
 mod sessions;
 mod standing;
 mod statements;
+mod watching;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
@@ -189,6 +190,8 @@ const TESTS: &[(&str, Test)] = &[
     ("a_read_only_connection_reads_alone", guards::a_read_only_connection_reads_alone),
     ("production_asks_before_a_write", guards::production_asks_before_a_write),
     ("a_drop_asks_first", guards::a_drop_asks_first),
+    ("a_watched_query_reads_alone", watching::a_watched_query_reads_alone),
+    ("a_watched_query_runs_read_only_where_its_connection_is", watching::a_watched_query_runs_read_only_where_its_connection_is),
     ("the_explorer_reads_a_schema", catalog::the_explorer_reads_a_schema),
     ("routines_and_users_are_read", catalog::routines_and_users_are_read),
     ("dependencies_and_search", catalog::dependencies_and_search),

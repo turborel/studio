@@ -386,6 +386,11 @@ async function runAll(
 
 /** Runs `work` as worksheet `id`'s run: marked running, its failure told, its end notified if long. */
 async function asRun(store: Store, id: string, work: () => Promise<void>): Promise<void> {
+  if (worksheetOf(store.current(), id)?.watch != null) {
+    // A run of the worksheet's own ends its watch (RULES.md D80).
+    changeWorksheet(store, id, (x) => ({ ...x, watch: null }));
+    tell(store, id, message("notice", "Stopped watching: the worksheet ran again."));
+  }
   changeWorksheet(store, id, (x) => ({ ...x, running: true }));
   stopping.delete(id);
   const clock = performance.now();
