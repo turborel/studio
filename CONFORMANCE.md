@@ -256,3 +256,4 @@ makes them.
 | S-LIMIT-4 | A worksheet's history | 1000 statements, each at most 64 KiB | done |
 | S-LIMIT-5 | The rows the assistant's `run_query` returns | the policy's, 100 at first, 1 to 10,000 | done |
 | S-LIMIT-6 | The rows of a result a Live Session shares | the settings', 100 at first, 1 to 10,000; the whole shared at most 8 MiB | done |
+| S-LIMIT-7 | The rows a watched query compares, each run against the run before (RULES.md D80) | the first page of each, 500 rows (S-IMPL-1); the changes listed, at most 100 | done |

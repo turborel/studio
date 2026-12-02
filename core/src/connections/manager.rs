@@ -593,3 +593,4 @@ mod embedded;
 mod ending;
 pub mod scripts;
 pub mod sqlfile;
+pub mod watch;
