@@ -8,7 +8,7 @@ import { mockBackend } from "../test/backend";
 import { catalogBackend, opened, SAVED, settle, within } from "../test/catalog";
 import { CommandPalette } from "./CommandPalette";
 import { ConnectionDialog } from "./ConnectionDialog";
-import { applyView, keepView } from "./dockView";
+import { applyView, HIDDEN_TAB, keepView } from "./dockView";
 import { SettingsDialog } from "./SettingsDialog";
 import { StatusBar } from "./StatusBar";
 import type { Ran } from "../ipc/connections";
@@ -37,8 +37,16 @@ function contextOf(store: Store): CommandContext & { shown: string[] } {
 
 describe("the workspace views", () => {
   it("each hold their panels and parts, Custom those picked [STUDIO The four views] [DESIGN] D83", () => {
-    expect([...heldParts(viewOf("developer"))]).toEqual(["explorer", "details", "plan", "debugger"]);
-    expect([...heldParts(viewOf("analyst"))]).toEqual(["explorer", "charts", "reports"]);
+    expect([...heldParts(viewOf("developer"))]).toEqual([
+      "explorer",
+      "details",
+      "plan",
+      "debugger",
+      "model",
+      "assistant",
+      "live",
+    ]);
+    expect([...heldParts(viewOf("analyst"))]).toEqual(["explorer", "charts", "reports", "assistant"]);
     expect([...heldParts(viewOf("administrator", []))]).toEqual(VIEW_PARTS);
     expect([...heldParts(viewOf("custom", ["monitor", "plan"]))]).toEqual(["monitor", "plan"]);
     expect(activeView(INITIAL)).toEqual(viewOf("administrator"));
@@ -119,17 +127,17 @@ describe("the workspace views", () => {
 
   it("leave a hidden panel's command reachable, saying which view shows it, opening nothing [STUDIO Commands of a hidden panel]", async () => {
     mockBackend();
-    const store = storeOf(viewOf("developer"));
+    const store = storeOf(viewOf("analyst"));
     const context = contextOf(store);
-    await runCommand("assistant.open", context);
+    await runCommand("debug.open", context);
     expect(context.shown).toEqual([]);
     expect(store.current().notices).toEqual([
-      "Assistant is not in the Developer view: it is shown in the Administrator and Custom views. Switch the workspace view in the status bar or the View menu.",
+      "Debugger is not in the Analyst view: it is shown in the Developer, Administrator and Custom views. Switch the workspace view in the status bar or the View menu.",
     ]);
-    await runCommand("assistant.open", context);
-    expect(store.current().notices).toHaveLength(1);
     await runCommand("debug.open", context);
-    expect(context.shown).toEqual(["debugger"]);
+    expect(store.current().notices).toHaveLength(1);
+    await runCommand("assistant.open", context);
+    expect(context.shown).toEqual(["assistant"]);
     store.update((s) => ({ ...s, settings: { ...s.settings, workspaceView: viewOf("analyst", []) } }));
     expect(viewsShowing(store.current(), "plan")).toBe("the Developer and Administrator views");
     expect(viewsShowing(store.current(), "monitor")).toBe("the Administrator view");
@@ -137,13 +145,17 @@ describe("the workspace views", () => {
       "Explain is not in the Analyst view: Plan viewer is shown in the Developer and Administrator views. Switch the workspace view in the status bar or the View menu.",
     );
     within(store, <CommandPalette context={context} />);
+    fireEvent.change(screen.getByRole("combobox", { name: "Command" }), { target: { value: "live session" } });
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Live: Live Session (in the Developer and Administrator views)",
+      "Live: Session Records…",
+      "Live: Live Sessions Settings…",
+    ]);
     fireEvent.change(screen.getByRole("combobox", { name: "Command" }), { target: { value: "view assistant" } });
     expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
-      "View: Assistant (in the Administrator view)",
+      "View: Assistant",
       "View: Assistant Settings…",
     ]);
-    fireEvent.change(screen.getByRole("combobox", { name: "Command" }), { target: { value: "reset layout" } });
-    expect(screen.getByRole("option").textContent).toBe("View: Reset Layout");
   });
 });
 
@@ -151,6 +163,7 @@ describe("the workspace views", () => {
 interface FakePanel {
   readonly id: string;
   readonly api: { readonly component: string; setActive: () => void };
+  readonly view: { readonly tab: { readonly element: HTMLElement } };
 }
 
 /** A group of the dock, its visibility as set. */
@@ -167,6 +180,7 @@ interface FakeGroup {
 /** A dock of groups each of the panels of the components given, the first active; what is done to it recorded. */
 function dock(...groups: (readonly [string, readonly string[]])[]) {
   const done: string[] = [];
+  const tabs: HTMLElement[] = [];
   let changed: () => void = () => undefined;
   const made: FakeGroup[] = groups.map(([type, components]) => {
     const group: FakeGroup = {
@@ -182,8 +196,15 @@ function dock(...groups: (readonly [string, readonly string[]])[]) {
       },
     };
     for (const component of components) {
+      const tab = document.createElement("div");
+      tab.className = "dv-tab";
+      tab.dataset["component"] = component;
+      const content = document.createElement("div");
+      tab.append(content);
+      tabs.push(tab);
       const panel: FakePanel = {
         id: component,
+        view: { tab: { element: content } },
         api: {
           component,
           setActive: () => {
@@ -208,6 +229,9 @@ function dock(...groups: (readonly [string, readonly string[]])[]) {
     api,
     done,
     groups: made,
+    /** The components whose tabs are hidden, by the attribute and by `display: none` alike. */
+    hiddenTabs: () =>
+      tabs.filter((t) => t.hasAttribute(HIDDEN_TAB) && t.style.display === "none").map((t) => t.dataset["component"]),
     change: () => {
       changed();
     },
@@ -216,24 +240,33 @@ function dock(...groups: (readonly [string, readonly string[]])[]) {
 
 describe("a workspace view in the dock", () => {
   it("hides the groups and tabs it does not hold, moving no panel, so the layout comes back whole [STUDIO The layout kept]", () => {
-    const { api, done, groups } = dock(
+    const { api, done, groups, hiddenTabs } = dock(
       ["grid", ["explorer"]],
-      ["grid", ["welcome", "worksheet", "model"]],
-      ["grid", ["assistant", "details"]],
-      ["floating", ["monitor"]],
-      ["popout", ["live"]],
+      ["grid", ["welcome", "worksheet", "monitor"]],
+      ["grid", ["debugger", "details"]],
+      ["floating", ["live"]],
+      ["popout", ["model"]],
     );
     applyView(api, heldParts(viewOf("developer")));
-    expect(done).toEqual(["activate details", "hide monitor"]);
-    expect(groups.map((g) => g.api.isVisible)).toEqual([true, true, true, false, true]);
+    expect(done).toEqual([]);
+    expect(hiddenTabs()).toEqual(["monitor"]);
+    groups[1]?.panels[2]?.api.setActive();
+    applyView(api, heldParts(viewOf("developer")));
+    expect(done).toEqual(["activate monitor", "activate welcome"]);
+    done.length = 0;
+    applyView(api, heldParts(viewOf("analyst")));
+    expect(done).toEqual(["hide debugger+details", "hide live"]);
+    expect(hiddenTabs()).toEqual(["monitor", "debugger", "details", "live"]);
+    expect(groups.map((g) => g.api.isVisible)).toEqual([true, true, false, false, true]);
     expect(groups.map((g) => g.panels.length)).toEqual([1, 3, 2, 1, 1]);
     done.length = 0;
-    groups[1]?.panels[2]?.api.setActive();
-    applyView(api, heldParts(viewOf("analyst")));
-    expect(done).toEqual(["activate model", "activate welcome", "hide assistant+details"]);
-    done.length = 0;
     applyView(api, heldParts(viewOf("administrator")));
-    expect(done).toEqual(["show assistant+details", "show monitor"]);
+    expect(done).toEqual(["show debugger+details", "show live"]);
+    expect(hiddenTabs()).toEqual([]);
+    // A tab the dock has not placed yet has no element of its own to mark; the next layout change marks it.
+    groups[1]?.panels[2]?.view.tab.element.remove();
+    applyView(api, heldParts(viewOf("developer")));
+    expect(hiddenTabs()).toEqual([]);
   });
 
   it("follows the view that applies as it is switched and as the layout changes, until stopped [STUDIO Switching]", async () => {

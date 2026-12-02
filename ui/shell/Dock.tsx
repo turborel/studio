@@ -38,7 +38,6 @@ import { DebuggerPanel } from "../debugger/DebuggerPanel";
 import { useMenu } from "./ContextMenu";
 import { tabMenu } from "../worksheet/menus";
 import { keepView } from "./dockView";
-import { holds, partOfPanel } from "./views";
 
 /** The dock's theme of each of Studio's, its colours from Studio's own. */
 const DOCK_THEMES: Readonly<Record<ThemeName, DockviewTheme>> = {
@@ -95,8 +94,6 @@ export function Tab(props: IDockviewPanelHeaderProps) {
   const shared = useStudio(
     (s) => typeof params.id === "string" && s.live.status.hosted !== null && s.live.shared.includes(params.id),
   );
-  const part = partOfPanel(props.api.component);
-  const hidden = useStudio((s) => part !== undefined && !holds(s, part));
   const menu = useMenu(() =>
     worksheet === null
       ? []
@@ -110,8 +107,7 @@ export function Tab(props: IDockviewPanelHeaderProps) {
   );
   return (
     <div
-      className={hidden ? "dock-tab dock-tab-hidden" : "dock-tab"}
-      aria-hidden={hidden || undefined}
+      className="dock-tab"
       style={colour === null ? undefined : { boxShadow: `inset 0 -3px 0 ${colour}` }}
       {...(worksheet === null ? {} : menu)}
     >

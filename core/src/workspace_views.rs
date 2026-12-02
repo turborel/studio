@@ -12,9 +12,10 @@ use crate::error::{Result, StudioError};
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ViewName {
-    /// The explorer, the details, the plan viewer and the debugger.
+    /// The explorer, the details, the plan viewer, the debugger, the
+    /// models, the assistant and Live Sessions.
     Developer,
-    /// The explorer, results' charts and the reports.
+    /// The explorer, results' charts, the reports and the assistant.
     Analyst,
     /// Every panel and part, as Studio shows them with no view chosen.
     #[default]

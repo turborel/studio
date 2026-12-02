@@ -37,8 +37,8 @@ export const PART_NAMES: Readonly<Record<ViewPart, string>> = {
 
 /** The parts each view of its own holds; Administrator, every one (D83). */
 const HELD: Readonly<Record<Exclude<ViewName, "custom">, readonly ViewPart[]>> = {
-  developer: ["explorer", "details", "plan", "debugger"],
-  analyst: ["explorer", "charts", "reports"],
+  developer: ["explorer", "details", "plan", "debugger", "model", "assistant", "live"],
+  analyst: ["explorer", "charts", "reports", "assistant"],
   administrator: VIEW_PARTS,
 };
 

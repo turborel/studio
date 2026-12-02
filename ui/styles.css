@@ -516,11 +516,6 @@ button:disabled .icon {
   height: 100%;
 }
 
-/* The tab of a panel the workspace view hides (RULES.md D83): the panel stays in the layout, its tab not shown. */
-.dv-tab:has(.dock-tab-hidden) {
-  display: none;
-}
-
 .dock-tab-close {
   border: none;
   background: none;

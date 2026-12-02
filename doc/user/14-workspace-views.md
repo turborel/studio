@@ -17,9 +17,9 @@ results grid, its messages and its timings. Beyond them:
 
 | View | Shows |
 |---|---|
-| Developer | the Explorer, Details, a worksheet's plan pane, and the Debugger |
-| Analyst | the Explorer, a result's **Chart View**, and the reports: the explorer's **Reports** and a result's **Save as Report…** |
-| Administrator | every panel and part: those above, and the models, the Assistant, the Live Session and the Monitor |
+| Developer | the Explorer, Details, a worksheet's plan pane, the Debugger, the models, the Assistant and the Live Session |
+| Analyst | the Explorer, a result's **Chart View**, the reports (the explorer's **Reports** and a result's **Save as Report…**), and the Assistant |
+| Administrator | every panel and part: those above, and the Monitor |
 | Custom | the panels and parts you pick ([Custom's panels](#customs-panels)) |
 
 With no view chosen, Studio shows the Administrator view, every panel. A part a view does not hold is hidden where it
@@ -70,8 +70,8 @@ is chosen, so Custom comes back as it was left.
 
 A command of a panel or part the view hides is still in its menu, the
 command palette and its key. The palette names the views that show it,
-as **View: Assistant (in the Administrator and Custom views)** in the
-Developer view. Run, it does not open the panel: the window says, until
+as **Connection: Monitor (in the Administrator and Custom views)** in
+the Developer view. Run, it does not open the panel: the window says, until
 dismissed, which views show it and that the status bar or the View menu
 switches. These are
 **Connection > Monitor** and the Monitor; **View > Assistant** and the

@@ -5,6 +5,7 @@ import { connectSpec } from "./state/actions";
 import { type Dialog, Store } from "./state/store";
 import { mockBackend } from "./test/backend";
 import { DEFAULT_SETTINGS } from "./ipc/preferences";
+import { HIDDEN_TAB } from "./shell/dockView";
 
 /** Renders the window over a store of its own, and waits for it to load. */
 async function renderWindow(): Promise<Store> {
@@ -26,15 +27,17 @@ describe("the window", () => {
 
   it("hides the tabs of the panels its workspace view does not hold, keeping them in the dock [STUDIO The layout kept]", async () => {
     mockBackend({
-      load_settings: () => ({ ...DEFAULT_SETTINGS, workspaceView: { view: "developer", customPanels: [] } }),
+      load_settings: () => ({ ...DEFAULT_SETTINGS, workspaceView: { view: "analyst", customPanels: [] } }),
     });
     await renderWindow();
     await act(async () => {
       await new Promise((settled) => setTimeout(settled, 0));
     });
-    const hidden = [...document.querySelectorAll(".dock-tab-hidden")].map((t) => t.textContent);
-    expect(hidden).toEqual(["Assistant"]);
-    expect(document.querySelectorAll(".dock-tab").length).toBeGreaterThan(hidden.length);
+    const hidden = [...document.querySelectorAll<HTMLElement>(`.dv-tab[${HIDDEN_TAB}]`)];
+    expect(hidden.map((t) => [t.textContent, t.style.display])).toEqual([["Details", "none"]]);
+    const shown = [...document.querySelectorAll<HTMLElement>(".dv-tab")].filter((t) => !hidden.includes(t));
+    expect(shown.map((t) => t.style.display)).not.toContain("none");
+    expect(shown.length).toBeGreaterThan(0);
   });
 
   it("applies the system's theme to the page [DESIGN] D20", async () => {

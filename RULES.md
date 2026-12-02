@@ -2150,9 +2150,10 @@ The review checklist:
 
 - **The views,** of the dock's panels (`ui/shell/layout.ts`) and the
   parts within them (`ui/shell/views.ts`): Developer, the explorer,
-  details, a worksheet's plan pane and the debugger; Analyst, the
-  explorer, a result's chart view, and the reports, the explorer's and
-  a result's Save as Report; Administrator, every panel and part, those
+  details, a worksheet's plan pane, the debugger, the models, the
+  assistant and Live Sessions; Analyst, the explorer, a result's chart
+  view, the reports, the explorer's and a result's Save as Report, and
+  the assistant; Administrator, every panel and part, those
   the session's standing does not allow disabled where they stand (D82);
   Custom, the panels and parts the user picks, every one at first. The
   Start panel and the worksheets, each with its results grid, messages

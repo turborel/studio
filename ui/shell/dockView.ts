@@ -15,9 +15,25 @@ function isHeld(panel: IDockviewPanel, held: ReadonlySet<ViewPart>): boolean {
   return part === undefined || held.has(part);
 }
 
+/** The attribute set on the tab of a panel the view hides. */
+export const HIDDEN_TAB = "data-hidden-by-view";
+
 /**
- * Shows in `api` the panels of `held` alone: each group of none hidden, the
- * others shown, a group's active panel one it holds. A popout window's
+ * Hides or shows `panel`'s tab: the dock's own tab element, which holds the
+ * tab dockview renders for the panel, marked and set `display: none`, so
+ * every webview hides the same tabs, with no selector it may not support.
+ */
+function showTab(panel: IDockviewPanel, shown: boolean): void {
+  const tab = panel.view.tab.element.parentElement;
+  if (tab !== null) {
+    tab.toggleAttribute(HIDDEN_TAB, !shown);
+    tab.style.display = shown ? "" : "none";
+  }
+}
+
+/**
+ * Shows in `api` the panels of `held` alone: each other's tab hidden, each
+ * group of none hidden, the others shown, a group's active panel one it holds. A popout window's
  * group is left as it is, as the dock cannot hide one.
  */
 export function applyView(api: DockviewApi, held: ReadonlySet<ViewPart>): void {
@@ -26,6 +42,9 @@ export function applyView(api: DockviewApi, held: ReadonlySet<ViewPart>): void {
       continue;
     }
     const shown = group.panels.filter((p) => isHeld(p, held));
+    for (const panel of group.panels) {
+      showTab(panel, shown.includes(panel));
+    }
     const visible = shown.length > 0;
     if (group.api.isVisible !== visible) {
       group.api.setVisible(visible);
