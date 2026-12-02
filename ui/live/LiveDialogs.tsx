@@ -7,7 +7,8 @@
  * the log, viewed and cleared.
  */
 import { useEffect, useState } from "react";
-import type { EnvironmentName, LinkOpened, LinkView, LiveEntry, LiveSettings } from "../ipc/live";
+import type { EnvironmentName, LinkView, LiveEntry, LiveSettings } from "../ipc/live";
+import type { InvitationOpened } from "../ipc/links";
 import { clearLiveAudit, liveAudit, liveSettings, saveLiveSettings } from "../ipc/live";
 import { show } from "../state/actions";
 import { useStore } from "../state/store";
@@ -42,7 +43,7 @@ function LinkHolds({ link }: { readonly link: LinkView }) {
 }
 
 /** The Join dialog: an invitation's code or link, pasted, or a link the platform opened Studio by, shown. */
-export function JoinDialog({ opened }: { readonly opened?: LinkOpened | null | undefined }) {
+export function JoinDialog({ opened }: { readonly opened?: InvitationOpened | null | undefined }) {
   const store = useStore();
   const [code, setCode] = useState(opened?.kind === "invitation" ? opened.link.link : "");
   const [told, setTold] = useState(opened?.kind === "refused" ? `The link is refused: ${opened.why}.` : "");

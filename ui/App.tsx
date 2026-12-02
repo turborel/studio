@@ -36,10 +36,13 @@ import { PromptDialog } from "./shell/PromptDialog";
 import { AssistantSettingsDialog } from "./assistant/AssistantSettings";
 import { JoinDialog, LiveSettingsDialog } from "./live/LiveDialogs";
 import { RecordsDialog } from "./live/RecordsDialog";
-import { takeLink } from "./live/live";
+import { takeLink } from "./shell/links";
+import { useActivityRecording } from "./activity/recording";
 import { SecurityDialog } from "./admin/SecurityDialog";
+import { ConnectLinkDialog } from "./shell/ConnectLinkDialog";
 import { useLiveSync } from "./live/sync";
-import { showPanel } from "./shell/layout";
+import { PANELS, showPanel } from "./shell/layout";
+import { holds, partOfPanel, tellHidden } from "./shell/views";
 import { useDebuggerShown } from "./debugger/debugging";
 import { CommandContextOf, ContextMenu } from "./shell/ContextMenu";
 import { applyTheme, DARK_QUERY, resolveTheme } from "./theme/theme";
@@ -69,6 +72,7 @@ function useSystemDark(): boolean {
 /** Loads the state, and runs what the backend, the menus, the keys and waking tell. */
 function useWiring(context: CommandContext): void {
   const { store } = context;
+  useActivityRecording(store);
   useEffect(() => {
     void loadAll(store);
     void takeLink(store);
@@ -161,6 +165,18 @@ function Dialogs({ context }: { readonly context: CommandContext }) {
   }
 }
 
+/** The dialog of a link Studio was opened by, if one is shown (RULES.md D66, D75). */
+function LinkDialogs({ dialog }: { readonly dialog: Dialog | null }) {
+  switch (dialog?.kind) {
+    case "liveJoin":
+      return <JoinDialog opened={dialog.opened} />;
+    case "connectLink":
+      return <ConnectLinkDialog opened={dialog.opened} />;
+    default:
+      return null;
+  }
+}
+
 /** The dialog of a task shown, if any: of data, the builder, the analyzer and reports. */
 function TaskDialogs({ dialog }: { readonly dialog: Dialog | null }) {
   switch (dialog?.kind) {
@@ -180,8 +196,6 @@ function TaskDialogs({ dialog }: { readonly dialog: Dialog | null }) {
       return <AssistantSettingsDialog />;
     case "liveSettings":
       return <LiveSettingsDialog />;
-    case "liveJoin":
-      return <JoinDialog opened={dialog.opened} />;
     case "security":
       return <SecurityDialog connection={dialog.connection} form={dialog.form} />;
     case "embedded":
@@ -191,7 +205,7 @@ function TaskDialogs({ dialog }: { readonly dialog: Dialog | null }) {
     case "analyzeChange":
       return <AnalyzeChangeDialog sql={dialog.sql} answer={dialog.answer} />;
     default:
-      return null;
+      return <LinkDialogs dialog={dialog ?? null} />;
   }
 }
 
@@ -200,6 +214,16 @@ function nativeMenuOnlyInText(event: React.MouseEvent): void {
   const target = event.target as HTMLElement;
   if (!target.closest("input, textarea")) {
     event.preventDefault();
+  }
+}
+
+/** Shows panel `id` of `dock`; one the workspace view hides is not shown, and what asked is told which view shows it (D83). */
+function showIfHeld(store: Store, dock: DockviewApi | null, id: Parameters<typeof showPanel>[1]): void {
+  const part = partOfPanel(id);
+  if (part !== undefined && !holds(store.current(), part)) {
+    tellHidden(store, PANELS[id].title, part);
+  } else if (dock !== null) {
+    showPanel(dock, id);
   }
 }
 
@@ -216,9 +240,7 @@ function Window({ store }: { readonly store: Store }) {
         }
       },
       showPanel: (id) => {
-        if (dock.current !== null) {
-          showPanel(dock.current, id);
-        }
+        showIfHeld(store, dock.current, id);
       },
     }),
     [store],

@@ -252,9 +252,7 @@ fn a_recorded_session_keeps_only_what_was_shared() {
     assert!(kept.entries.iter().any(|e| matches!(e, Entry::Joined { by, .. } if by == "Jo")));
     assert!(kept.entries.iter().any(|e| matches!(e, Entry::Suggested { by, sql, .. } if by == "Jo" && sql == "SELECT 1")));
     assert!(matches!(kept.entries.last(), Some(Entry::Ended { .. })));
-    let guest_dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../target/test-scratch/live/service-Jo")
-        .join(crate::live::record::RECORDS_DIR);
+    let guest_dir = crate::testing::scratch_path("live/service-Jo").join(crate::live::record::RECORDS_DIR);
     assert_eq!(list(&guest_dir).unwrap(), []);
     guest.leave().unwrap();
     host.end().unwrap();

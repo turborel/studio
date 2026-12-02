@@ -5,7 +5,7 @@
  * when what it reads changes.
  */
 import type { DebugState } from "../debugger/debugging";
-import type { LinkOpened } from "../ipc/live";
+import type { ConnectionOpened, InvitationOpened } from "../ipc/links";
 import type { ModelDoc } from "../model/models";
 import type { DataTask } from "../data/tasks";
 import { createContext, useContext, useSyncExternalStore } from "react";
@@ -22,6 +22,7 @@ import type { WhatIf } from "../analyzer/whatIf";
 import type { OpenMenu } from "../shell/ContextMenu";
 import { type Chat, newChat } from "../assistant/chat";
 import { type LiveState, NO_LIVE } from "../live/live";
+import { type ActivityState, NO_ACTIVITY } from "../activity/state";
 import type { SecurityForm } from "../admin/SecurityDialog";
 import type { WorksheetState } from "./worksheets";
 
@@ -94,7 +95,12 @@ export type Dialog =
   | {
       readonly kind: "liveJoin";
       /** The invitation's link the platform opened Studio by, if it opened it so (RULES.md D66). */
-      readonly opened?: LinkOpened;
+      readonly opened?: InvitationOpened;
+    }
+  | {
+      /** A connection's link the platform opened Studio by, shown before anything connects (RULES.md D75). */
+      readonly kind: "connectLink";
+      readonly opened: ConnectionOpened;
     }
   | {
       readonly kind: "prompt";
@@ -143,6 +149,8 @@ export interface StudioState {
   readonly chat: Chat;
   /** Live Sessions. */
   readonly live: LiveState;
+  /** Each connection's activity recorded, and a recording opened (RULES.md D76). */
+  readonly activity: ActivityState;
   /** Whether the explorer shows its search of the catalog. */
   readonly explorerSearch: boolean;
   /** The user's home folder, which paths are shown beneath as `~`, once known. */
@@ -178,6 +186,7 @@ export const INITIAL: StudioState = {
   activeModel: null,
   chat: newChat(),
   live: NO_LIVE,
+  activity: NO_ACTIVITY,
   explorerSearch: false,
   home: null,
   debug: null,

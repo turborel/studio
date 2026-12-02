@@ -1,7 +1,7 @@
 /**
  * The monitor (RULES.md D57): the active connection's server and
  * database, read of Turborel's own views and read again as often as
- * chosen: its sessions, the statement each runs and what it waits on, each
+ * chosen: its activity, recorded each second and kept (D76); its sessions, the statement each runs and what it waits on, each
  * cancelled or ended, a session another waits on too; the statements run,
  * the costliest first; the tables' and indexes' sizes and use; the
  * server's counters, drawn over the time the panel is open; the jobs; the files; the
@@ -22,11 +22,13 @@ import { useStore, useStudio } from "../state/store";
 import { runAct } from "./admin";
 import { Replication } from "./Replication";
 import { PlugIns } from "./PlugIns";
+import { ActivityTab } from "../activity/ActivityTab";
 import { Waits } from "./Waits";
 import "./admin.css";
 
 /** The monitor's tabs, each with its name. */
 export const TABS = [
+  ["activity", "Activity"],
   ["sessions", "Sessions"],
   ["server", "Server"],
   ["jobs", "Jobs"],
@@ -433,7 +435,7 @@ function TabContent({
   tick,
   onAct,
 }: {
-  readonly tab: MonitorTab;
+  readonly tab: Exclude<MonitorTab, "activity">;
   readonly connection: number;
   readonly tick: number;
   readonly onAct: () => void;
@@ -561,7 +563,11 @@ export function MonitorPanel() {
           </button>
         ))}
       </div>
-      <TabContent key={`${String(connection)}.${tab}`} tab={tab} connection={connection} tick={tick} onAct={again} />
+      {tab === "activity" ? (
+        <ActivityTab key={connection} connection={connection} />
+      ) : (
+        <TabContent key={`${String(connection)}.${tab}`} tab={tab} connection={connection} tick={tick} onAct={again} />
+      )}
     </div>
   );
 }

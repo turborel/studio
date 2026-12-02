@@ -128,6 +128,42 @@ Where no keychain can be opened, as a Linux session with no Secret
 Service, **Save the password in the keychain** is disabled, and the
 dialog says why.
 
+## Connecting from a link
+
+A link of Studio's scheme opens a connection's confirmation: a page, a
+ticket or a chat can hold one for a server, and a click opens Studio, or
+brings it forward, with the connection shown. Its form is `connect?url=`
+and a connection URI, percent-encoded:
+
+```text
+turborel-studio://connect?url=turborel%3A%2F%2Fann%40db1.example%3A7422%2F%3Ftarget%3Dread-only
+```
+
+A link carries where the servers are, the user, and how TLS and the
+connection are made: of the URI's settings, `host`, `port`, `user`,
+`tls_mode`, `tls_system_roots`, `server_name`, `channel_binding`,
+`target`, `load_balance` and `connect_timeout`. It carries nothing
+else, and a link that tries is refused, saying why:
+
+- no password, in the URI's user part or as a setting: one is typed in
+  the confirmation, if the server asks for one;
+- no file of this computer, as `passfile`, `service_file`, `tls_roots`,
+  `tls_certificate` and `tls_key` name, and no local socket;
+- no service, nor the application's name;
+- no second parameter, nor a fragment.
+
+A link that names no TLS mode is given `verify-full`, as a new
+connection is. The confirmation shows the servers, the user, the TLS
+mode and each other setting the link gives, and says plainly what a mode
+weaker than `verify-full` allows. Nothing connects until **Connect** is
+pressed; **Edit Before Connecting…** opens the connection dialog filled
+in, where the connection can be changed and saved; **Cancel** keeps
+nothing. A connection made from a link is of the Development
+environment, and is not saved.
+
+Studio registers its scheme as it is installed: on macOS by its
+bundle, on Windows and Linux by its installer.
+
 ## The explorer's connections
 
 At the top of the explorer is its toolbar, a row of icons, each named
@@ -194,6 +230,38 @@ statement that may change the database, or that makes a transaction
 READ WRITE (SQLSTATE 25006).
 
 Every statement Studio runs on a connection goes through its guards.
+
+## What your standing allows
+
+The server decides what each session may read and do. So that the
+window offers what the server would allow, Studio reads the session's
+standing of the server's own views as the connection opens:
+
+| What | Read of |
+|---|---|
+| whether you own the database | USERS, your own row's IS_OWNER |
+| whether you may create roles | USERS, your own row's CREATE_ROLE |
+| whether the role MONITOR is yours, which shows every session and statement | APPLICABLE_ROLES |
+| whether a role BACKUP is yours, on a server that has one | APPLICABLE_ROLES |
+| the roles you may grant, revoke and drop | ADMINISTRABLE_ROLE_AUTHORIZATIONS |
+
+([The Information Schema](https://github.com/turborel/turborel/blob/main/doc/sql/07-information-schema.md),
+[Monitoring](https://github.com/turborel/turborel/blob/main/doc/operator/11-monitoring.md))
+
+Studio reads it again after a statement of yours that may change it:
+SET ROLE, SET SESSION AUTHORIZATION, CREATE or DROP ROLE, GRANT,
+REVOKE, a user's definition and ALTER DATABASE OWNER TO; and, of one
+run in a transaction, again as the transaction ends, as a rollback may
+undo it. It reads nothing on a timer: what another session grants you
+is seen at the next of these, or once you reconnect. Each read is a
+transaction of its own, so it leaves none open. The privileges on a
+table are read with the table, as the explorer opens it.
+
+The standing never decides anything itself: the server still checks
+every statement, and refuses what you may not do, as any failure is
+shown. An embedded database's session reads the same views of its own
+database, as the user it acts as: its owner, unless **Act as** names
+another ([Opening a database](#opening-a-database)).
 
 ## Ending and reconnecting
 

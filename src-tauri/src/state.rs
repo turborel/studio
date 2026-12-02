@@ -49,14 +49,18 @@ pub struct Studio {
     pub failures: Arc<turborel_studio_core::failures::Failures>,
     /// The assistant's conversations, settings, policies and log.
     pub assistant: Arc<turborel_studio_core::assistant::service::Service>,
+    /// Each connection's activity recorded, and a recording opened
+    /// (RULES.md D76).
+    pub activity: Arc<turborel_studio_core::activity::Activity>,
     /// Live Sessions.
     pub live: Arc<turborel_studio_core::live::service::LiveService>,
     /// When the window was last asked how to end open transactions as the
     /// user quit, if it was (RULES.md D59).
     pub quit_asked: std::sync::Mutex<Option<std::time::Instant>>,
-    /// The invitation's link the platform last opened Studio by, until the
-    /// window takes it, as it may before its page has loaded (RULES.md D66).
-    pub link: std::sync::Mutex<Option<turborel_studio_core::live::link::LinkOpened>>,
+    /// The link the platform last opened Studio by, an invitation's or a
+    /// connection's, until the window takes it, as it may before its page
+    /// has loaded (RULES.md D66, D75).
+    pub link: std::sync::Mutex<Option<turborel_studio_core::links::LinkOpened>>,
     /// Whether the main window was last told shown (RULES.md D81).
     pub shown: std::sync::Mutex<bool>,
 }

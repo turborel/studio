@@ -1,8 +1,9 @@
 /**
  * The panes below a worksheet's editor (RULES.md D36, D39): its results,
  * a tab of each, a pinned one kept as the worksheet runs again; its
- * messages, a failure's place shown in the editor by a click; its plan;
- * and its runs' timings.
+ * messages, a failure's place shown in the editor by a click; its plan,
+ * where the workspace view holds the plan viewer (D83); and its runs'
+ * timings.
  */
 import { closeRun } from "../results/actions";
 import { ResultView } from "../results/ResultView";
@@ -13,6 +14,7 @@ import { showFailure } from "./editor/actions";
 import { viewOf } from "./editor/views";
 import { PlanViewer } from "../plan/PlanViewer";
 import { Icon } from "../icons/Icon";
+import { useHolds } from "../shell/views";
 
 /** A result's tab's name: its number, after its connection's name where the results are of several. */
 export function resultName(
@@ -127,7 +129,9 @@ function Messages({ id }: { readonly id: string }) {
 /** The panes of worksheet `id`, the one chosen shown. */
 export function Panes({ id }: { readonly id: string }) {
   const store = useStore();
-  const pane = useStudio((s) => worksheetOf(s, id)?.pane ?? "results");
+  const planShown = useHolds("plan");
+  const chosen = useStudio((s) => worksheetOf(s, id)?.pane ?? "results");
+  const pane = chosen === "plan" && !planShown ? "results" : chosen;
   const plans = useStudio((s) => worksheetOf(s, id)?.plans);
   const whatIf = useStudio((s) => worksheetOf(s, id)?.whatIf ?? null);
   const choose = (next: Pane) => () => {
@@ -144,10 +148,12 @@ export function Panes({ id }: { readonly id: string }) {
           <Icon name="comment" />
           Messages
         </button>
-        <button type="button" role="tab" aria-selected={pane === "plan"} onClick={choose("plan")}>
-          <Icon name="explain" />
-          Plan
-        </button>
+        {planShown && (
+          <button type="button" role="tab" aria-selected={pane === "plan"} onClick={choose("plan")}>
+            <Icon name="explain" />
+            Plan
+          </button>
+        )}
         <button type="button" role="tab" aria-selected={pane === "timings"} onClick={choose("timings")}>
           <Icon name="timings" />
           Timings
