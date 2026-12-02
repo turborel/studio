@@ -43,6 +43,19 @@
   color: var(--text-muted);
 }
 
+.context-withheld,
+.context-withheld.context-destructive {
+  color: var(--text-muted);
+}
+
+/* Why an item is withheld, as text beside it, never colour alone (R-UI-2, D82). */
+.context-why {
+  display: block;
+  padding: 0 10px 4px 36px;
+  color: var(--text-muted);
+  font-size: 0.85em;
+}
+
 .context-destructive {
   color: var(--danger);
 }

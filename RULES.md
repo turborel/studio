@@ -164,7 +164,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `ui/model/` | models: their diagram, file, tables designed, and comparisons with schemas (D46, D47) |
 | `ui/builder/` | the query builder (D48) |
 | `ui/assistant/` | the assistant's panel and settings (D55) |
-| `ui/admin/` | the monitor, and the dialogs and menus of users, roles and privileges (D57) |
+| `ui/admin/` | the monitor, its views, sessions and settings, and the dialogs and menus of users, roles and privileges (D57); what the standing offers of them, `standing.ts` (D82) |
 | `ui/live/` | Live Sessions' panel, dialogs, the workspace shown and the workspace kept shared (D56) |
 | `ui/debugger/` | the debugger's panel, state and the routine's lines (D73) |
 | `core/src/analyzer.rs` | the analyzer's rules of the catalog and the settings (D50) |
@@ -2161,6 +2161,21 @@ The review checklist:
   cluster view and the probes read nothing the session cannot read, and
   the recorder of a session that sees only its own says so before it
   starts.
+- **Where:** in the monitor (`ui/admin/`), a tab of views the owner's
+  alone (Server, Jobs, Files, Memory, Replication), or the owner's and
+  a BACKUP role's (Backups), is marked `aria-disabled`, its tip its
+  description, and still chosen, showing its tip and reading nothing;
+  Sessions, Statements and Tables and Indexes say in a line what the
+  server narrows for a session without MONITOR; END and CANCEL
+  CONNECTION and the clients' attributes, the owner's, are hidden with
+  a line saying so, as a tip on every row would crowd the table; SET
+  DATABASE's buttons are marked. In the explorer's menus a withheld
+  item keeps its place, reached by the arrow keys, its tip beside it
+  (`MenuEntry.why`). A table privilege's GRANT follows the rows of
+  TABLE_PRIVILEGES read with the table: each ticked held WITH GRANT
+  OPTION by the session's user, PUBLIC or a role it enabled (a row of
+  another grantor); its REVOKE, each granted by the user to that
+  grantee, as a user revokes only what it granted.
 - **Cost:** the three reads above, at connect, after SET ROLE and after
   the statements that may change the standing; nothing on a timer.
 - *Why:* not every user needs to see everything, and an action offered

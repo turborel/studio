@@ -3,11 +3,21 @@
  * secondary button or, from the keyboard, by Shift+F10 or the context
  * menu key on what has the focus; its items of the command registry where
  * a command does what they do, each with its icon and its key, the
- * destructive marked so. The arrows move through it, Right opens a
+ * destructive marked so, one the session's standing withholds with its
+ * reason beside it (D82). The arrows move through it, Right opens a
  * submenu and Left closes it, Enter or Space chooses, Escape closes it
  * and gives the focus back to what opened it.
  */
-import { createContext, type KeyboardEvent, type MouseEvent, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  type KeyboardEvent,
+  type MouseEvent,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { type CommandContext, command, runCommand } from "../commands/commands";
 import { shown } from "../commands/keys";
 import { Icon, type IconName } from "../icons/Icon";
@@ -22,6 +32,11 @@ export interface MenuEntry {
   /** Whether it destroys: drawn in the colour of danger, and run through the guards as anything typed. */
   readonly destructive?: boolean;
   readonly disabled?: boolean;
+  /**
+   * Why the session's standing withholds it, naming what grants it (RULES.md D82): it stays focused by the keys,
+   * its reason shown beside it and named to a screen reader, and choosing it does nothing.
+   */
+  readonly why?: string;
   readonly run?: () => unknown;
   readonly items?: readonly MenuItem[];
 }
@@ -169,7 +184,7 @@ function useMenuState(items: readonly MenuItem[], onChoose: (entry: MenuEntry) =
   }, [focus, sub]);
   const act = (i: number) => {
     const item = items[i];
-    if (item === undefined || item === "separator" || item.disabled === true) {
+    if (item === undefined || item === "separator" || item.disabled === true || item.why !== undefined) {
       return;
     }
     if (item.items === undefined) {
@@ -243,9 +258,11 @@ function MenuRow(props: {
   } | null;
 }) {
   const { item, i, act, sub } = props;
+  const why = useId();
   if (item === "separator") {
     return <li role="separator" className="context-separator" />;
   }
+  const withheld = item.why !== undefined;
   return (
     <li role="none">
       <button
@@ -253,9 +270,11 @@ function MenuRow(props: {
         role="menuitem"
         tabIndex={-1}
         disabled={item.disabled}
+        aria-disabled={withheld ? true : undefined}
+        aria-describedby={withheld ? why : undefined}
         aria-haspopup={item.items === undefined ? undefined : "menu"}
         aria-expanded={item.items === undefined ? undefined : sub !== null}
-        className={item.destructive === true ? "context-item context-destructive" : "context-item"}
+        className={`context-item${item.destructive === true ? " context-destructive" : ""}${withheld ? " context-withheld" : ""}`}
         onClick={() => {
           act(i);
         }}
@@ -266,6 +285,11 @@ function MenuRow(props: {
           {item.key === undefined ? (item.items === undefined ? "" : "▸") : shown(item.key)}
         </span>
       </button>
+      {withheld && (
+        <span id={why} className="context-why">
+          {item.why}
+        </span>
+      )}
       {sub !== null && item.items !== undefined && (
         <MenuList items={item.items} at={sub.at} label={item.label} onChoose={sub.onChoose} onClose={sub.onClose} />
       )}

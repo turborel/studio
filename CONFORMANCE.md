@@ -228,7 +228,7 @@ the manual.
 | S-SEC-9 | A Live Session shares no connection, setting nor secret; is encrypted end to end, its certificate pinned; admits each viewer by name and safety code | done |
 | S-SEC-10 | An embedded database's folders chosen by the platform's dialog; its keys read by the engine from the keys directory, never kept in Studio's files | done |
 | S-SEC-11 | A connection's link carries no password, file, local socket nor service, TLS verify-full where it names no mode, and connects only once confirmed (RULES.md D75) | done |
-| S-SEC-13 | The session's standing read of the server's own views at connect, after SET ROLE and after a statement that may change it, nothing on a timer; never a boundary of its own, the server deciding each statement (RULES.md D82) | done |
+| S-SEC-13 | The session's standing read of the server's own views at connect, after SET ROLE and after a statement that may change it, nothing on a timer; never a boundary of its own, the server deciding each statement; the monitor's tabs and the acts of users, roles and privileges it does not allow marked with a tip naming what grants them, and no view read that the server would show the session no rows of (RULES.md D82) | done |
 
 ## Implementation-defined
 

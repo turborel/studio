@@ -15,6 +15,9 @@ import { MAX_SAMPLES, MonitorPanel } from "./MonitorPanel";
 import { SecurityDialog, type SecurityForm } from "./SecurityDialog";
 
 /** What an act gave. */
+/** A standing of nothing, each test giving what it grants (RULES.md D82). */
+const STANDING = { owner: false, createRole: false, monitor: false, backup: false, administers: [] };
+
 const RAN: { kind: "ran"; answer: Ran } = {
   kind: "ran",
   answer: {
@@ -184,12 +187,16 @@ describe("the dialogs of users, roles and privileges", () => {
     });
   });
 
-  it("make a role, grant and revoke one, and tell a failure [DESIGN] D57", async () => {
+  it("make a role, grant and revoke one, and tell a failure [DESIGN] D57 [DESIGN] D82", async () => {
+    const administers = {
+      ...SESSION,
+      standing: { ...STANDING, owner: true, createRole: true, administers: ["AUDITORS"] },
+    };
     const asked = catalogBackend({
       admin_act: (args) =>
         (args["act"] as { kind: string }).kind === "revokeRole"
           ? refused({ sqlcode: -1, sqlstate: "42000", message: "not granted" })
-          : RAN,
+          : { kind: "ran", answer: { ...RAN.answer, session: administers } },
     });
     const store = await opened();
     dialog(store, { kind: "createRole" });
@@ -220,7 +227,7 @@ describe("the dialogs of users, roles and privileges", () => {
   it("grant and revoke a table's privileges, and say a closed connection is [DESIGN] D57", async () => {
     const asked = catalogBackend({ admin_act: () => RAN });
     const store = await opened();
-    dialog(store, { kind: "privileges", table: "ANN.STAFF", title: "ANN.STAFF" });
+    dialog(store, { kind: "privileges", table: "ANN.STAFF", schema: "ANN", name: "STAFF" });
     expect(screen.getByText("Privileges on ANN.STAFF")).toBeTruthy();
     fireEvent.click(screen.getByRole("checkbox", { name: "INSERT" }));
     fireEvent.click(screen.getByRole("checkbox", { name: "SELECT" }));
@@ -238,7 +245,7 @@ describe("the dialogs of users, roles and privileges", () => {
       grantOption: true,
     });
     cleanup();
-    dialog(store, { kind: "privileges", table: "ANN.STAFF", title: "ANN.STAFF" });
+    dialog(store, { kind: "privileges", table: "ANN.STAFF", schema: "ANN", name: "STAFF" });
     fireEvent.change(screen.getByRole("textbox", { name: "To or from (a user, a role, or PUBLIC)" }), {
       target: { value: "BOB" },
     });
@@ -326,7 +333,7 @@ describe("the menus of users, roles and privileges", () => {
     expect(store.current().dialog).toEqual({
       kind: "security",
       connection: 1,
-      form: { kind: "privileges", table: "ANN.STAFF", title: "ANN.STAFF" },
+      form: { kind: "privileges", table: "ANN.STAFF", schema: "ANN", name: "STAFF" },
     });
   });
 });

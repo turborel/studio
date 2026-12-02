@@ -257,6 +257,12 @@ is seen at the next of these, or once you reconnect. Each read is a
 transaction of its own, so it leaves none open. The privileges on a
 table are read with the table, as the explorer opens it.
 
+What your standing does not allow is marked where it stands, in the
+monitor, the explorer's menus of users and roles and their dialogs,
+with a tip naming what grants it, as "The database's owner alone" or
+"Needs CREATE ROLE"; the tip is reached by the keyboard and read out by
+a screen reader ([Administration](12-administration.md#what-each-needs)).
+
 The standing never decides anything itself: the server still checks
 every statement, and refuses what you may not do, as any failure is
 shown. An embedded database's session reads the same views of its own

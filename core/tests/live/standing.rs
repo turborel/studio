@@ -3,6 +3,7 @@
 //! may change it, for the owner, a holder of MONITOR, a user who may
 //! create roles and a user of neither.
 
+use turborel_studio_core::catalog::Catalog;
 use turborel_studio_core::connections::manager::ConnectionManager;
 use turborel_studio_core::connections::standing::Standing;
 use turborel_studio_core::events::ConnectionId;
@@ -110,5 +111,30 @@ pub fn set_role_reads_the_standing_again(live: &Live) {
     let became = run(&manager, owner, "SET SESSION AUTHORIZATION 'ST_LATE'").unwrap().session;
     assert_eq!(became.standing.unwrap(), Standing { monitor: true, ..Standing::default() });
     manager.close(late).unwrap();
+    manager.close(owner).unwrap();
+}
+
+/// [DESIGN] D82 [DOC sql/statements/grant.md SYNOPSIS]: the privileges
+/// read with a table's catalog say what its grant and revoke follow: the
+/// table's owner holds each grantable, a user granted one WITH GRANT
+/// OPTION sees it held grantable, and what that user grants it sees
+/// granted by itself.
+pub fn a_tables_privileges_tell_who_may_grant(live: &Live) {
+    as_owner(
+        live,
+        &["CREATE TABLE ANN.ST_LEDGER (ID INTEGER)", &user("ST_CLERK"), "GRANT SELECT ON ANN.ST_LEDGER TO ST_CLERK WITH GRANT OPTION"],
+    );
+    let (manager, _) = live.manager();
+    let owner = live.owner(&manager);
+    let mine = Catalog::of(&manager, owner).table("ANN", "ST_LEDGER").unwrap().privileges;
+    assert!(mine.iter().any(|p| p.grantee == "ANN" && p.privilege == "INSERT" && p.grantable), "{mine:?}");
+    let clerk = connect_as(live, &manager, "ST_CLERK");
+    manager.set_autocommit(clerk, true).unwrap();
+    run(&manager, clerk, "GRANT SELECT ON ANN.ST_LEDGER TO PUBLIC").unwrap();
+    let seen = Catalog::of(&manager, clerk).table("ANN", "ST_LEDGER").unwrap().privileges;
+    assert!(seen.iter().any(|p| p.grantee == "ST_CLERK" && p.privilege == "SELECT" && p.grantable), "{seen:?}");
+    assert!(seen.iter().any(|p| p.grantor == "ST_CLERK" && p.grantee == "PUBLIC"), "{seen:?}");
+    assert!(!seen.iter().any(|p| p.grantee == "ST_CLERK" && p.privilege == "INSERT"), "{seen:?}");
+    manager.close(clerk).unwrap();
     manager.close(owner).unwrap();
 }

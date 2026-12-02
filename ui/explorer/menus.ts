@@ -245,7 +245,7 @@ export function tableMenu(store: Store, connection: number, schema: string, name
     {
       label: "Privileges…",
       icon: "key",
-      run: openSecurity(store, connection, { kind: "privileges", table, title: `${schema}.${name}` }),
+      run: openSecurity(store, connection, { kind: "privileges", table, schema, name }),
     },
     dropItem(store, connection, view ? "Drop View" : "Drop Table", `DROP ${view ? "VIEW" : "TABLE"} ${table} RESTRICT`),
     "separator",
