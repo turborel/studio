@@ -171,6 +171,7 @@ const TESTS: &[(&str, Test)] = &[
     ("the_monitors_views_are_read", admin::the_monitors_views_are_read),
     ("administration_acts_run", admin::administration_acts_run),
     ("activity_is_recorded", activity::activity_is_recorded),
+    ("the_probes_statements_are_not_counted", activity::the_probes_statements_are_not_counted),
     ("a_running_statement_is_cancelled", session::a_running_statement_is_cancelled),
     ("a_query_failed_before_its_rows_is_its_error_alone", session::a_query_failed_before_its_rows_is_its_error_alone),
     ("a_file_runs_and_is_cancelled_on_a_server", session::a_file_runs_and_is_cancelled_on_a_server),

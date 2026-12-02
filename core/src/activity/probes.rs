@@ -37,18 +37,49 @@ pub const MAX_BASELINE: u32 = 10_000;
 /// embedded database, or a column an older server has not.
 const NOT_DEFINED: i32 = -103;
 
+/// The name each probe gives the view it reads, so the statements it runs
+/// are known apart in STATEMENT_STATISTICS, whose normalized texts keep
+/// a name and write each literal `?`
+/// (`[DOC operator/11-monitoring.md Statement statistics]`).
+macro_rules! probe_name {
+    () => {
+        "STUDIO_ACTIVITY_PROBE"
+    };
+}
+
+/// The condition that leaves the probes' own statements out of what is
+/// read of STATEMENT_STATISTICS; another user's text, not shown, is kept.
+macro_rules! not_a_probe {
+    () => {
+        concat!("(STATEMENT_TEXT IS NULL OR STATEMENT_TEXT NOT LIKE '%", probe_name!(), "%')")
+    };
+}
+
+/// The name the probes give the views they read.
+pub const PROBE_NAME: &str = probe_name!();
+
 /// The server's counts, with the rows read and written that newer servers
 /// count ([DOC operator/11-monitoring.md The server's counts]).
-const SERVER_ROWS: &str =
-    "SELECT WORKERS_BUSY, STATEMENTS_WAITING, COMMITTED, ROLLED_BACK, ROWS_READ, ROWS_WRITTEN FROM INFORMATION_SCHEMA.SERVER";
+const SERVER_ROWS: &str = concat!(
+    "SELECT WORKERS_BUSY, STATEMENTS_WAITING, COMMITTED, ROLLED_BACK, ROWS_READ, ROWS_WRITTEN FROM INFORMATION_SCHEMA.SERVER AS ",
+    probe_name!()
+);
 /// The server's counts every server has.
-const SERVER: &str = "SELECT WORKERS_BUSY, STATEMENTS_WAITING, COMMITTED, ROLLED_BACK FROM INFORMATION_SCHEMA.SERVER";
-/// The database's clock, and the calls of every statement kept.
-const CALLS: &str = "SELECT CURRENT_TIMESTAMP, SUM(CALLS) FROM INFORMATION_SCHEMA.STATEMENT_STATISTICS";
+const SERVER: &str =
+    concat!("SELECT WORKERS_BUSY, STATEMENTS_WAITING, COMMITTED, ROLLED_BACK FROM INFORMATION_SCHEMA.SERVER AS ", probe_name!());
+/// The database's clock, and the calls of every statement kept but the
+/// probes' own.
+const CALLS: &str = concat!(
+    "SELECT CURRENT_TIMESTAMP, SUM(CALLS) FROM INFORMATION_SCHEMA.STATEMENT_STATISTICS AS ",
+    probe_name!(),
+    " WHERE ",
+    not_a_probe!()
+);
 /// The sessions, counted by state and wait, the monitor's own left out.
 const GROUPS: &str = concat!(
-    "SELECT STATE, WAITING_ON, COUNT(*) FROM INFORMATION_SCHEMA.CONNECTIONS ",
-    "WHERE APPLICATION IS NULL OR APPLICATION <> '",
+    "SELECT STATE, WAITING_ON, COUNT(*) FROM INFORMATION_SCHEMA.CONNECTIONS AS ",
+    probe_name!(),
+    " WHERE APPLICATION IS NULL OR APPLICATION <> '",
     monitor_application!(),
     "' GROUP BY STATE, WAITING_ON"
 );
@@ -56,19 +87,30 @@ const GROUPS: &str = concat!(
 /// each statement's first 2000 characters.
 const SESSIONS: &str = concat!(
     "SELECT ID, USER_NAME, STATE, APPLICATION, SUBSTRING(STATEMENT_TEXT FROM 1 FOR 2000), STATEMENT_BEGAN, ",
-    "TRANSACTION_BEGAN, WAITING_ON, LOCK_NAME, LOCK_HOLDER FROM INFORMATION_SCHEMA.CONNECTIONS ",
-    "WHERE (STATE = 'RUNNING' OR TRANSACTION_BEGAN IS NOT NULL) AND (APPLICATION IS NULL OR APPLICATION <> '",
+    "TRANSACTION_BEGAN, WAITING_ON, LOCK_NAME, LOCK_HOLDER FROM INFORMATION_SCHEMA.CONNECTIONS AS ",
+    probe_name!(),
+    " WHERE (STATE = 'RUNNING' OR TRANSACTION_BEGAN IS NOT NULL) AND (APPLICATION IS NULL OR APPLICATION <> '",
     monitor_application!(),
     "') ORDER BY ID"
 );
-/// The statements run since the time given, each text's first 2000
-/// characters.
-const STATEMENTS_SINCE: &str = "SELECT STATEMENT_ID, USER_NAME, SUBSTRING(STATEMENT_TEXT FROM 1 FOR 2000), CALLS, TOTAL_MICROS, ROWS_READ \
-     FROM INFORMATION_SCHEMA.STATEMENT_STATISTICS WHERE LAST_RUN >= CAST(? AS TIMESTAMP WITH TIME ZONE) \
-     ORDER BY TOTAL_MICROS DESC";
-/// Every statement kept, as the recording begins.
-const STATEMENTS: &str = "SELECT STATEMENT_ID, USER_NAME, SUBSTRING(STATEMENT_TEXT FROM 1 FOR 2000), CALLS, TOTAL_MICROS, ROWS_READ \
-     FROM INFORMATION_SCHEMA.STATEMENT_STATISTICS";
+/// The statements run since the time given but the probes' own, each
+/// text's first 2000 characters.
+const STATEMENTS_SINCE: &str = concat!(
+    "SELECT STATEMENT_ID, USER_NAME, SUBSTRING(STATEMENT_TEXT FROM 1 FOR 2000), CALLS, TOTAL_MICROS, ROWS_READ ",
+    "FROM INFORMATION_SCHEMA.STATEMENT_STATISTICS AS ",
+    probe_name!(),
+    " WHERE LAST_RUN >= CAST(? AS TIMESTAMP WITH TIME ZONE) AND ",
+    not_a_probe!(),
+    " ORDER BY TOTAL_MICROS DESC"
+);
+/// Every statement kept but the probes' own, as the recording begins.
+const STATEMENTS: &str = concat!(
+    "SELECT STATEMENT_ID, USER_NAME, SUBSTRING(STATEMENT_TEXT FROM 1 FOR 2000), CALLS, TOTAL_MICROS, ROWS_READ ",
+    "FROM INFORMATION_SCHEMA.STATEMENT_STATISTICS AS ",
+    probe_name!(),
+    " WHERE ",
+    not_a_probe!()
+);
 
 /// What the server lets the monitor read, found as the recording begins.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
