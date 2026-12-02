@@ -415,6 +415,19 @@ fn sql_files_not_chosen_are_refused() {
     assert_eq!(refusal(&window, "cancel_import", serde_json::json!({"connection": 7}))["sqlstate"], "TB910");
 }
 
+/// [DESIGN] D76 [RULE] R-SEC-6: activity's commands refuse a name too
+/// long, and a connection whose activity is not recorded.
+#[test]
+fn activity_is_refused_unrecorded() {
+    let (_app, window) = window();
+    let named = serde_json::json!({"source": {"kind": "connection", "connection": 7}, "name": "x".repeat(300)});
+    assert_eq!(refusal(&window, "activity_view", named)["sqlstate"], "TB910");
+    let detail = serde_json::json!({"source": {"kind": "connection", "connection": 7}, "at": 0});
+    assert!(refusal(&window, "activity_detail", detail)["message"].as_str().unwrap().contains("not being recorded"));
+    assert_eq!(refusal(&window, "activity_sample", serde_json::json!({"connection": 7}))["sqlstate"], "TB910");
+    assert_eq!(answer(&window, "activity_stop", serde_json::json!({"connection": 7})), serde_json::Value::Null);
+}
+
 /// [DESIGN] D66: a link the platform opens Studio by is read and kept
 /// until the window takes it, once; a link of no invitation is refused,
 /// saying why.

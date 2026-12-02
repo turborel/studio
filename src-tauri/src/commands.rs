@@ -3,6 +3,7 @@
 //! arguments to the backend, which validates them before it does anything
 //! (R-SEC-6).
 
+mod activity;
 mod admin;
 mod assistant;
 pub(crate) mod catalog;
@@ -32,6 +33,13 @@ fn app_info() -> AppInfo {
 pub(crate) fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync + 'static {
     tauri::generate_handler![
         app_info,
+        activity::activity_start,
+        activity::activity_sample,
+        activity::activity_view,
+        activity::activity_detail,
+        activity::activity_stop,
+        activity::activity_save,
+        activity::activity_open,
         admin::admin_view,
         admin::admin_act,
         live::live_settings,

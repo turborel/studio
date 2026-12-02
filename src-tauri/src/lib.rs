@@ -83,6 +83,7 @@ pub(crate) fn manage<R: Runtime>(
         failures: Arc::new(turborel_studio_core::failures::Failures::new(&folders.config)),
         quit_asked: std::sync::Mutex::new(None),
         link: std::sync::Mutex::new(None),
+        activity: Arc::new(turborel_studio_core::activity::Activity::new()),
     });
     Ok(())
 }

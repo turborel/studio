@@ -585,6 +585,7 @@ fn unexpected() -> StudioError {
     StudioError::misuse("[DESIGN] the connection's worker answered out of turn")
 }
 
+mod beside;
 pub mod ddlmodel;
 mod debugging;
 mod embedded;

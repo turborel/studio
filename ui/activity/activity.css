@@ -1,0 +1,56 @@
+/* Activity (D76): the timeline's charts on one scale of time, its slider, and the detail of the second chosen. */
+.activity {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.activity-controls,
+.activity-scrub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.activity-scrub .field {
+  flex: 1;
+}
+
+.activity-scrub input[type="range"] {
+  width: 100%;
+}
+
+.activity-chart {
+  margin: 0;
+}
+
+.activity-chart figcaption {
+  color: var(--text);
+}
+
+.activity-said {
+  color: var(--text-muted);
+}
+
+.activity-chart .chart {
+  cursor: crosshair;
+}
+
+/* The second chosen: a line in text's colour, never a series'. */
+.activity-chosen {
+  stroke: var(--text);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.activity-text {
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+tr[aria-current="true"] {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
