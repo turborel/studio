@@ -115,6 +115,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D73 | The routine debugger: a second connection attached to the session, breakpoints by line, the stack and values, steps; on a server and embedded |
 | D74 | Each theme's editor, popups and fields of tokens of its own; drawings' edges seen and their labels clear of boxes and each other |
 | D76 | Activity: a server read each second on a connection of its own, kept an hour by a flight recorder in memory, drawn as a timeline, each second's sessions and statements behind it |
+| D81 | The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility |
 
 ---
 
@@ -144,6 +145,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `src-tauri/build.rs` | names each command, so each is a permission (R-SEC-5) |
 | `src-tauri/capabilities/` | what each window may call (R-SEC-5) |
 | `src-tauri/tauri.conf.json` | the window, the content security policy (D22) and the bundles |
+| `src-tauri/src/shown.rs` | whether the window is shown, told the webview (D81) |
 | `src-tauri/src/menu.rs` | the menu bar (D30); `src-tauri/tests/menu.rs` its test, on the main thread |
 | `src-tauri/icons/` | the icon set, made by `cargo xtask icons` (D21) |
 | `package.json`, `package-lock.json` | the front end's packages, pinned (D18, R-DEP-3) |
@@ -2109,6 +2111,20 @@ The review checklist:
 - *Why:* an incident is seen as it happens and gone back to after,
   without the user's own session waiting, and with the server asked for
   little: what each second shows, and less while no one looks.
+
+#### D81. The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility
+
+- **Told:** as the main window is resized or its focus changes, the
+  backend reads whether it is visible and not minimised, and tells the
+  webview as it changes (`window`, `src-tauri/src/shown.rs`); a state
+  the platform cannot tell is taken as shown. The store keeps it
+  (`windowShown`).
+- **Read:** the window is shown while the backend last told it shown
+  and its page is visible (`ui/state/shown.ts`, `windowShown`). What
+  reads a server on a timer reads less while it is not.
+- *Why:* the page's visibility misses a window minimised on some
+  platforms, and the window's own state misses a page the webview hid;
+  between them, nothing is read for a window no one can see.
 ---
 
 ## 8. References

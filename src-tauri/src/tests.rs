@@ -458,3 +458,19 @@ fn quitting_with_no_window_is_not_held() {
     }
     assert!(!crate::ask_before_quitting(app.handle()));
 }
+
+/// [DESIGN] D81: the window's own state is read; the mock window, visible
+/// and not minimised, is told shown once after it was told hidden, and
+/// nothing new after.
+#[test]
+fn the_window_shown_is_read_of_its_state() {
+    use tauri::Manager;
+    let (app, _window) = window();
+    let studio = app.state::<crate::state::Studio>();
+    *studio.shown.lock().unwrap() = false;
+    crate::shown::read(app.handle());
+    assert!(*studio.shown.lock().unwrap());
+    crate::shown::read(app.handle());
+    assert!(*studio.shown.lock().unwrap());
+    crate::shown::told(app.handle(), &tauri::RunEvent::Ready);
+}

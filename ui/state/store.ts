@@ -152,6 +152,8 @@ export interface StudioState {
   readonly home: string | null;
   /** The routine debugged, if one is (RULES.md D73). */
   readonly debug: DebugState | null;
+  /** Whether the backend last told the window shown, neither minimised nor hidden (RULES.md D81). */
+  readonly windowShown: boolean;
 }
 
 /** The state before anything is loaded. */
@@ -183,6 +185,7 @@ export const INITIAL: StudioState = {
   explorerSearch: false,
   home: null,
   debug: null,
+  windowShown: true,
 };
 
 /** The store of a window: its state, and who reads it. */
