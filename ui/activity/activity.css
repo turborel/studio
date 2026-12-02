@@ -54,3 +54,27 @@ tr[aria-current="true"] {
   outline: 2px solid var(--focus);
   outline-offset: -2px;
 }
+
+/* Who blocks whom (D77): a row a line, each level indented, the row chosen outlined, never told by colour alone. */
+.blocking-tree {
+  display: flex;
+  flex-direction: column;
+}
+
+.blocking-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+.blocking-row:focus-visible,
+.blocking-row[aria-selected="true"] {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.blocking-statement {
+  padding-left: 16px;
+}

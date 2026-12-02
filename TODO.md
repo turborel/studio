@@ -63,6 +63,15 @@ Code never cites this file (R-DOC-5).
   one presenting and one joining directly; then both through a
   `studio-relay` on a third, reached by its address and fingerprint.
 
+## M11 Administration
+
+- Waiting on Turborel: a running statement's progress, as CONNECTIONS or
+  a view of its own tells it, the rows read so far and the plan's
+  estimate, and of a query spread over several nodes, each node's. With
+  it, Activity's statements running long show the rows read against the
+  estimate, as a share and in words, and each node's beside its address,
+  in place of saying they need a newer server (RULES.md D77).
+
 ## M12 Polish and the security audit
 
 - The keychain checked by hand on Windows and Linux, as on macOS, by the

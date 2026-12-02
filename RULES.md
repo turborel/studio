@@ -115,6 +115,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D73 | The routine debugger: a second connection attached to the session, breakpoints by line, the stack and values, steps; on a server and embedded |
 | D74 | Each theme's editor, popups and fields of tokens of its own; drawings' edges seen and their labels clear of boxes and each other |
 | D76 | Activity: a server read each second on a connection of its own, kept an hour by a flight recorder in memory, drawn as a timeline, each second's sessions and statements behind it |
+| D77 | Who blocks whom and statements running long: drawn of the recorder's second, no query of their own, timed by the database's clock, acted on through the acts |
 | D81 | The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility |
 
 ---
@@ -135,7 +136,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `core/src/jsonl.rs` | the logs of JSON lines: the assistant's and Live Sessions' (D55, D56) |
 | `core/src/assistant/` | the assistant: its settings, policies and guard rails, wire formats, tools, turns and conversations (D55) |
 | `core/src/live/` | Live Sessions in the backend: their settings, the workspace filtered, the log and the sessions (D56) |
-| `core/src/activity.rs`, `activity/` | activity: its probes of the server, the flight recorder, and its files (D76) |
+| `core/src/activity.rs`, `activity/` | activity: its probes of the server, the flight recorder, and its files (D76); who blocks whom, and the database's clock read (D77) |
 | `core/src/admin.rs` | administration: the monitor's views and the acts' statements (D57) |
 | `core/src/debugging.rs`, `debugging/` | the routine debugger: its calls on a server and embedded, what it tells, and the routine's text and line numbering (D73) |
 | `live/` | `turborel-studio-live`: invitations, the transport over QUIC, the host, the guest, and the relay, `studio-relay` (D56) |
@@ -162,7 +163,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `ui/model/` | models: their diagram, file, tables designed, and comparisons with schemas (D46, D47) |
 | `ui/builder/` | the query builder (D48) |
 | `ui/assistant/` | the assistant's panel and settings (D55) |
-| `ui/activity/` | the monitor's Activity: its recording, timeline and the detail of a second (D76) |
+| `ui/activity/` | the monitor's Activity: its recording, timeline and the detail of a second (D76); the tree of who blocks whom and the statements running long (D77) |
 | `ui/admin/` | the monitor, and the dialogs and menus of users, roles and privileges (D57) |
 | `ui/live/` | Live Sessions' panel, dialogs, the workspace shown and the workspace kept shared (D56) |
 | `ui/debugger/` | the debugger's panel, state and the routine's lines (D73) |
@@ -1471,7 +1472,8 @@ The review checklist:
 - **Sessions and statements:** CONNECTIONS tells the statement each
   session runs, its transaction, and what it waits on; each session that
   waits is told in a line above them, with End Connection of the session
-  holding its lock, asked first as every End Connection is.
+  holding its lock, asked first as every End Connection is: the backend
+  asks it first, as an act that destroys, wherever it is asked (D77).
   STATEMENT_STATISTICS gives the Statements tab, the costliest by total
   time first; TABLE_STATISTICS and INDEX_STATISTICS the tables' and
   indexes' sizes and use. The owner and a holder of the role MONITOR
@@ -2112,6 +2114,46 @@ The review checklist:
   without the user's own session waiting, and with the server asked for
   little: what each second shows, and less while no one looks.
 
+#### D77. Who blocks whom and statements running long: drawn of the recorder's second, no query of their own, timed by the database's clock, acted on through the acts
+
+- **Where:** in the Activity tab, above the detail of the second shown,
+  so it follows the recording live and stays on the second chosen when
+  paused. The Sessions tab's line of each wait (D57) stays as it is, a
+  view read of the user's connection apart from any recording.
+- **The tree** (`core/src/activity/blocking.rs`): of the second's
+  sessions as the recorder kept them, each waiting on a lock naming its
+  LOCK_HOLDER. A session holding a lock another waits on, and waiting on
+  none itself, is a root; those waiting on it beneath, to any depth.
+  Sessions waiting on each other in a cycle are drawn from the one the
+  cycle comes back to, said to be a cycle, and closed where it comes
+  back. A holder not among the sessions read is named all the same. It is
+  drawn as the second is asked for; a recording keeps nothing more.
+- **Time:** each session's milliseconds since its statement and its
+  transaction began, from STATEMENT_BEGAN and TRANSACTION_BEGAN to the
+  CURRENT_TIMESTAMP read in the same second (`core/src/activity/clock.rs`),
+  so Studio's clock plays no part; kept with the second, and in its file.
+  A session idle in its transaction is told as idle in a transaction open
+  so long, since the server tells when the transaction began, not when
+  it went idle; its statement, which CONNECTIONS gives only while one
+  runs, is said not to be known.
+- **Statements running long:** each session running a statement for 2
+  seconds or more, `LONG_MS`, a fixed constant (R-SAFE-6), the longest
+  first, with how long by the same clock. How far it has got, its rows
+  read against its plan's estimate and on each node, no server tells of
+  a running statement; Studio says it needs a newer server, and never
+  explains another session's statement to guess.
+- **Acts:** the tree's chosen row has Cancel Statement and End
+  Connection, a long statement Cancel Statement, through `runAct` and
+  the guards (D57); of a recording opened of a file, none. The backend
+  asks first of End Connection wherever it is asked, as an act that
+  destroys, the guards' own questions with it.
+- **Accessible:** a tree of `treeitem` rows by level, walked by the arrow
+  keys, Home and End, each row saying in words what its session does,
+  how long, and how many wait on it; no colour tells anything.
+- *Why:* the commonest incident, a session holding a lock in a
+  transaction left open, is seen at once with whom it holds up, for no
+  more asked of the server than the recording reads already.
+
 #### D81. The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility
 
 - **Told:** as the main window is resized or its focus changes, the
@@ -2125,6 +2167,7 @@ The review checklist:
 - *Why:* the page's visibility misses a window minimised on some
   platforms, and the window's own state misses a page the webview hid;
   between them, nothing is read for a window no one can see.
+
 ---
 
 ## 8. References

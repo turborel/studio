@@ -5,6 +5,8 @@
 //! each second, so the user can pause and go back to an incident. A
 //! recording is saved to a file, and opened again, only as the user asks.
 
+pub mod blocking;
+pub mod clock;
 pub mod probes;
 pub mod recorder;
 
@@ -19,6 +21,7 @@ use crate::connections::manager::ConnectionManager;
 use crate::error::{Result, StudioError};
 use crate::events::ConnectionId;
 use crate::store::FORMAT;
+use blocking::Blocker;
 use probes::{MONITOR_APPLICATION, Sources};
 use recorder::{Detail, Point, Recorder};
 
@@ -59,6 +62,27 @@ pub struct RecordingView {
     pub sources: Sources,
     /// Its points, the oldest first.
     pub points: Vec<Point>,
+}
+
+/// A second as the window shows it: its sessions and statements, and who
+/// blocks whom among its sessions (D77), drawn as it is asked for, so a
+/// recording keeps nothing more.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Second {
+    /// Its sessions and statements.
+    #[serde(flatten)]
+    pub detail: Detail<String>,
+    /// Each session holding a lock another waits on, the sessions waiting
+    /// on it beneath.
+    pub blocking: Vec<Blocker>,
+}
+
+impl Second {
+    /// The second of `detail`.
+    fn of(detail: Detail<String>) -> Second {
+        Second { blocking: blocking::tree(&detail.sessions), detail }
+    }
 }
 
 /// A recording as its file holds it (R-FMT-1): each text once, named by its
@@ -186,23 +210,23 @@ impl Activity {
     }
 
     /// The sessions and statements behind the second at `at` of `source`,
-    /// or the latest before it.
+    /// or the latest before it, and who blocks whom among them.
     ///
     /// # Errors
     ///
     /// SQLCODE -910 of a connection not recorded, or no file opened.
-    pub fn detail(&self, source: Source, at: u64) -> Result<Option<Detail<String>>> {
-        match source {
+    pub fn detail(&self, source: Source, at: u64) -> Result<Option<Second>> {
+        let detail = match source {
             Source::Connection { connection } => {
                 let recording = self.recording(connection)?;
-                let detail = held(&recording).recorder.detail(at);
-                Ok(detail)
+                held(&recording).recorder.detail(at)
             }
             Source::File => {
                 let opened = held(&self.opened);
-                Ok(opened.as_ref().ok_or_else(|| StudioError::misuse("[DESIGN] no recording is opened"))?.2.detail(at))
+                opened.as_ref().ok_or_else(|| StudioError::misuse("[DESIGN] no recording is opened"))?.2.detail(at)
             }
-        }
+        };
+        Ok(detail.map(Second::of))
     }
 
     /// Writes connection `connection`'s recording, named `name`, to `path`,

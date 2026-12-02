@@ -98,7 +98,7 @@ each as the session's user may see it.
 | S-VIEW-14 | USERS | users | done |
 | S-VIEW-15 | APPLICABLE_ROLES, ENABLED_ROLES, ADMINISTRABLE_ROLE_AUTHORIZATIONS | roles and their grants | done |
 | S-VIEW-16 | TABLE_PRIVILEGES, COLUMN_PRIVILEGES, USAGE_PRIVILEGES, ROUTINE_PRIVILEGES | privileges | done |
-| S-VIEW-17 | SERVER, CONNECTIONS, CONNECTION_ATTRIBUTES | the server and session monitor: each session's statement, its transaction, what it waits on and who holds it; activity's sessions running and waiting each second, and its transactions, and rows where the server counts them (RULES.md D76) ([DOC operator/11-monitoring.md What each session does]) | done |
+| S-VIEW-17 | SERVER, CONNECTIONS, CONNECTION_ATTRIBUTES | the server and session monitor: each session's statement, its transaction, what it waits on and who holds it; activity's sessions running and waiting each second, and its transactions, and rows where the server counts them (RULES.md D76); who blocks whom as a tree, of each second's LOCK_HOLDER, and the statements running long, timed from STATEMENT_BEGAN and TRANSACTION_BEGAN (RULES.md D77) ([DOC operator/11-monitoring.md What each session does]) | done |
 | S-VIEW-18 | JOBS, FILES, FILE_FORMATS, MEMORY_RESERVATIONS, BACKUPS, ARCHIVED_SEGMENTS, RESTORE_POINTS | the server's work, files, memory, backups and restore points | done |
 | S-VIEW-19 | SETTINGS | session and database settings, each set or given its default | done |
 | S-VIEW-20 | REPLICAS | replication's status; a node of no replica group, which has not the view, said so | done |

@@ -1,12 +1,20 @@
 /**
- * What happened in a second of the timeline (RULES.md D76): the sessions
- * running or in a transaction then, what each ran and waited on and who
- * held its lock, and the statements run in that second, the costliest
- * first. Texts are the server's, shown as text (R-UI-4).
+ * What happened in a second of the timeline (RULES.md D76): who blocked
+ * whom and the statements running long then (D77), the sessions running
+ * or in a transaction, what each ran and waited on and who held its lock,
+ * and the statements run in that second, the costliest first. Texts are
+ * the server's, shown as text (R-UI-4). A connection's own recording acts
+ * on its sessions through the acts of administration (D57); one opened of
+ * a file does not.
  */
 import { useEffect, useState } from "react";
+import { runAct } from "../admin/admin";
 import { activityDetail, type Detail, type Source } from "../ipc/activity";
 import { isStudioError } from "../state/actions";
+import { useStore } from "../state/store";
+import { BlockingTree, type SessionAct } from "./BlockingTree";
+import { LongStatements } from "./LongStatements";
+import { duration, LONG_MS } from "./sessions";
 import { clock } from "./Timeline";
 
 /** Microseconds as milliseconds, written. */
@@ -98,10 +106,27 @@ function Statements({ detail }: { readonly detail: Detail }) {
   );
 }
 
+/** The acts on a session of `connection`'s recording, and what the last came to; none of a file's. */
+function useSessionActs(connection: number | null): [SessionAct | null, string] {
+  const store = useStore();
+  const [told, setTold] = useState("");
+  if (connection === null) {
+    return [null, ""];
+  }
+  const act: SessionAct = (kind, id) => {
+    setTold("");
+    void runAct(store, connection, { kind, id }).then((outcome) => {
+      setTold(outcome.kind === "failed" ? outcome.why : "");
+    });
+  };
+  return [act, told];
+}
+
 /** The detail of the second at `at` of `source`, read as it is chosen. */
 export function DetailView({ source, at }: { readonly source: Source; readonly at: number }) {
   const [read, setRead] = useState<Detail | string | null>(null);
   const connection = source.kind === "connection" ? source.connection : null;
+  const [act, told] = useSessionActs(connection);
   useEffect(() => {
     let current = true;
     const from: Source = connection === null ? { kind: "file" } : { kind: "connection", connection };
@@ -129,6 +154,11 @@ export function DetailView({ source, at }: { readonly source: Source; readonly a
   }
   return (
     <section className="activity-detail" aria-label={`What happened at ${clock(read.at)}`}>
+      {told !== "" && <p role="status">{told}</p>}
+      <h4>Who blocks whom at {clock(read.at)}</h4>
+      <BlockingTree detail={read} act={act} />
+      <h4>Statements running {duration(LONG_MS)} or longer</h4>
+      <LongStatements detail={read} act={act} />
       <h4>Sessions at {clock(read.at)}</h4>
       <Sessions detail={read} />
       <h4>Statements run in that second</h4>
