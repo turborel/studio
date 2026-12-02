@@ -16,6 +16,7 @@ import { type OpenConnection, type Store, useStore, useStudio } from "../state/s
 import { copyText, newWorksheetOn, uriOf } from "../explorer/menus";
 import { type MenuItem, useMenu } from "./ContextMenu";
 import { prompted } from "./PromptDialog";
+import { sessionUser } from "./StatusBar";
 import { type Folder, tree } from "./connectionsTree";
 import { tint } from "./environment";
 import { Icon } from "../icons/Icon";
@@ -105,7 +106,7 @@ export function openMenuOf(store: Store, connection: OpenConnection): MenuItem[]
         show(store, {
           kind: "analyzer",
           connection: connection.id,
-          schema: connection.session.schema ?? connection.session.authorization,
+          schema: connection.session.schema ?? connection.session.user,
         });
       },
     },
@@ -220,6 +221,7 @@ function OpenItem({ connection, active }: { readonly connection: OpenConnection;
       aria-label={connection.name}
       className={active ? "tree-item tree-active" : "tree-item"}
       tabIndex={0}
+      title={`${connection.name}: ${sessionUser(connection.session)}`}
       onClick={choose}
       onContextMenu={menu.onContextMenu}
       onKeyDown={enterTo(choose, menu.onKeyDown)}

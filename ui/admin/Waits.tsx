@@ -52,8 +52,8 @@ function told(w: Wait): string {
   return `Session ${w.id} waits on ${what}${w.holder === null ? "" : `, held by session ${w.holder}`}`;
 }
 
-/** The sessions of `sessions` that wait, each holder ended by `end`. */
-export function Waits({ sessions, end }: { readonly sessions: ViewRows; readonly end: (id: number) => void }) {
+/** The sessions of `sessions` that wait, each holder ended by `end`; none ended where `end` is null, as of a session not the owner's (D82). */
+export function Waits({ sessions, end }: { readonly sessions: ViewRows; readonly end: ((id: number) => void) | null }) {
   const waits = waitsOf(sessions);
   if (waits.length === 0) {
     return <p className="hint">No session waits.</p>;
@@ -63,7 +63,7 @@ export function Waits({ sessions, end }: { readonly sessions: ViewRows; readonly
       {waits.map((w) => (
         <li key={w.id}>
           <span title={w.statement ?? undefined}>{told(w)}</span>
-          {w.holder !== null && (
+          {w.holder !== null && end !== null && (
             <PolicyButton
               lock="adminActs"
               onClick={() => {

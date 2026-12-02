@@ -5,7 +5,8 @@
 //! its own: the server decides each statement.
 //!
 //! Three small reads, each of one view: USERS's row of the session's
-//! user, IS_OWNER and CREATE_ROLE, which a user sees of itself
+//! user, IS_OWNER and CREATE_ROLE, which a user sees of itself, and with
+//! them the session's CURRENT_ROLE
 //! (`[DOC sql/07-information-schema.md This implementation's own views *(extension)*]`);
 //! APPLICABLE_ROLES, whether the roles MONITOR and BACKUP are applicable
 //! (`[DOC operator/11-monitoring.md Who sees what]`); and
@@ -25,7 +26,8 @@ pub mod sql {
     /// and whether it may create a role. A user other than the owner sees
     /// its own row alone; CURRENT_USER is still the user after SET ROLE
     /// (`[DOC sql/statements/set-role.md DESCRIPTION]`).
-    pub const USERS: &str = "SELECT IS_OWNER, CREATE_ROLE FROM INFORMATION_SCHEMA.USERS WHERE USER_NAME = CURRENT_USER";
+    /// CURRENT_ROLE, the role SET ROLE set, or null, rides on the same row.
+    pub const USERS: &str = "SELECT IS_OWNER, CREATE_ROLE, CURRENT_ROLE FROM INFORMATION_SCHEMA.USERS WHERE USER_NAME = CURRENT_USER";
     /// Which of the roles the standing names by name are applicable to the
     /// session: MONITOR, and BACKUP, which a server may define.
     pub const APPLICABLE: &str =
@@ -64,6 +66,9 @@ pub struct Standing {
     pub backup: bool,
     /// The roles it may grant, revoke and drop, by name, in order.
     pub administers: Vec<String>,
+    /// The session's current role, the one SET ROLE set, if any
+    /// (`[DOC sql/statements/set-role.md DESCRIPTION]`).
+    pub role: Option<String>,
 }
 
 impl Standing {
@@ -85,6 +90,7 @@ impl Standing {
             monitor: applicable.iter().any(|r| r == MONITOR),
             backup: applicable.iter().any(|r| r == BACKUP),
             administers,
+            role: user.and_then(|row| row.get(2)).cloned().flatten(),
         })
     }
 }

@@ -57,7 +57,7 @@ fn a_database_is_made_in_a_folder_chosen_saved_and_opened_again() {
     });
     let made = answer(&window, "save_connection", serde_json::json!({"connection": saved, "password": {"kind": "keep"}}));
     let reopened = answer(&window, "open_saved_connection", serde_json::json!({"id": made["id"], "password": null}));
-    assert_eq!(reopened["session"]["authorization"], "ANN");
+    assert_eq!(reopened["session"]["signedInAs"], "ANN");
     answer(&window, "close_connection", serde_json::json!({"connection": reopened["connection"]}));
     let elsewhere = serde_json::json!({
         "id": made["id"], "name": "Made", "folder": [], "spec": {}, "environment": "development", "colour": null,

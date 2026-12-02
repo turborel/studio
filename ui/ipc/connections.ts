@@ -76,12 +76,17 @@ export interface Standing {
   readonly backup: boolean;
   /** The roles it may grant, revoke and drop, by name, in order. */
   readonly administers: readonly string[];
+  /** The session's current role, the one SET ROLE set, or null. */
+  readonly role: string | null;
 }
 
 /** A connection's session, as the status bar shows it. */
 export interface SessionState {
   readonly server: string;
-  readonly authorization: string;
+  /** The user it signed in as; of an embedded database, the user it acts as. */
+  readonly signedInAs: string;
+  /** Its current authorization identifier, as the server last told it: another after SET SESSION AUTHORIZATION. */
+  readonly user: string;
   readonly schema: string | null;
   readonly catalog: string | null;
   readonly transaction: Transaction;

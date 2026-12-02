@@ -99,7 +99,7 @@ describe("keyboard and reader reach", () => {
       <AssistantSettingsDialog key="assistant-settings" />,
       <MonitorPanel key="monitor" />,
       <SecurityDialog key="user" connection={1} form={{ kind: "createUser" }} />,
-      <SecurityDialog key="grant" connection={1} form={{ kind: "privileges", table: "T", title: "T" }} />,
+      <SecurityDialog key="grant" connection={1} form={{ kind: "privileges", table: "T", schema: "ANN", name: "T" }} />,
     ];
     for (const view of views) {
       within(store, view);

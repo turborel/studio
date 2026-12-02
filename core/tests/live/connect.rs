@@ -27,7 +27,7 @@ pub fn connect_over_tls_by_scram(live: &Live) {
     let opened = manager.open((&live.spec(), Guards::default()), Some(&live.password()), no_environment).unwrap();
     let session = opened.session;
     assert_eq!(session.transport, Transport::Tls);
-    assert_eq!(session.authorization, OWNER);
+    assert_eq!(session.signed_in_as, OWNER);
     assert!(session.owner && !session.lost);
     assert!(session.server.starts_with("turborel"), "{}", session.server);
     manager.close(opened.connection).unwrap();
@@ -90,7 +90,7 @@ pub fn connect_by_link(live: &Live) {
     assert!(error.sqlstate.starts_with("08"), "{error}");
     let edited = ConnectionSpec { tls_roots: Some(live.server.certs.authority.display().to_string()), ..spec };
     let opened = manager.open((&edited, Guards::default()), Some(&live.password()), no_environment).unwrap();
-    assert_eq!((opened.session.transport, opened.session.authorization.as_str()), (Transport::Tls, OWNER));
+    assert_eq!((opened.session.transport, opened.session.signed_in_as.as_str()), (Transport::Tls, OWNER));
     manager.close(opened.connection).unwrap();
 }
 
@@ -107,7 +107,7 @@ pub fn connect_by_service_file(live: &Live) {
     let spec =
         ConnectionSpec { service: Some("studio".into()), service_file: Some(file.display().to_string()), ..ConnectionSpec::default() };
     let opened = manager.open((&spec, Guards::default()), Some(&live.password()), no_environment).unwrap();
-    assert_eq!(opened.session.authorization, OWNER);
+    assert_eq!(opened.session.signed_in_as, OWNER);
     manager.close(opened.connection).unwrap();
 }
 
@@ -119,7 +119,7 @@ pub fn connect_by_password_file(live: &Live) {
     std::fs::write(&file, format!("# Studio's live tests\nlocalhost:{PORT}:{OWNER}:{OWNER_PASSWORD}\n")).unwrap();
     let spec = ConnectionSpec { passfile: Some(file.display().to_string()), ..live.spec() };
     let opened = manager.open((&spec, Guards::default()), None, no_environment).unwrap();
-    assert_eq!(opened.session.authorization, OWNER);
+    assert_eq!(opened.session.signed_in_as, OWNER);
     manager.close(opened.connection).unwrap();
 }
 
@@ -131,7 +131,7 @@ pub fn connect_by_certificate(live: &Live) {
     let spec =
         ConnectionSpec { tls_certificate: Some(chain.display().to_string()), tls_key: Some(key.display().to_string()), ..live.spec() };
     let opened = manager.open((&spec, Guards::default()), None, no_environment).unwrap();
-    assert_eq!(opened.session.authorization, OWNER);
+    assert_eq!(opened.session.signed_in_as, OWNER);
     manager.close(opened.connection).unwrap();
 }
 

@@ -49,7 +49,8 @@ describe("making a table", () => {
           warnings: [],
           serverTime: null,
           session: {
-            authorization: "ANN",
+            signedInAs: "ANN",
+            user: "ANN",
             schema: "ANN",
             transaction: { active: false, autocommit: true, readOnly: false },
           },

@@ -16,10 +16,15 @@ your organisation" where it stands, a menu's item in its row and a
 button in a tip beside it, and Studio refuses it if asked all the same.
 
 The server shows the rows of most of these views to the database's
-owner alone; to another user, the monitor shows none, and says so
+owner alone
 ([The Information Schema](https://github.com/turborel/turborel/blob/main/doc/sql/07-information-schema.md)).
 The sessions, the statements and the tables' and indexes' statistics it
-shows as the next section says.
+shows as the next section says. What your session may read and do is
+its standing ([Connections](03-connections.md#what-your-standing-allows)):
+a tab or an act it does not allow is marked so where it stands, with a
+tip naming what grants it, and Studio does not read a view the server
+would show you no rows of. [What each needs](#what-each-needs) lists
+them.
 
 ## Who sees the sessions and statements
 
@@ -295,3 +300,34 @@ and on a production connection each act asks first. After each, the explorer rea
 ([GRANT](https://github.com/turborel/turborel/blob/main/doc/sql/statements/grant.md),
 [REVOKE](https://github.com/turborel/turborel/blob/main/doc/sql/statements/revoke.md),
 [CREATE USER](https://github.com/turborel/turborel/blob/main/doc/sql/statements/create-user.md)).
+
+## What each needs
+
+The tips name what grants each tab and act, as the server decides it
+([Monitoring](https://github.com/turborel/turborel/blob/main/doc/operator/11-monitoring.md)):
+
+| Tab or act | Needs | Tip |
+|---|---|---|
+| **Sessions** | nothing: every session's rows need the role MONITOR, else you see your own | "You see your own sessions: every session's, needs the role MONITOR." |
+| **Cancel Statement**, **End Connection**, the clients' attributes | the database's owner | "Cancel Statement and End Connection: the database's owner alone." |
+| **Statements** | nothing: other users' texts need the role MONITOR, else they are empty | "Other users' statement texts are empty: every one, needs the role MONITOR." |
+| **Tables and Indexes** | nothing: every table needs the role MONITOR, else you see those you hold a privilege on | "You see the tables you hold a privilege on, and their indexes: every one, needs the role MONITOR." |
+| **Server**, **Jobs**, **Files**, **Memory**, **Replication** | the database's owner | "The database's owner alone" |
+| **Backups** | the database's owner, or a role named BACKUP, on a server that has one | "Needs the role BACKUP, which newer servers have" |
+| **Settings**, **Set for Session**, **Session Default** | nothing | |
+| **Set for Database**, **Database Default** | the database's owner | "Set for Database and Database Default: the database's owner alone" |
+| **Plug-ins** | nothing | |
+| **New User…**, **Change Password…**, **Let Create Roles**, **Forbid Creating Roles**, **Drop User** | the database's owner | "The database's owner alone" |
+| **New Role…** | CREATE ROLE, which the owner has and gives by **Let Create Roles** | "Needs CREATE ROLE" |
+| **Grant a Role…** | a role you hold WITH ADMIN OPTION | "Needs a role WITH ADMIN OPTION" |
+| A role's **Grant or Revoke…** and **Drop Role**, and the role dialog's **Grant** and **Revoke** | that role, held WITH ADMIN OPTION, as the creator of a role holds it | "Needs the role WITH ADMIN OPTION" |
+| The privileges dialog's **Grant** | each privilege ticked, held WITH GRANT OPTION, as the table's privileges say | "Needs SELECT WITH GRANT OPTION" |
+| The privileges dialog's **Revoke** | each privilege ticked granted by you to that grantee | "You revoke only what you granted" |
+
+A tab that is marked is still chosen by the keys and the mouse, its tip
+read out with it, and shows its tip in place of rows. A menu item that
+is marked is still reached by the arrow keys, its tip shown beside it,
+and choosing it does nothing. A button that is marked keeps the focus,
+its tip shown beside it. Where Studio could not read your standing, as
+of a server without these views, nothing is marked, and the server
+refuses what you may not do, as any failure is shown.
