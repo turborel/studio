@@ -52,6 +52,9 @@ mod platform {
         for (key, value) in [("adminActs", "false"), ("productionWrites", "false"), ("assistant", "true")] {
             run("sudo", &["defaults", "write", PREFERENCES, key, "-bool", value], &[])?;
         }
+        // As macOS leaves a profile's: root's, and readable by every user's
+        // preferences daemon, which `defaults` as root does not make it.
+        run("sudo", &["chmod", "644", FILE], &[])?;
         flush();
         Ok(())
     }
