@@ -31,9 +31,10 @@ off.
 
 A key Studio does not know, or a value neither true nor false, is
 written to the failures' log ([Files](d-files.md)) and ignored; the
-other keys still hold. A policy that cannot be read, as a file that is
-not JSON or not a property list, of another format, or longer than 64
-KiB, turns nothing off:
+other keys still hold. On macOS, Studio asks for its own keys alone, so
+another key a profile forces is not seen. A policy that cannot be read,
+as a file that is not JSON, of another format, or longer than 64 KiB,
+turns nothing off:
 Studio says so in the window until the notice is dismissed, and writes
 it to the failures' log.
 
@@ -60,16 +61,14 @@ starts again.
 ## macOS
 
 On macOS, the policy is the managed preferences of the domain
-`com.turborel.studio`, which a configuration profile installs, by a
-device management service or by hand in **System Settings > General >
-Device Management**. Each key is a property list's `<true/>` or
-`<false/>`. A profile installed for the computer forces them for every
-user; macOS keeps them in
-`/Library/Managed Preferences/com.turborel.studio.plist`. One installed
-for a user forces them for that user, in
-`/Library/Managed Preferences/<user>/com.turborel.studio.plist`. Studio
-reads both, and a feature either turns off is off. A profile's own
-keys, which begin with `Payload`, are passed over.
+`com.turborel.studio`, which a configuration profile forces, deployed by
+a device management service or installed by hand in **System Settings >
+General > Device Management**. Each key is a property list's `<true/>`
+or `<false/>`. A profile installed for the computer forces its values
+for every user, and one installed for a user forces them for that user.
+Studio asks macOS's preferences for each key and takes a value only if
+a profile forces it: a value a user sets themselves, as with
+`defaults write com.turborel.studio`, turns nothing off.
 
 A profile of one payload, whose `PayloadType` is the domain:
 

@@ -11,7 +11,7 @@
 //! of at most `MAX_POLICY_BYTES` (R-SAFE-3): Linux and the other Unix
 //! systems read `/etc/turborel-studio/policy.json`, of format 1 (R-FMT-1);
 //! macOS the managed preferences of `com.turborel.studio` a configuration
-//! profile installs (`macos`); Windows the registry's
+//! profile forces, through Core Foundation (`macos`); Windows the registry's
 //! `HKLM\SOFTWARE\Policies\Turborel\Studio` (`windows`).
 
 use std::io::Read as _;
@@ -279,7 +279,7 @@ pub fn machine() -> Managed {
 }
 
 /// The machine's policy, of its platform's place (D84, R-PLAT-2): on
-/// macOS, the managed preferences a configuration profile installs.
+/// macOS, the managed preferences a configuration profile forces.
 #[cfg(target_os = "macos")]
 pub fn machine() -> Managed {
     macos::machine()
@@ -299,7 +299,6 @@ pub fn machine() -> Managed {
     Managed::default()
 }
 
-#[cfg(target_os = "macos")]
 pub mod macos;
 pub mod windows;
 

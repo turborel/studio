@@ -2172,15 +2172,23 @@ The review checklist:
   Windows, the registry's `HKLM\SOFTWARE\Policies\Turborel\Studio`;
   Linux and the other Unix systems, `/etc/turborel-studio/policy.json`.
   Each read as Studio starts and never written; each platform's reader
-  chosen by `cfg` (R-PLAT-2). On macOS both the computer's managed
-  preferences and the session's user's are read, a feature either locks
-  off locked, a profile's own `Payload` keys passed over; on Windows each
-  key is a DWORD, 0 or 1.
-- **Readers:** `plist` 1.10.4, MIT, its makers' stable 1.x, for macOS's
-  managed preferences; `windows-registry` 0.6.1, MIT or Apache-2.0,
-  Microsoft's own of the windows-rs project, for the registry. Each is
-  the version Tauri already takes, so the tree gains nothing; approved
-  on 2026-12-02 (R-DEP-1).
+  chosen by `cfg` (R-PLAT-2). On macOS each key is asked of Core
+  Foundation's preferences, `CFPreferencesCopyAppValue`, and taken only
+  where `CFPreferencesAppValueIsForced` says a profile forces it, of the
+  computer or the user, so a value the user sets locks nothing; on
+  Windows each key is a DWORD, 0 or 1.
+- **Readers:** `objc2-core-foundation` 0.3.2, Zlib or Apache-2.0 or
+  MIT, of the objc2 project, the Core Foundation bindings Tauri's own
+  macOS crates build on, its makers' current release line, with no
+  promise past 0.x's semver; its preferences' functions are safe to call,
+  so no `unsafe` (R-SAFE-2), and it is taken with only the features
+  `std`, `CFPreferences`, `CFString` and `CFNumber`, for macOS's managed
+  preferences, in place of `plist`, which read the files macOS keeps
+  them in and could not tell a forced value from the user's;
+  `windows-registry` 0.6.1, MIT or Apache-2.0, Microsoft's own of the
+  windows-rs project, for the registry. Each is the version Tauri
+  already takes, so the tree gains nothing; approved on 2026-12-02
+  (R-DEP-1).
 - **Keys,** each named for what it controls, true or absent allowing it
   and false locking it off: `adminActs`, the administration acts;
   `resultExport`, exporting and copying a result's rows;
@@ -2188,8 +2196,9 @@ The review checklist:
   `connectLinks`, connection links (D75); `productionWrites`, a write on
   a production connection, which then begins each transaction READ
   ONLY (R-SEC-7). A key Studio does not know is told in the failures'
-  log and ignored; a policy that cannot be read is told, and locks
-  nothing.
+  log and ignored, where the platform lists its keys (macOS's
+  preferences are asked for Studio's keys alone); a policy that cannot
+  be read is told, and locks nothing.
 - **Order:** a lock is over the session's standing (D82), which is over
   the view (D83); what a lock turns off says "Turned off by your
   organisation" where it stands. The user can change none of it.

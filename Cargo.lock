@@ -5299,7 +5299,7 @@ dependencies = [
  "aws-lc-rs",
  "calamine",
  "keyring-core",
- "plist",
+ "objc2-core-foundation",
  "rcgen",
  "reqwest",
  "serde",
