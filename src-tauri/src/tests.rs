@@ -11,6 +11,7 @@ use tauri::{App, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 use std::sync::Arc;
 
 use turborel_studio_core::connections::manager::watch;
+use turborel_studio_core::policy::Managed;
 use turborel_studio_core::secrets::MemorySecrets;
 
 use crate::studio;
@@ -18,8 +19,14 @@ use crate::studio;
 mod embedded;
 
 /// The application on the mock runtime, with its own configuration and
-/// capabilities, and its main window.
+/// capabilities, and its main window, under no managed policy.
 pub(crate) fn window() -> (App<MockRuntime>, WebviewWindow<MockRuntime>) {
+    window_under(Managed::default())
+}
+
+/// The application as `window` makes it, under the managed policy
+/// `managed` (RULES.md D84).
+pub(crate) fn window_under(managed: Managed) -> (App<MockRuntime>, WebviewWindow<MockRuntime>) {
     let app = studio(mock_builder()).build(crate::context()).unwrap();
     // The mock runtime runs no event loop, so the setup it would run as
     // the loop starts is run here, its results kept under the build's
@@ -37,7 +44,7 @@ pub(crate) fn window() -> (App<MockRuntime>, WebviewWindow<MockRuntime>) {
     std::fs::create_dir_all(&scratch).unwrap();
     let folders = crate::Folders { results: scratch.join("results"), config: scratch.join("config") };
     let keychain = crate::state::KeychainStatus { available: false, reason: Some("the tests keep secrets in memory".into()) };
-    crate::manage(&app, &folders, (Arc::new(MemorySecrets::default()), keychain)).unwrap();
+    crate::manage(&app, &folders, (Arc::new(MemorySecrets::default()), keychain), managed).unwrap();
     let window = WebviewWindowBuilder::new(&app, "main", WebviewUrl::default()).build().unwrap();
     (app, window)
 }
@@ -491,6 +498,67 @@ fn quitting_with_no_window_is_not_held() {
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
     assert!(!crate::ask_before_quitting(app.handle()));
+}
+
+/// [DESIGN] D84 [STUDIO The keys]: the window is told the managed policy,
+/// what it allows and why it could not be read; the administration acts,
+/// exports and the assistant it locks off are refused by the backend,
+/// before any connection, dialog or model is reached; and a policy that
+/// could not be read is kept in the failures' log.
+#[test]
+fn the_managed_policy_is_told_and_its_locks_refused() {
+    use tauri::Manager;
+    use turborel_studio_core::policy::{LOCKED, Policy};
+    let locked = Policy { admin_acts: false, result_export: false, assistant: false, ..Policy::default() };
+    let mut managed = Managed::unreadable("policy.json", "not a JSON object");
+    managed.policy = locked;
+    let (app, window) = window_under(managed);
+    let told = answer(&window, "managed_policy", serde_json::json!({}));
+    assert_eq!(told["policy"]["adminActs"], false);
+    assert_eq!(told["policy"]["productionWrites"], true);
+    assert!(told["unreadable"].as_str().is_some_and(|t| t.contains("not a JSON object")));
+    let log = app.state::<crate::state::Studio>().failures.path().to_owned();
+    assert!(std::fs::read_to_string(log).unwrap().contains("could not be read, so it locks nothing"));
+    let act =
+        refusal(&window, "admin_act", serde_json::json!({"connection": 7, "act": {"kind": "endConnection", "id": 3}, "confirmed": true}));
+    let export = refusal(
+        &window,
+        "export_query",
+        serde_json::json!({"request": {"connection": 7, "sql": "VALUES (1)", "kind": "csv", "name": "rows"}}),
+    );
+    let prompt = serde_json::json!({"text": "Which tables?", "sql": null, "explain": null, "rows": null});
+    let asked =
+        refusal(&window, "assistant_ask", serde_json::json!({"conversation": "c1", "saved": "s1", "schema": null, "prompt": prompt}));
+    for (error, key) in [(act, "adminActs"), (export, "resultExport"), (asked, "assistant")] {
+        let message = error["message"].as_str().unwrap();
+        assert!(message.contains(LOCKED) && message.contains(key), "{message}");
+    }
+}
+
+/// [DESIGN] D84 D76: under a policy that turns saving activity recordings
+/// off, a recording's save is refused before any dialog opens, saying so.
+#[test]
+fn an_activity_recording_locked_is_not_saved() {
+    use turborel_studio_core::policy::{LOCKED, Policy};
+    let managed = Managed { policy: Policy { activity_recordings: false, ..Policy::default() }, ..Managed::default() };
+    let (_app, window) = window_under(managed);
+    let refused = refusal(&window, "activity_save", serde_json::json!({"connection": 7, "name": "orders"}));
+    let message = refused["message"].as_str().unwrap();
+    assert!(message.contains(LOCKED) && message.contains("activityRecordings"), "{message}");
+}
+
+/// [DESIGN] D84 D75: under a policy that turns connection links off, a
+/// connection's link the platform opens Studio by is refused, saying so,
+/// before the window shows any Connect.
+#[test]
+fn a_connection_link_locked_is_refused() {
+    use turborel_studio_core::policy::{LOCKED, Policy};
+    let managed = Managed { policy: Policy { connect_links: false, ..Policy::default() }, ..Managed::default() };
+    let (app, window) = window_under(managed);
+    crate::links::taken_in(app.handle(), "turborel-studio://connect?url=turborel%3A%2F%2Fann%40db.example");
+    let taken = answer(&window, "take_link", serde_json::json!({}));
+    assert_eq!(taken["kind"], "connectionRefused");
+    assert!(taken["why"].as_str().is_some_and(|why| why.contains(LOCKED)), "{taken}");
 }
 
 /// [DESIGN] D81: the window's own state is read; the mock window, visible

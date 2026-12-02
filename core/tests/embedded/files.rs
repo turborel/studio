@@ -115,13 +115,17 @@ pub fn a_file_is_judged_whole_by_the_guards(scratch: &Scratch) {
     let dir = scratch.path("guarded");
     let made = open(&manager, &spec(&dir, true)).unwrap().connection;
     manager.close(made).unwrap();
-    let read_only = manager.open_embedded(&spec(&dir, false), Guards { environment: Environment::Development, read_only: true }).unwrap();
+    let read_only = manager
+        .open_embedded(&spec(&dir, false), Guards { environment: Environment::Development, read_only: true, locked: false })
+        .unwrap();
     let refused = manager.run_file(read_only.connection, &path, options, true).unwrap_err();
     assert_eq!(refused.sqlstate, "25006");
     let reads = file(scratch, "VALUES (1);");
     assert_eq!(ran(&manager, read_only.connection, &reads, options).ending, Ending::Finished);
     manager.close(read_only.connection).unwrap();
-    let production = manager.open_embedded(&spec(&dir, false), Guards { environment: Environment::Production, read_only: false }).unwrap();
+    let production = manager
+        .open_embedded(&spec(&dir, false), Guards { environment: Environment::Production, read_only: false, locked: false })
+        .unwrap();
     let inserts = file(scratch, "CREATE TABLE U (A INTEGER);");
     assert!(
         matches!(manager.run_file(production.connection, &inserts, options, false).unwrap(), FileAnswer::Confirm { confirm, .. } if confirm.production)

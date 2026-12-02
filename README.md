@@ -67,13 +67,17 @@ person who works with the database one window for it:
   to an incident, and saved to a file, with the statements that got
   slower and the tables and indexes searched most; its sessions, what each runs and waits on, the statements
   run and the tables' and indexes' sizes and use, its settings, plug-ins,
-  users and replication;
+  users, and its replica group's members as live nodes;
 - [workspace views](doc/user/14-workspace-views.md), Developer,
   Analyst, Administrator or a custom set of panels, a default and one of
   each saved connection, switched in one click, which show only what a
   task needs and never change what the server allows;
 - every command on the keyboard, in Studio's own keys or the function
-  keys' scheme, any key rebound ([Appendix A](doc/appendix/a-keyboard.md)).
+  keys' scheme, any key rebound ([Appendix A](doc/appendix/a-keyboard.md));
+- a [managed policy](doc/appendix/e-policy.md) an organisation deploys
+  to a machine, turning the administration acts, copying and exporting
+  rows, the assistant, connection links or production writes off for
+  everyone on it, on Linux and the other Unix systems.
 
 <p align="center">
     <picture>

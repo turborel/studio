@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-managed-policy"
+description = "Enables the managed_policy command without any pre-configured scope."
+commands.allow = ["managed_policy"]
+
+[[permission]]
+identifier = "deny-managed-policy"
+description = "Denies the managed_policy command without any pre-configured scope."
+commands.deny = ["managed_policy"]

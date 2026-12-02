@@ -1,5 +1,5 @@
 import { told } from "./actions";
-import { windowShown } from "./shown";
+import { HIDDEN_SECONDS, readEvery, windowShown } from "./shown";
 import { Store } from "./store";
 
 /** Sets the page's visibility, as the webview tells it. */
@@ -21,5 +21,12 @@ describe("the window shown", () => {
     expect(windowShown(store)).toBe(true);
     page("hidden");
     expect(windowShown(store)).toBe(false);
+  });
+
+  it("reads a view at least each 10 seconds while the window is not shown, as chosen while it is, never if never [DESIGN] D81", () => {
+    expect(readEvery(1, true)).toBe(1);
+    expect(readEvery(1, false)).toBe(HIDDEN_SECONDS);
+    expect(readEvery(30, false)).toBe(30);
+    expect(readEvery(0, false)).toBe(0);
   });
 });

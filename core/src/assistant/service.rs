@@ -192,13 +192,15 @@ impl Service {
     ///
     /// # Errors
     ///
-    /// SQLCODE -910 of an assistant off, of a connection whose policy is
-    /// Off, of no key, or of a thread that cannot start; the connection's
-    /// failure as its connection opens.
+    /// SQLCODE -910 of an assistant off, or locked off by the managed
+    /// policy (D84), of a connection whose policy is Off, of no key, or of
+    /// a thread that cannot start; the connection's failure as its
+    /// connection opens.
     pub fn ask(self: &Arc<Service>, id: &str, asked: &Asked, prompt: Prompt) -> Result<()> {
         if id.is_empty() || id.len() > 64 || !id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-') {
             return Err(StudioError::misuse("[DESIGN] a conversation's identifier is 1 to 64 letters, digits or hyphens"));
         }
+        self.manager.policy().check(crate::policy::Lock::Assistant, "the assistant")?;
         let settings = self.assistant.settings()?;
         if !settings.enabled {
             return Err(StudioError::misuse("[DESIGN] the assistant is off: turn it on in its settings"));

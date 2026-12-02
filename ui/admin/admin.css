@@ -26,3 +26,61 @@
 .monitor-setting {
   max-width: 640px;
 }
+
+/* The replica group's members as nodes (RULES.md D79): role and link
+   are said in words on each card; the edges only repeat them. */
+.cluster-show {
+  display: flex;
+  gap: 4px;
+}
+
+.cluster-nodes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cluster-node {
+  min-width: 200px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--surface-raised);
+}
+
+.cluster-node h5 {
+  margin: 0 0 4px;
+}
+
+.cluster-node[data-role="PRIMARY"] {
+  border-width: 3px;
+  border-color: var(--accent);
+}
+
+.cluster-node[data-link="down"] {
+  border-style: dashed;
+  border-color: var(--danger);
+}
+
+.cluster-node dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 8px;
+  margin: 0;
+}
+
+.cluster-node dl div {
+  display: contents;
+}
+
+.cluster-node dd {
+  margin: 0;
+}
+
+.cluster-changes {
+  max-height: 160px;
+  overflow: auto;
+}

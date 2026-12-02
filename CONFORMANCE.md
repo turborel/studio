@@ -101,7 +101,7 @@ each as the session's user may see it.
 | S-VIEW-17 | SERVER, CONNECTIONS, CONNECTION_ATTRIBUTES | the server and session monitor: each session's statement, its transaction, what it waits on and who holds it; activity's sessions running and waiting each second, and its transactions, and rows where the server counts them (RULES.md D76) ([DOC operator/11-monitoring.md What each session does]) | done |
 | S-VIEW-18 | JOBS, FILES, FILE_FORMATS, MEMORY_RESERVATIONS, BACKUPS, ARCHIVED_SEGMENTS, RESTORE_POINTS | the server's work, files, memory, backups and restore points | done |
 | S-VIEW-19 | SETTINGS | session and database settings, each set or given its default | done |
-| S-VIEW-20 | REPLICAS | replication's status; a node of no replica group, which has not the view, said so | done |
+| S-VIEW-20 | REPLICAS | replication's status: each member a node card, or the table, what changed between reads said in words, the lag where a newer server tells it (D79); a node of no replica group, which has not the view, said so | done |
 | S-VIEW-21 | PROPERTY_GRAPHS, PG_ELEMENT_TABLES, PG_LABELS, PG_EDGE_ENDPOINTS | property graphs, drawn in a model's diagram | done |
 | S-VIEW-22 | PARTITIONED_TABLES, PARTITIONS, PARTITION_INDEXES | partitions and their indexes | done |
 | S-VIEW-23 | USER_DEFINED_TYPES, ATTRIBUTES, DIRECT_SUPERTYPES, METHOD_SPECIFICATIONS, METHOD_SPECIFICATION_PARAMETERS | user-defined types, with their supertypes, references and methods | done |
@@ -212,6 +212,8 @@ the manual.
 | S-FILE-9 | The project folders | done |
 | S-FILE-10 | The assistant's settings and policies | done |
 | S-FILE-11 | Live Sessions' settings, and their log | done |
+| S-FILE-12 | The managed policy on Linux and the other Unix systems, `/etc/turborel-studio/policy.json`, read as Studio starts and never written (D84) | done |
+| S-FILE-13 | The managed policy on macOS, of the managed preferences, and on Windows, of the registry (D84) | not yet |
 
 ## Security
 
@@ -230,6 +232,7 @@ the manual.
 | S-SEC-11 | A connection's link carries no password, file, local socket nor service, TLS verify-full where it names no mode, and connects only once confirmed (RULES.md D75) | done |
 | S-SEC-12 | A workspace view hides panels and grants nothing: what a session may do is the server's alone, and a hidden panel's commands say which view shows them (RULES.md D83) | done |
 | S-SEC-13 | The session's standing read of the server's own views at connect, after SET ROLE and after a statement that may change it, nothing on a timer; never a boundary of its own, the server deciding each statement (RULES.md D82) | done |
+| S-SEC-14 | The managed policy's locks: the administration acts, a result's rows copied and exported, the assistant and connection links turned off, each refused by the backend as well as the window; a production connection under a lock of its writes begins each transaction READ ONLY (D84, R-SEC-7) | done |
 
 ## Implementation-defined
 

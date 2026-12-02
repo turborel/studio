@@ -26,6 +26,11 @@ pub struct Guards {
     pub environment: Environment,
     /// Whether each of its transactions is begun READ ONLY.
     pub read_only: bool,
+    /// Whether it is read-only as the managed policy locks off production
+    /// writes (D84), which its refusal then says; never the window's to
+    /// set.
+    #[serde(skip)]
+    pub locked: bool,
 }
 
 /// Why a script needs the user's confirmation.
@@ -43,6 +48,18 @@ pub struct Confirm {
 }
 
 impl Guards {
+    /// The refusal of a write on a read-only connection, `what` saying
+    /// what may write: of the managed policy's lock, if it is why
+    /// (D84), as the server refuses a write in a READ ONLY transaction.
+    fn refusal(self, what: &str) -> StudioError {
+        let why = if self.locked {
+            format!("[DESIGN] D84: writes on a production connection are {}, and {what}", crate::policy::LOCKED.to_lowercase())
+        } else {
+            format!("[DESIGN] the connection is read-only, and {what}")
+        };
+        StudioError::new(READ_ONLY_SQLCODE, READ_ONLY_REFUSAL, why)
+    }
+
     /// What the guards make of `script`: `None` if it may run as it is, the
     /// reasons to ask first if it needs confirmation, or the refusal.
     ///
@@ -70,11 +87,7 @@ impl Guards {
         if self.read_only
             && let Some(refused) = statements.iter().find(|s| s.class.writes() || s.read_write)
         {
-            return Err(StudioError::new(
-                READ_ONLY_SQLCODE,
-                READ_ONLY_REFUSAL,
-                format!("[DESIGN] the connection is read-only, and this may write ({:?}): {}", refused.class, refused.text),
-            ));
+            return Err(self.refusal(&format!("this may write ({:?}): {}", refused.class, refused.text)));
         }
         let class = crate::guard::classify::strictest(statements);
         let destroys: Vec<String> = statements.iter().filter_map(|s| s.destroys.clone()).collect();
@@ -102,11 +115,7 @@ impl Guards {
         if self.read_only
             && let Some(refused) = scan.first_write.as_ref().or(scan.read_write.as_ref())
         {
-            return Err(StudioError::new(
-                READ_ONLY_SQLCODE,
-                READ_ONLY_REFUSAL,
-                format!("[DESIGN] the connection is read-only, and the file's line {} may write: {}", refused.line, refused.what),
-            ));
+            return Err(self.refusal(&format!("the file's line {} may write: {}", refused.line, refused.what)));
         }
         let class = scan.strictest();
         let lines = |list: &[Listed], all: u64| {
@@ -160,7 +169,7 @@ mod tests {
     /// that may write, and lets a read run.
     #[test]
     fn production_asks_before_a_write() {
-        let guards = Guards { environment: Environment::Production, read_only: false };
+        let guards = Guards { environment: Environment::Production, ..Guards::default() };
         assert_eq!(guards.judge("SELECT 1 FROM T; COMMIT").unwrap(), None);
         let confirm = guards.judge("SELECT 1 FROM T; INSERT INTO T VALUES (1)").unwrap().unwrap();
         assert!(confirm.production);
@@ -172,7 +181,7 @@ mod tests {
     /// sent.
     #[test]
     fn read_only_refuses_a_write() {
-        let guards = Guards { environment: Environment::Development, read_only: true };
+        let guards = Guards { read_only: true, ..Guards::default() };
         assert_eq!(guards.judge("SELECT 1 FROM T").unwrap(), None);
         assert_eq!(guards.judge("SET TRANSACTION READ ONLY").unwrap(), None);
         assert_eq!(guards.judge("UPDATE T SET A = 1 WHERE B = 2").unwrap_err().sqlstate, READ_ONLY_REFUSAL);

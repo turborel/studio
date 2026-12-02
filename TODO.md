@@ -71,10 +71,17 @@ manual, tests and README (D82, D83, D84):
 2. The monitor's tabs, the activity recorder, the cluster view and the
    administration acts disabled by the standing, each with its tip; the
    probes reading nothing the session cannot read.
-3. The managed policy on Linux, `/etc/turborel-studio/policy.json`, its
-   keys and its locks shown "Turned off by your organisation".
-4. The managed policy on macOS and Windows, once the readers of the
-   managed preferences and the registry are decided (R-DEP-1).
+3. The managed policy on macOS and Windows: the managed preferences of
+   `com.turborel.studio` and the registry's
+   `HKLM\SOFTWARE\Policies\Turborel\Studio`, of the readers D84 names
+   (S-FILE-13).
+
+- Waiting on Turborel: how a database spread over many nodes splits its
+  data into ranges, as a view of the Information Schema. With it, the
+  monitor's Replication tab shows each range, its leader and its
+  replicas, and the page masters, read again at the monitor's interval,
+  a range split or moved said in words as a member's role is (D79), in
+  place of its "needs a newer server".
 
 - Waiting on Turborel: each table's own reads and writes counted, in
   TABLE_STATISTICS or a view beside it. With them, activity's hot tables
