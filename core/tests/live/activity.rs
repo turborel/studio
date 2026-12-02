@@ -71,6 +71,93 @@ pub fn activity_is_recorded(live: &Live) {
     run(&manager, user, "DROP TABLE ANN.AC_T CASCADE").unwrap();
 }
 
+/// A table `ANN.<name>` of 2 to the power `doublings` rows, K and V each 1
+/// up to that, and an index of V, `ANN.<name>_V`.
+fn big_table(manager: &ConnectionManager, user: ConnectionId, name: &str, doublings: u32) {
+    run(manager, user, &format!("CREATE TABLE ANN.{name} (K INTEGER PRIMARY KEY, V INTEGER)")).unwrap();
+    run(manager, user, &format!("INSERT INTO ANN.{name} VALUES (1, 1)")).unwrap();
+    for doubling in 0..doublings {
+        let n = 1_u64 << doubling;
+        run(manager, user, &format!("INSERT INTO ANN.{name} SELECT K + {n}, V + {n} FROM ANN.{name}")).unwrap();
+    }
+    run(manager, user, &format!("CREATE INDEX {name}_V ON ANN.{name} (V)")).unwrap();
+}
+
+/// [DESIGN] D78 [DOC operator/11-monitoring.md Table and index statistics]:
+/// an index searched while recording is read hot at the next reading of
+/// the indexes, its searches and entries read counted since the reading
+/// before, its table's the sum of its indexes'; the readings come each
+/// `HEAT_MS` of the seconds read, not each second.
+pub fn hot_indexes_are_recorded(live: &Live) {
+    use turborel_studio_core::activity::heat::{self, HEAT_MS};
+    let (manager, _) = live.manager();
+    let user = live.owner(&manager);
+    manager.set_autocommit(user, true).unwrap();
+    big_table(&manager, user, "HO_T", 10);
+    let activity = Activity::new();
+    assert!(activity.start(&manager, user).unwrap().indexes);
+    let source = Source::Connection { connection: user };
+    activity.sample(&manager, user, 1_000).unwrap();
+    for v in 1..=25 {
+        run(&manager, user, &format!("SELECT K FROM ANN.HO_T WHERE V = {v}")).unwrap();
+    }
+    activity.sample(&manager, user, 1_000 + HEAT_MS - 1).unwrap();
+    assert_eq!(activity.heat(source, u64::MAX).unwrap(), None, "no reading yet but the first");
+    activity.sample(&manager, user, 1_000 + HEAT_MS).unwrap();
+    let read = activity.heat(source, u64::MAX).unwrap().expect("a reading");
+    assert_eq!(read.interval_ms, HEAT_MS);
+    let hot = read.indexes.iter().find(|i| i.index == "HO_T_V").unwrap_or_else(|| panic!("{read:?}"));
+    assert_eq!((hot.schema.as_str(), hot.table.as_str(), hot.searches, hot.entries_read), ("ANN", "HO_T", 25, 25));
+    let table = read.tables.iter().find(|t| t.table == "HO_T").unwrap();
+    assert!(table.searches >= 25 && table.indexes >= 1, "{table:?}");
+    let (monitor, began, reads) = (live.owner(&manager), Instant::now(), 20_u32);
+    for _ in 0..reads {
+        heat::read(&manager, monitor).unwrap();
+    }
+    println!("live: the hot indexes read in {:?} on average", began.elapsed() / reads);
+    activity.stop(&manager, user);
+    run(&manager, user, "DROP TABLE ANN.HO_T CASCADE").unwrap();
+}
+
+/// [DESIGN] D78 [DOC operator/11-monitoring.md Statement statistics]: a
+/// query whose index is dropped mid-recording, its calls scanning the
+/// table's 1,048,576 rows since, is told slower, of the seconds the
+/// recorder kept, and the second it slowed named; the seconds are given
+/// times 5 minutes apart, so the recent part is the second after the drop
+/// alone.
+pub fn a_slower_statement_is_told(live: &Live) {
+    use turborel_studio_core::activity::alerts::{MIN_CALLS, RECENT_MS};
+    let (manager, _) = live.manager();
+    let user = live.owner(&manager);
+    manager.set_autocommit(user, true).unwrap();
+    big_table(&manager, user, "SL_T", 20);
+    let activity = Activity::new();
+    activity.start(&manager, user).unwrap();
+    let source = Source::Connection { connection: user };
+    let query = |v: u64| {
+        run(&manager, user, &format!("SELECT K FROM ANN.SL_T WHERE V = {v}")).unwrap();
+    };
+    activity.sample(&manager, user, 1_000).unwrap();
+    (1..=MIN_CALLS).for_each(query);
+    activity.sample(&manager, user, 2_000).unwrap();
+    run(&manager, user, "DROP INDEX SL_T_V").unwrap();
+    activity.sample(&manager, user, 3_000).unwrap();
+    (1..=MIN_CALLS).for_each(query);
+    let slow = 3_000 + RECENT_MS + 1_000;
+    activity.sample(&manager, user, slow).unwrap();
+    let told = activity.alerts(source, slow).unwrap();
+    let alert = told.iter().find(|a| a.text.as_deref() == Some("SELECT K FROM ANN.SL_T WHERE V = ?")).unwrap_or_else(|| panic!("{told:?}"));
+    assert_eq!((alert.recent_calls, alert.earlier_calls, alert.slowed_at, alert.slowest_at), (MIN_CALLS, MIN_CALLS, slow, slow));
+    println!(
+        "live: a call took {} µs with the index, {} µs without",
+        alert.earlier_micros.checked_div(MIN_CALLS).unwrap(),
+        alert.recent_micros.checked_div(MIN_CALLS).unwrap()
+    );
+    assert_eq!(activity.alerts(source, 3_000).unwrap(), [], "not before it slowed");
+    activity.stop(&manager, user);
+    run(&manager, user, "DROP TABLE ANN.SL_T CASCADE").unwrap();
+}
+
 /// [DESIGN] D76: a second in which no one runs a statement counts none, and
 /// shows none: the probes' own statements are left out by the name they
 /// give the views they read. Their four statements a second were counted

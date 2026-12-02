@@ -55,6 +55,85 @@ tr[aria-current="true"] {
   outline-offset: -2px;
 }
 
+/* The hot tables and indexes (D78): cells in rows, each a strip of one hue's ramp above its numbers, which are text. */
+.activity-heatmap {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-heat-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-top: 8px solid var(--heat-step);
+  border-radius: 4px;
+  color: var(--text);
+  background: var(--background);
+  overflow-wrap: anywhere;
+}
+
+.activity-heat-cell:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.activity-heat-legend {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.activity-heat-swatch {
+  display: inline-block;
+  width: 16px;
+  height: 12px;
+  background: var(--heat-step);
+}
+
+/* The ramp: the first series' hue, from a fifth of it over the background to all of it. */
+.activity-heat-1 {
+  --heat-step: color-mix(in srgb, var(--series1) 20%, var(--background));
+}
+
+.activity-heat-2 {
+  --heat-step: color-mix(in srgb, var(--series1) 40%, var(--background));
+}
+
+.activity-heat-3 {
+  --heat-step: color-mix(in srgb, var(--series1) 60%, var(--background));
+}
+
+.activity-heat-4 {
+  --heat-step: color-mix(in srgb, var(--series1) 80%, var(--background));
+}
+
+.activity-heat-5 {
+  --heat-step: var(--series1);
+}
+
+.activity-alert-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity-alert {
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.activity-alert p {
+  margin: 2px 0;
+}
+
 /* Who blocks whom (D77): a row a line, each level indented, the row chosen outlined, never told by colour alone. */
 .blocking-tree {
   display: flex;

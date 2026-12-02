@@ -13,6 +13,8 @@ export interface Sources {
   readonly rows: boolean;
   /** CONNECTIONS: a server's, not an embedded database's. */
   readonly sessions: boolean;
+  /** INDEX_STATISTICS, which the hot indexes are read of (RULES.md D78). */
+  readonly indexes: boolean;
 }
 
 /** A second of the timeline, each count since the point before. */
@@ -87,6 +89,57 @@ export interface Detail {
   readonly blocking: readonly Blocker[];
 }
 
+/** An index's searches and the entries they read in a reading's seconds (RULES.md D78). */
+export interface IndexHeat {
+  readonly schema: string;
+  readonly table: string;
+  readonly index: string;
+  readonly searches: number;
+  readonly entriesRead: number;
+}
+
+/** A table's searches and entries read through its indexes in a reading's seconds. */
+export interface TableHeat {
+  readonly schema: string;
+  readonly table: string;
+  readonly searches: number;
+  readonly entriesRead: number;
+  /** Its indexes searched. */
+  readonly indexes: number;
+}
+
+/** A reading of the hot indexes and tables, the hottest first. */
+export interface Heat {
+  /** When it was read, in milliseconds since 1970. */
+  readonly at: number;
+  /** The milliseconds since the reading before. */
+  readonly intervalMs: number;
+  readonly indexes: readonly IndexHeat[];
+  /** The indexes searched past those kept. */
+  readonly moreIndexes: number;
+  readonly tables: readonly TableHeat[];
+  /** The tables past those kept. */
+  readonly moreTables: number;
+  /** Whether more indexes had been searched than were read. */
+  readonly cut: boolean;
+}
+
+/** A statement that got slower over the last minutes (RULES.md D78). */
+export interface Alert {
+  readonly id: string;
+  readonly user: string;
+  /** Its normalized text, or null if another user's not shown. */
+  readonly text: string | null;
+  readonly recentCalls: number;
+  readonly recentMicros: number;
+  readonly earlierCalls: number;
+  readonly earlierMicros: number;
+  /** The first recent second whose calls took 3 times the mean before. */
+  readonly slowedAt: number;
+  /** The recent second whose calls took the longest each. */
+  readonly slowestAt: number;
+}
+
 /** Which recording is read: a connection's, or the one opened of a file. */
 export type Source = { readonly kind: "connection"; readonly connection: number } | { readonly kind: "file" };
 
@@ -115,6 +168,16 @@ export function activityView(source: Source, name: string): Promise<RecordingVie
 /** The sessions and statements behind the second at `at`, or the latest before it. */
 export function activityDetail(source: Source, at: number): Promise<Detail | null> {
   return invoke<Detail | null>("activity_detail", { source, at });
+}
+
+/** The hot indexes and tables of `source` read at `at`, or the latest reading before it. */
+export function activityHeat(source: Source, at: number): Promise<Heat | null> {
+  return invoke<Heat | null>("activity_heat", { source, at });
+}
+
+/** The statements of `source` that got slower over the minutes up to `at`. */
+export function activityAlerts(source: Source, at: number): Promise<readonly Alert[]> {
+  return invoke<readonly Alert[]>("activity_alerts", { source, at });
 }
 
 /** Ends `connection`'s recording. */

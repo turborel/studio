@@ -440,8 +440,9 @@ fn sql_files_not_chosen_are_refused() {
     assert_eq!(refusal(&window, "cancel_import", serde_json::json!({"connection": 7}))["sqlstate"], "TB910");
 }
 
-/// [DESIGN] D76 [RULE] R-SEC-6: activity's commands refuse a name too
-/// long, and a connection whose activity is not recorded.
+/// [DESIGN] D76 [DESIGN] D78 [RULE] R-SEC-6: activity's commands refuse a
+/// name too long, a connection whose activity is not recorded, and a file
+/// not opened.
 #[test]
 fn activity_is_refused_unrecorded() {
     let (_app, window) = window();
@@ -450,6 +451,11 @@ fn activity_is_refused_unrecorded() {
     let detail = serde_json::json!({"source": {"kind": "connection", "connection": 7}, "at": 0});
     assert!(refusal(&window, "activity_detail", detail)["message"].as_str().unwrap().contains("not being recorded"));
     assert_eq!(refusal(&window, "activity_sample", serde_json::json!({"connection": 7}))["sqlstate"], "TB910");
+    let at = serde_json::json!({"source": {"kind": "connection", "connection": 7}, "at": 0});
+    assert_eq!(refusal(&window, "activity_heat", at.clone())["sqlstate"], "TB910");
+    assert_eq!(refusal(&window, "activity_alerts", at)["sqlstate"], "TB910");
+    let unopened = serde_json::json!({"source": {"kind": "file"}, "at": 0});
+    assert!(refusal(&window, "activity_alerts", unopened)["message"].as_str().unwrap().contains("no recording is opened"));
     assert_eq!(answer(&window, "activity_stop", serde_json::json!({"connection": 7})), serde_json::Value::Null);
 }
 

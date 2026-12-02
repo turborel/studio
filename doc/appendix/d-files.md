@@ -432,13 +432,18 @@ sessions and statements behind it, each text named by its number in
 `texts`; a session's `statementMs` and `transactionMs` are the
 milliseconds since its statement and its transaction began, by the
 database's clock of that second. A count is null where the server gave
-none, as of the first second. Studio reads back a file of at most 256 MiB.
+none, as of the first second. `heat` holds the readings of the hot
+indexes, the oldest first, each of its time, the milliseconds since the
+reading before, the indexes and tables searched in them with their
+searches and entries read, how many more there were than those kept, and
+whether more indexes had been searched than were read. Studio reads back
+a file of at most 256 MiB.
 
 ```json
 {
   "format": 1,
   "name": "Orders",
-  "sources": { "server": true, "rows": false, "sessions": true },
+  "sources": { "server": true, "rows": false, "sessions": true, "indexes": true },
   "texts": ["UPDATE T SET V = 3 WHERE K = 1", "SELECT V FROM T WHERE K = ?"],
   "seconds": [
     [
@@ -460,6 +465,18 @@ none, as of the first second. Studio reads back a file of at most 256 MiB.
         ],
         "statementsCut": false }
     ]
+  ],
+  "heat": [
+    { "at": 1795046400000, "intervalMs": 5000,
+      "indexes": [
+        { "schema": "ANN", "table": "T", "index": "T_K", "searches": 60, "entriesRead": 60 }
+      ],
+      "moreIndexes": 0,
+      "tables": [
+        { "schema": "ANN", "table": "T", "searches": 60, "entriesRead": 60, "indexes": 1 }
+      ],
+      "moreTables": 0,
+      "cut": false }
   ]
 }
 ```

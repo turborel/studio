@@ -174,6 +174,8 @@ const TESTS: &[(&str, Test)] = &[
     ("the_monitors_views_are_read", admin::the_monitors_views_are_read),
     ("administration_acts_run", admin::administration_acts_run),
     ("activity_is_recorded", activity::activity_is_recorded),
+    ("hot_indexes_are_recorded", activity::hot_indexes_are_recorded),
+    ("a_slower_statement_is_told", activity::a_slower_statement_is_told),
     ("the_probes_statements_are_not_counted", activity::the_probes_statements_are_not_counted),
     ("blocking_is_drawn_as_a_tree", activity::blocking_is_drawn_as_a_tree),
     ("the_owners_standing_is_read", standing::the_owners_standing_is_read),
