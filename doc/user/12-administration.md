@@ -91,7 +91,7 @@ all.
 **Record Activity**, in the **Activity** tab, records the server's
 activity: Studio opens a connection of its own beside the active one, of
 the same server and user, and reads a second each second while its
-window is shown, and each 10 seconds while it is hidden or minimized. A
+window is shown, and each 10 seconds while it is hidden or minimised. A
 statement you run never waits on it, nor it on yours. It keeps the last
 hour in memory, at most 64 MiB, the oldest seconds let go first, until
 **Stop Recording** or until the connection closes. It goes on while

@@ -2084,8 +2084,8 @@ The review checklist:
   embedded database has not, and SERVER of a non-owner, are said, not
   read.
 - **When:** the window asks each second while it is shown, and each 10
-  seconds while it is hidden or minimized, the next only once the last
-  is read, so reads never overlap; for each connection recorded, whether
+  seconds while it is hidden or minimised (D81), the next only once the
+  last is read, so reads never overlap; for each connection recorded, whether
   the Activity tab is shown or not. Fixed, not settings (R-SAFE-6).
 - **The flight recorder** (`core/src/activity/recorder.rs`): each second
   kept as a point, what changed since the second before, and its detail;

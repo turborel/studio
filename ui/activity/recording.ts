@@ -8,6 +8,7 @@
 import { useEffect } from "react";
 import { activityOpen, activitySample, activitySave, activityStart, activityStop, activityView } from "../ipc/activity";
 import { attempt, isStudioError } from "../state/actions";
+import { windowShown } from "../state/shown";
 import type { Store } from "../state/store";
 import { HIDDEN_MS, kept, type Recorded, SAMPLE_MS } from "./state";
 
@@ -64,9 +65,9 @@ export async function sampleRecorded(store: Store): Promise<void> {
   }
 }
 
-/** How long to wait before the next second: longer while the window is hidden. */
-export function nextDelay(): number {
-  return document.visibilityState === "visible" ? SAMPLE_MS : HIDDEN_MS;
+/** How long to wait before the next second: longer while the window is minimised or hidden (RULES.md D81). */
+export function nextDelay(store: Store): number {
+  return windowShown(store) ? SAMPLE_MS : HIDDEN_MS;
 }
 
 /** Reads each recorded connection's seconds while the window lives, the next asked only once the last is read. */
@@ -81,7 +82,7 @@ export function useActivityRecording(store: Store): void {
             next();
           }
         });
-      }, nextDelay());
+      }, nextDelay(store));
     };
     next();
     return () => {

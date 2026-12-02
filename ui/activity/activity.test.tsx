@@ -2,6 +2,8 @@ import { act, cleanup, fireEvent, renderHook, screen } from "@testing-library/re
 import { vi } from "vitest";
 import type { Detail, Point, Sources } from "../ipc/activity";
 import { MonitorPanel } from "../admin/MonitorPanel";
+import { told } from "../state/actions";
+import { Store } from "../state/store";
 import { catalogBackend, opened, refused, settle, within } from "../test/catalog";
 import {
   nextDelay,
@@ -178,11 +180,16 @@ describe("activity", () => {
     expect(store.current().activity.recorded).toEqual({});
   });
 
-  it("reads each second while shown and each 10 while hidden, keeps an hour, and draws only what the server gives [DESIGN] D76", () => {
-    expect(nextDelay()).toBe(SAMPLE_MS);
+  it("reads each second while shown and each 10 while hidden or minimised, keeps an hour, and draws only what the server gives [DESIGN] D76 [DESIGN] D81", () => {
+    const store = new Store();
+    expect(nextDelay(store)).toBe(SAMPLE_MS);
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
-    expect(nextDelay()).toBe(HIDDEN_MS);
+    expect(nextDelay(store)).toBe(HIDDEN_MS);
     Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+    told(store, { kind: "window", shown: false });
+    expect(nextDelay(store)).toBe(HIDDEN_MS);
+    told(store, { kind: "window", shown: true });
+    expect(nextDelay(store)).toBe(SAMPLE_MS);
     expect(kept([point(0, 1), point(1000, 1)], point(KEPT_MS + 500, 1)).map((p) => p.at)).toEqual([
       1000,
       KEPT_MS + 500,
