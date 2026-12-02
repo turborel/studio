@@ -194,4 +194,27 @@ describe("what the standing offers", () => {
     expect(screen.getByRole("button", { name: "Grant" }).getAttribute("aria-disabled")).toBeNull();
     expect(screen.getByRole("button", { name: "Revoke" }).getAttribute("aria-disabled")).toBeNull();
   });
+
+  it("tells a session of no MONITOR it records its own sessions alone, and not the owner [DESIGN] D82 [DESIGN] D76", async () => {
+    const { store } = await openedAs(NONE, "DAN");
+    within(store, <MonitorPanel />);
+    fireEvent.click(screen.getByRole("tab", { name: "Activity" }));
+    expect(screen.getByText(/You see your own sessions alone/u).textContent).toContain("needs the role MONITOR");
+    cleanup();
+    const owner = await openedAs(OWNER);
+    within(owner.store, <MonitorPanel />);
+    fireEvent.click(screen.getByRole("tab", { name: "Activity" }));
+    expect(screen.queryByText(/You see your own sessions alone/u)).toBeNull();
+  });
+
+  it("marks the cluster view the owner's alone, and reads no REPLICAS of a session that is not [DESIGN] D82 [DESIGN] D79", async () => {
+    const { store, asked } = await openedAs(WATCHER, "BOB");
+    within(store, <MonitorPanel />);
+    const replication = screen.getByRole("tab", { name: "Replication" });
+    expect(replication.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(replication);
+    await settle();
+    expect(screen.getByText(/so Studio does not read them/u)).toBeTruthy();
+    expect(asked.some((a) => a.command === "admin_view" && String(a.args["view"]).startsWith("replicas"))).toBe(false);
+  });
 });

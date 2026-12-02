@@ -158,3 +158,31 @@ pub fn who_the_session_is_is_shown(live: &Live) {
     assert_eq!(set.standing.unwrap().role.as_deref(), Some("ST_WHO_DESK"));
     manager.close(id).unwrap();
 }
+
+/// [DESIGN] D82 D76 [DOC operator/11-monitoring.md Who sees what]: a plain
+/// user's activity recording reads no SERVER, which the owner alone sees,
+/// so no probe of it runs, and is told it may not; it still reads its own
+/// sessions and every statement's calls.
+pub fn a_plain_users_recording_reads_no_server(live: &Live) {
+    as_owner(live, &[&user("ST_RECORDER")]);
+    let (manager, _) = live.manager();
+    let id = connect_as(live, &manager, "ST_RECORDER");
+    let activity = turborel_studio_core::activity::Activity::new();
+    let sources = activity.start(&manager, id).unwrap();
+    assert!(!sources.server && sources.sessions, "{sources:?}");
+    activity.sample(&manager, id, 1_000).unwrap();
+    activity.sample(&manager, id, 2_000).unwrap();
+    activity.stop(&manager, id);
+    manager.close(id).unwrap();
+    let owner = live.owner(&manager);
+    let read = run(
+        &manager,
+        owner,
+        "SELECT COUNT(*) FROM INFORMATION_SCHEMA.STATEMENT_STATISTICS \
+         WHERE USER_NAME = 'ST_RECORDER' AND STATEMENT_TEXT LIKE '%INFORMATION_SCHEMA.SERVER%'",
+    )
+    .unwrap();
+    let turborel_studio_core::connections::outcome::Outcome::Rows { page, .. } = read.outcome else { panic!("no rows") };
+    assert_eq!(page.rows[0][0].as_deref(), Some("0"), "no probe of SERVER ran");
+    manager.close(owner).unwrap();
+}

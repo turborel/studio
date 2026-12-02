@@ -355,6 +355,7 @@ The tips name what grants each tab and act, as the server decides it
 
 | Tab or act | Needs | Tip |
 |---|---|---|
+| **Activity** | nothing: every session's rows and other users' statement texts need the role MONITOR, else you see your own; the server's counts, the transactions and rows per second, the database's owner, and Studio reads no SERVER for anyone else | "You see your own sessions alone, and other users' statements without their text: every one, needs the role MONITOR." |
 | **Sessions** | nothing: every session's rows need the role MONITOR, else you see your own | "You see your own sessions: every session's, needs the role MONITOR." |
 | **Cancel Statement**, **End Connection**, the clients' attributes | the database's owner | "Cancel Statement and End Connection: the database's owner alone." |
 | **Statements** | nothing: other users' texts need the role MONITOR, else they are empty | "Other users' statement texts are empty: every one, needs the role MONITOR." |
