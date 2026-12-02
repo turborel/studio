@@ -202,8 +202,8 @@ the manual.
 | ID | File | Status |
 |---|---|---|
 | S-FILE-1 | A schema model, the user's own file | done |
-| S-FILE-2 | Saved connections, with no password | done |
-| S-FILE-3 | Studio's settings | done |
+| S-FILE-2 | Saved connections, with no password, each with its workspace view if it has one (RULES.md D83) | done |
+| S-FILE-3 | Studio's settings, the default workspace view among them (RULES.md D83) | done |
 | S-FILE-4 | The dock's layout | done |
 | S-FILE-5 | The assistant's audit log | done |
 | S-FILE-6 | The worksheets, with their text | done |
@@ -227,6 +227,7 @@ the manual.
 | S-SEC-8 | The assistant sends only what the user chose, shown first, and its tools never act alone (R-SEC-12) | done |
 | S-SEC-9 | A Live Session shares no connection, setting nor secret; is encrypted end to end, its certificate pinned; admits each viewer by name and safety code | done |
 | S-SEC-10 | An embedded database's folders chosen by the platform's dialog; its keys read by the engine from the keys directory, never kept in Studio's files | done |
+| S-SEC-11 | A workspace view hides panels and grants nothing: what a session may do is the server's alone, and a hidden panel's commands say which view shows them (RULES.md D83) | done |
 
 ## Implementation-defined
 

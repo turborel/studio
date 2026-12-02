@@ -4,11 +4,13 @@
  * the server told them, whether it is secure, and the server's time for
  * the last statement; and what the result's cells selected hold. A
  * connection not secure says so plainly; an embedded database says it is
- * embedded, or in memory and not saved (D59).
+ * embedded, or in memory and not saved (D59). At its end, the workspace
+ * views, each a button that switches to it in one click (D83).
  */
 import type { SessionState, Transport } from "../ipc/connections";
-import { openConnection, type OpenConnection, useStudio } from "../state/store";
+import { openConnection, type OpenConnection, useStore, useStudio } from "../state/store";
 import { ENVIRONMENT_NAMES } from "./environment";
+import { activeView, chooseView, VIEW_NAMES, VIEWS } from "./views";
 
 /** How each transport is shown: a server's, or an embedded database's (RULES.md D59). */
 const TRANSPORTS: Readonly<Record<Transport, string>> = {
@@ -49,28 +51,59 @@ function parts(connection: OpenConnection): string[] {
   return shown;
 }
 
-/** The status bar. */
-export function StatusBar() {
+/** The workspace views, each a button pressed while it applies, which switches to it (RULES.md D83). */
+export function ViewSwitch() {
+  const store = useStore();
+  const view = useStudio((s) => activeView(s).view);
+  return (
+    <span className="status-views" role="group" aria-label="Workspace view">
+      {VIEWS.map((v) => (
+        <button
+          key={v}
+          type="button"
+          aria-pressed={v === view}
+          title={`Workspace View: ${VIEW_NAMES[v]}`}
+          onClick={() => void chooseView(store, v)}
+        >
+          {VIEW_NAMES[v]}
+        </button>
+      ))}
+    </span>
+  );
+}
+
+/** What the status bar tells: the active connection, or that none is. */
+function Told() {
   const connection = useStudio((s) => openConnection(s, s.active));
   const cells = useStudio((s) => s.cellSummary);
   const summary = cells === null ? null : <span className="status-cells">{cells}</span>;
   if (connection === undefined) {
     return (
-      <footer className="status-bar" role="status" aria-label="Status bar">
+      <div className="status-told" role="status" aria-label="Status bar">
         Not connected
         {summary}
-      </footer>
+      </div>
     );
   }
   const { transport, lost } = connection.session;
   return (
-    <footer className="status-bar" role="status" aria-label="Status bar">
+    <div className="status-told" role="status" aria-label="Status bar">
       {parts(connection).map((part) => (
         <span key={part}>{part}</span>
       ))}
       <span className={transport === "plain" ? "status-insecure" : "status-secure"}>{TRANSPORTS[transport]}</span>
       {lost && <span className="status-insecure">Connection lost: reconnect to go on</span>}
       {summary}
+    </div>
+  );
+}
+
+/** The status bar: what it tells, then the workspace views. */
+export function StatusBar() {
+  return (
+    <footer className="status-bar">
+      <Told />
+      <ViewSwitch />
     </footer>
   );
 }

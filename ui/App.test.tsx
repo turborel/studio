@@ -4,6 +4,7 @@ import { App, MENU_EVENT } from "./App";
 import { connectSpec } from "./state/actions";
 import { type Dialog, Store } from "./state/store";
 import { mockBackend } from "./test/backend";
+import { DEFAULT_SETTINGS } from "./ipc/preferences";
 
 /** Renders the window over a store of its own, and waits for it to load. */
 async function renderWindow(): Promise<Store> {
@@ -23,6 +24,19 @@ describe("the window", () => {
     expect(document.querySelector(".dockview-theme-studio")).not.toBeNull();
   });
 
+  it("hides the tabs of the panels its workspace view does not hold, keeping them in the dock [STUDIO The layout kept]", async () => {
+    mockBackend({
+      load_settings: () => ({ ...DEFAULT_SETTINGS, workspaceView: { view: "developer", customPanels: [] } }),
+    });
+    await renderWindow();
+    await act(async () => {
+      await new Promise((settled) => setTimeout(settled, 0));
+    });
+    const hidden = [...document.querySelectorAll(".dock-tab-hidden")].map((t) => t.textContent);
+    expect(hidden).toEqual(["Assistant"]);
+    expect(document.querySelectorAll(".dock-tab").length).toBeGreaterThan(hidden.length);
+  });
+
   it("applies the system's theme to the page [DESIGN] D20", async () => {
     mockBackend();
     await renderWindow();
@@ -32,15 +46,7 @@ describe("the window", () => {
 
   it("applies the theme the settings choose [DESIGN] D20", async () => {
     mockBackend({
-      load_settings: () => ({
-        format: 1,
-        theme: "dark",
-        zoomPercent: 120,
-        editorFontFamily: "",
-        editorFontPoints: 13,
-        keyBindings: {},
-        reconnectOnWake: true,
-      }),
+      load_settings: () => ({ ...DEFAULT_SETTINGS, theme: "dark", zoomPercent: 120 }),
     });
     await renderWindow();
     expect(document.documentElement.dataset["theme"]).toBe("dark");

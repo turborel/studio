@@ -39,7 +39,8 @@ import { RecordsDialog } from "./live/RecordsDialog";
 import { takeLink } from "./live/live";
 import { SecurityDialog } from "./admin/SecurityDialog";
 import { useLiveSync } from "./live/sync";
-import { showPanel } from "./shell/layout";
+import { PANELS, showPanel } from "./shell/layout";
+import { holds, partOfPanel, tellHidden } from "./shell/views";
 import { useDebuggerShown } from "./debugger/debugging";
 import { CommandContextOf, ContextMenu } from "./shell/ContextMenu";
 import { applyTheme, DARK_QUERY, resolveTheme } from "./theme/theme";
@@ -203,6 +204,16 @@ function nativeMenuOnlyInText(event: React.MouseEvent): void {
   }
 }
 
+/** Shows panel `id` of `dock`; one the workspace view hides is not shown, and what asked is told which view shows it (D83). */
+function showIfHeld(store: Store, dock: DockviewApi | null, id: Parameters<typeof showPanel>[1]): void {
+  const part = partOfPanel(id);
+  if (part !== undefined && !holds(store.current(), part)) {
+    tellHidden(store, PANELS[id].title, part);
+  } else if (dock !== null) {
+    showPanel(dock, id);
+  }
+}
+
 /** The window's parts, within its store. */
 function Window({ store }: { readonly store: Store }) {
   const dock = useRef<DockviewApi | null>(null);
@@ -216,9 +227,7 @@ function Window({ store }: { readonly store: Store }) {
         }
       },
       showPanel: (id) => {
-        if (dock.current !== null) {
-          showPanel(dock.current, id);
-        }
+        showIfHeld(store, dock.current, id);
       },
     }),
     [store],
