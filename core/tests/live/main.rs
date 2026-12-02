@@ -23,6 +23,7 @@
     reason = "a test program, whose failures are panics (R-TEST-4)"
 )]
 
+mod activity;
 mod admin;
 mod analyzer;
 mod assistant;
@@ -171,6 +172,8 @@ const TESTS: &[(&str, Test)] = &[
     ("no_setting_nor_secret_is_shared", sessions::no_setting_nor_secret_is_shared),
     ("the_monitors_views_are_read", admin::the_monitors_views_are_read),
     ("administration_acts_run", admin::administration_acts_run),
+    ("activity_is_recorded", activity::activity_is_recorded),
+    ("the_probes_statements_are_not_counted", activity::the_probes_statements_are_not_counted),
     ("the_owners_standing_is_read", standing::the_owners_standing_is_read),
     ("a_monitor_holders_standing_is_read", standing::a_monitor_holders_standing_is_read),
     ("a_role_creators_standing_is_read", standing::a_role_creators_standing_is_read),

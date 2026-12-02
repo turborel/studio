@@ -37,6 +37,7 @@ import { AssistantSettingsDialog } from "./assistant/AssistantSettings";
 import { JoinDialog, LiveSettingsDialog } from "./live/LiveDialogs";
 import { RecordsDialog } from "./live/RecordsDialog";
 import { takeLink } from "./shell/links";
+import { useActivityRecording } from "./activity/recording";
 import { SecurityDialog } from "./admin/SecurityDialog";
 import { ConnectLinkDialog } from "./shell/ConnectLinkDialog";
 import { useLiveSync } from "./live/sync";
@@ -71,6 +72,7 @@ function useSystemDark(): boolean {
 /** Loads the state, and runs what the backend, the menus, the keys and waking tell. */
 function useWiring(context: CommandContext): void {
   const { store } = context;
+  useActivityRecording(store);
   useEffect(() => {
     void loadAll(store);
     void takeLink(store);

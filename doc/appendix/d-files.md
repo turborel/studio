@@ -416,6 +416,47 @@ row limit applied. A sealed record's entries are each sealed with
 AES-256-GCM under the key the keychain keeps as `live-records-key`, in
 base64 of the URL's alphabet: a nonce, then the entry and its tag.
 
+## An activity recording
+
+A recording of a server's activity
+([Administration](../user/12-administration.md#activity)) is a file of
+the user's own, where **Save Recording…** puts it, its owner's alone.
+It holds what the server let the recording read, `sources`; each
+statement's text once, in `texts`; and each second, the oldest first:
+its point, of what happened since the second before, and its detail, the
+sessions and statements behind it, each text named by its number in
+`texts`. A count is null where the server gave none, as of the first
+second. Studio reads back a file of at most 256 MiB.
+
+```json
+{
+  "format": 1,
+  "name": "Orders",
+  "sources": { "server": true, "rows": false, "sessions": true },
+  "texts": ["UPDATE T SET V = 3 WHERE K = 1", "SELECT V FROM T WHERE K = ?"],
+  "seconds": [
+    [
+      { "at": 1795046400000, "intervalMs": 1000, "calls": 12, "running": 2, "idle": 3,
+        "waitingLock": 1, "waitingIo": 0, "waitingWorker": 0, "sessions": true,
+        "workersBusy": 2, "statementsWaiting": 0, "committed": 4, "rolledBack": 0,
+        "rowsRead": null, "rowsWritten": null },
+      { "at": 1795046400000,
+        "sessions": [
+          { "id": "7", "user": "ANN", "state": "RUNNING", "application": null, "text": 0,
+            "statementBegan": "2026-11-17 12:00:00.100000+00:00",
+            "transactionBegan": "2026-11-17 12:00:00.100000+00:00",
+            "waitingOn": "LOCK", "lockName": "ANN.T", "lockHolder": "8" }
+        ],
+        "sessionsCut": false,
+        "statements": [
+          { "id": "6A0F33C2B1D0E9F4", "user": "ANN", "text": 1, "calls": 12, "micros": 3400, "rowsRead": 12 }
+        ],
+        "statementsCut": false }
+    ]
+  ]
+}
+```
+
 ## A model's file
 
 A model ([Schema Modeling](../user/08-modeling.md)) is a file of the

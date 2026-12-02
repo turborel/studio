@@ -115,6 +115,8 @@ Each is told in full in [§7](#7-the-decisions).
 | D73 | The routine debugger: a second connection attached to the session, breakpoints by line, the stack and values, steps; on a server and embedded |
 | D74 | Each theme's editor, popups and fields of tokens of its own; drawings' edges seen and their labels clear of boxes and each other |
 | D75 | Connection links: Studio's scheme, where a server is and how TLS is used, never a secret, file or command, confirmed before anything connects |
+| D76 | Activity: a server read each second on a connection of its own, kept an hour by a flight recorder in memory, drawn as a timeline, each second's sessions and statements behind it |
+| D81 | The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility |
 | D82 | What the window offers follows the session's standing: read of the server at connect and after SET ROLE, never a security boundary of its own |
 | D83 | Workspace views: Developer, Analyst, Administrator and Custom, chosen per connection or as a default, never changing rights |
 | D84 | A managed policy: features locked off for everyone on a machine, deployed the platform's way, read-only to the user |
@@ -140,6 +142,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `core/src/links.rs` | the links Studio is opened by, read by their action: an invitation's or a connection's (D66, D75) |
 | `core/src/connections/link.rs` | a connection's link read, of what a link may carry (D75) |
 | `core/src/live/` | Live Sessions in the backend: their settings, the workspace filtered, the log and the sessions (D56) |
+| `core/src/activity.rs`, `activity/` | activity: its probes of the server, the flight recorder, and its files (D76) |
 | `core/src/admin.rs` | administration: the monitor's views and the acts' statements (D57) |
 | `core/src/debugging.rs`, `debugging/` | the routine debugger: its calls on a server and embedded, what it tells, and the routine's text and line numbering (D73) |
 | `live/` | `turborel-studio-live`: invitations, the transport over QUIC, the host, the guest, and the relay, `studio-relay` (D56) |
@@ -149,6 +152,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `src-tauri/build.rs` | names each command, so each is a permission (R-SEC-5) |
 | `src-tauri/capabilities/` | what each window may call (R-SEC-5) |
 | `src-tauri/tauri.conf.json` | the window, the content security policy (D22) and the bundles |
+| `src-tauri/src/shown.rs` | whether the window is shown, told the webview (D81) |
 | `src-tauri/src/menu.rs` | the menu bar (D30); `src-tauri/tests/menu.rs` its test, on the main thread |
 | `src-tauri/icons/` | the icon set, made by `cargo xtask icons` (D21) |
 | `package.json`, `package-lock.json` | the front end's packages, pinned (D18, R-DEP-3) |
@@ -166,6 +170,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `ui/model/` | models: their diagram, file, tables designed, and comparisons with schemas (D46, D47) |
 | `ui/builder/` | the query builder (D48) |
 | `ui/assistant/` | the assistant's panel and settings (D55) |
+| `ui/activity/` | the monitor's Activity: its recording, timeline and the detail of a second (D76) |
 | `ui/admin/` | the monitor, and the dialogs and menus of users, roles and privileges (D57) |
 | `ui/live/` | Live Sessions' panel, dialogs, the workspace shown and the workspace kept shared (D56) |
 | `ui/debugger/` | the debugger's panel, state and the routine's lines (D73) |
@@ -2104,6 +2109,72 @@ The review checklist:
   file of the user's computer, nor connect before the user has seen
   where and how.
 
+#### D76. Activity: a server read each second on a connection of its own, kept an hour by a flight recorder in memory, drawn as a timeline, each second's sessions and statements behind it
+
+- **Its connection:** **Record Activity** opens a monitoring connection
+  beside the active one (`ConnectionManager::open_beside`, which the
+  debugger opens by too, D73), of the same server and user, read-only,
+  its worker the manager's (R-SAFE-5), telling the server its name,
+  `Turborel Studio activity`, so its own session is left out of what it
+  reads; and each query names the view it reads `STUDIO_ACTIVITY_PROBE`,
+  a name STATEMENT_STATISTICS's normalized texts keep, so its own
+  statements are left out of the statements counted and shown. A statement the user runs never waits on it, nor it on one. It
+  closes with **Stop Recording**, or as the user's connection closes; one
+  lost is connected again for the next second.
+- **A second:** five fixed queries (`core/src/activity/probes.rs`), each
+  reading only what is shown: SERVER's counts; the database's clock and
+  the sum of STATEMENT_STATISTICS's calls; CONNECTIONS counted by state
+  and wait; the sessions running or in a transaction, at most 100, each
+  statement's first 2000 characters; and the statements whose last run
+  began since the second before, at most 100, the costliest first. The
+  statements kept as it begins are read once, so each later second's are
+  counted from where they stood. SERVER's rows read and written are read
+  where the server has them, found as it begins; the server's views an
+  embedded database has not, and SERVER of a non-owner, are said, not
+  read.
+- **When:** the window asks each second while it is shown, and each 10
+  seconds while it is hidden or minimised (D81), the next only once the
+  last is read, so reads never overlap; for each connection recorded, whether
+  the Activity tab is shown or not. Fixed, not settings (R-SAFE-6).
+- **The flight recorder** (`core/src/activity/recorder.rs`): each second
+  kept as a point, what changed since the second before, and its detail;
+  an hour, at most 64 MiB, the oldest let go first; each text kept once.
+  A count that goes back, as after a restart, is none; Studio's clock set
+  back keeps the timeline in order.
+- **The timeline:** small charts on one time scale, each of one unit and
+  one axis, in the series' colours (D20): statements per second; sessions
+  running and waiting on a lock, I/O and a worker; transactions committed
+  and rolled back per second; rows read and written per second. Each says
+  its values at the second shown in words, a legend names two series or
+  more, and **Show as Table** gives the values as text. A click on a
+  chart, or the slider on the keyboard, chooses a second and pauses
+  there; **Follow Live** follows the latest. No motion.
+- **A second's detail:** its sessions, what each waits on and who holds
+  its lock, and its statements' calls, time and rows read, read of the
+  backend as the second is chosen.
+- **Files:** **Save Recording…** writes a recording, format 1, each text
+  once, to the file the platform's dialog chooses (D34), its owner's
+  alone; statement texts carry the values written in them, so it is
+  written only there and only as asked. **Open Recording…** reads one of
+  at most 256 MiB back, shown in place of the connection's.
+- *Why:* an incident is seen as it happens and gone back to after,
+  without the user's own session waiting, and with the server asked for
+  little: what each second shows, and less while no one looks.
+
+#### D81. The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility
+
+- **Told:** as the main window is resized or its focus changes, the
+  backend reads whether it is visible and not minimised, and tells the
+  webview as it changes (`window`, `src-tauri/src/shown.rs`); a state
+  the platform cannot tell is taken as shown. The store keeps it
+  (`windowShown`).
+- **Read:** the window is shown while the backend last told it shown
+  and its page is visible (`ui/state/shown.ts`, `windowShown`). What
+  reads a server on a timer reads less while it is not.
+- *Why:* the page's visibility misses a window minimised on some
+  platforms, and the window's own state misses a page the webview hid;
+  between them, nothing is read for a window no one can see.
+
 #### D82. What the window offers follows the session's standing: read of the server at connect and after SET ROLE, never a security boundary of its own
 
 - **The boundary:** the server alone decides what a session may read or
@@ -2234,6 +2305,7 @@ The review checklist:
   manual, as each Studio file is (R-FMT-2).
 - *Why:* a team decides what its machines offer, whatever a database
   grants each person.
+
 ---
 
 ## 8. References

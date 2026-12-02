@@ -419,6 +419,19 @@ fn sql_files_not_chosen_are_refused() {
     assert_eq!(refusal(&window, "cancel_import", serde_json::json!({"connection": 7}))["sqlstate"], "TB910");
 }
 
+/// [DESIGN] D76 [RULE] R-SEC-6: activity's commands refuse a name too
+/// long, and a connection whose activity is not recorded.
+#[test]
+fn activity_is_refused_unrecorded() {
+    let (_app, window) = window();
+    let named = serde_json::json!({"source": {"kind": "connection", "connection": 7}, "name": "x".repeat(300)});
+    assert_eq!(refusal(&window, "activity_view", named)["sqlstate"], "TB910");
+    let detail = serde_json::json!({"source": {"kind": "connection", "connection": 7}, "at": 0});
+    assert!(refusal(&window, "activity_detail", detail)["message"].as_str().unwrap().contains("not being recorded"));
+    assert_eq!(refusal(&window, "activity_sample", serde_json::json!({"connection": 7}))["sqlstate"], "TB910");
+    assert_eq!(answer(&window, "activity_stop", serde_json::json!({"connection": 7})), serde_json::Value::Null);
+}
+
 /// [DESIGN] D66 D75: a link the platform opens Studio by is read and kept
 /// until the window takes it, once; a link of no invitation is refused,
 /// saying why; a connection's link is read for its confirmation, of no
@@ -458,4 +471,20 @@ fn quitting_with_no_window_is_not_held() {
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
     assert!(!crate::ask_before_quitting(app.handle()));
+}
+
+/// [DESIGN] D81: the window's own state is read; the mock window, visible
+/// and not minimised, is told shown once after it was told hidden, and
+/// nothing new after.
+#[test]
+fn the_window_shown_is_read_of_its_state() {
+    use tauri::Manager;
+    let (app, _window) = window();
+    let studio = app.state::<crate::state::Studio>();
+    *studio.shown.lock().unwrap() = false;
+    crate::shown::read(app.handle());
+    assert!(*studio.shown.lock().unwrap());
+    crate::shown::read(app.handle());
+    assert!(*studio.shown.lock().unwrap());
+    crate::shown::told(app.handle(), &tauri::RunEvent::Ready);
 }

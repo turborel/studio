@@ -59,7 +59,9 @@ person who works with the database one window for it:
   and recorded on the presenter's machine if asked, replayed and
   summed up for a ticket;
 - a [monitor](doc/user/12-administration.md) of the server or the
-  database: its sessions, what each runs and waits on, the statements
+  database: its [activity](doc/user/12-administration.md#activity)
+  second by second, recorded for the last hour to follow live or go back
+  to an incident, and saved to a file; its sessions, what each runs and waits on, the statements
   run and the tables' and indexes' sizes and use, its settings, plug-ins,
   users and replication;
 - [workspace views](doc/user/14-workspace-views.md), Developer,
