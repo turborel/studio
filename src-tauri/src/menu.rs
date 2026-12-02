@@ -113,6 +113,11 @@ pub const MENUS: [(&str, &[Item]); 8] = [
             Some(("assistant.open", "Assistant")),
             Some(("assistant.settings", "Assistant Settings…")),
             Some(("layout.reset", "Reset Layout")),
+            None,
+            Some(("view.developer", "Workspace View: Developer")),
+            Some(("view.analyst", "Workspace View: Analyst")),
+            Some(("view.administrator", "Workspace View: Administrator")),
+            Some(("view.custom", "Workspace View: Custom")),
         ],
     ),
     (

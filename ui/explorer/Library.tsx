@@ -12,6 +12,7 @@ import { openWorksheet } from "../state/worksheets";
 import { openPath } from "../worksheet/commands";
 import { Icon } from "../icons/Icon";
 import { Reports } from "../analyzer/Reports";
+import { useHolds } from "../shell/views";
 
 /** Runs `work`, keeping its failure as the error shown. */
 async function kept(store: Store, work: () => Promise<void>): Promise<void> {
@@ -156,18 +157,21 @@ function Projects() {
   );
 }
 
-/** The favourite queries, the reports and the project folders, each a section of the explorer. */
+/** The favourite queries, the reports where the workspace view holds them (RULES.md D83), and the project folders, each a section of the explorer. */
 export function Library() {
+  const reports = useHolds("reports");
   return (
     <>
       <details className="explorer-section">
         <summary>Favourite Queries</summary>
         <Queries />
       </details>
-      <details className="explorer-section">
-        <summary>Reports</summary>
-        <Reports />
-      </details>
+      {reports && (
+        <details className="explorer-section">
+          <summary>Reports</summary>
+          <Reports />
+        </details>
+      )}
       <details className="explorer-section">
         <summary>Projects</summary>
         <Projects />

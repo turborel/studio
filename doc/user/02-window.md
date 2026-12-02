@@ -21,7 +21,7 @@ and at the top of the window on Linux and Windows. Its menus are:
 | **Worksheet** | Run Statement, Run Script, Run Script on a Folder's Connections…, Explain, Explain Analyze, Run to CSV File…, Run to Native Rows File…, Query Builder…, Format, Toggle Comment, Upper Case, Lower Case, Find and Replace…, Toggle Bookmark, Next Bookmark, Previous Bookmark, Go to Definition, Describe, Split Editor, Outline, Add to Favourite Queries…, Autocommit, Pin Tab, Close Worksheet, Close Other Worksheets |
 | **Connection** | Disconnect, Reconnect, Cancel Statement, Refresh Catalog, Monitor, Analyze Schema…, Commit, Rollback |
 | **Debug** | Continue, Step Into, Step Over, Step Out, Interrupt, Stop Debugging, Debugger ([Debugging Routines](13-debugging.md)) |
-| **View** | Command Palette…, Theme: System, Theme: Light, Theme: Dark, Zoom In, Zoom Out, Actual Size, Assistant, Assistant Settings…, Reset Layout |
+| **View** | Command Palette…, Theme: System, Theme: Light, Theme: Dark, Zoom In, Zoom Out, Actual Size, Assistant, Assistant Settings…, Reset Layout, Workspace View: Developer, Workspace View: Analyst, Workspace View: Administrator, Workspace View: Custom ([Workspace Views](14-workspace-views.md)) |
 | **Live** | Present, Join…, Share Worksheet in Live Session, End Session, Leave Session, Live Session, Session Records…, Live Sessions Settings… |
 | **Window** | Minimize, Full Screen |
 | **Help** | About Turborel Studio, Keyboard Shortcuts |
@@ -73,7 +73,9 @@ to a group's edge to split it. A group is resized by dragging the line
 between it and the next. Studio keeps the layout as it is left, and lays
 the window out so when it opens again. **View > Reset Layout** lays it
 out as it was first. **View > Assistant** shows the assistant's panel,
-added beside Details where the layout has it not.
+added beside Details where the layout has it not. The workspace view shown
+decides which panels the dock shows; those it hides keep their place
+([Workspace Views](14-workspace-views.md)).
 
 ## Context menus
 
@@ -140,6 +142,10 @@ one, it shows the active connection:
   embedded database, **Embedded**, or **In-memory, not saved**;
 - **Connection lost: reconnect to go on**, once the server is lost.
 
+At its end, connected or not, are the four workspace views, Developer,
+Analyst, Administrator and Custom, each a button, the one shown pressed;
+a click switches ([Workspace Views](14-workspace-views.md#switching)).
+
 A connection of an environment, or given a colour of its own, tints the
 window: its frame and the status bar take the colour, production's red
 by default ([Environments](03-connections.md#environments-and-guards)).
@@ -149,8 +155,11 @@ by default ([Environments](03-connections.md#environments-and-guards)).
 **View > Command Palette…**, or its key, Cmd+Shift+P on macOS and
 Ctrl+Shift+P elsewhere, lists every command that can run now, by its
 menu and title, with its key. Typing filters them: a command is listed
-if its name holds every word typed, in any case. The arrow keys choose
-one, Enter runs it, and Escape closes the palette.
+if its name holds every word typed, in any case. A command of a panel
+the workspace view hides names the views that show it
+([Workspace Views](14-workspace-views.md#commands-of-a-hidden-panel)).
+The arrow keys choose one, Enter runs it, and Escape closes the
+palette.
 
 ## Themes and zoom
 

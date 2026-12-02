@@ -73,7 +73,8 @@ The saved connections, each with no password, and those used last:
       "colour": null,
       "readOnly": true,
       "pinned": true,
-      "favourites": [{ "kind": "TABLE", "schema": "ANN", "name": "ORDERS" }]
+      "favourites": [{ "kind": "TABLE", "schema": "ANN", "name": "ORDERS" }],
+      "workspaceView": { "view": "administrator" }
     },
     {
       "id": "0a9b8c7d6e5f40312a3b4c5d6e7f8091",
@@ -118,6 +119,11 @@ separated by `;`; and the identifier its session acts as, `user`, null
 for the database's owner. Its `spec` is empty. A connection with no
 `embedded` is a server's.
 
+`workspaceView`, if given, is the connection's own workspace view, of
+the same form as the setting `workspaceView`
+([Appendix B](b-settings.md)); left out, the connection takes the
+settings' default ([Workspace Views](../user/14-workspace-views.md)).
+
 ## settings.json
 
 ```json
@@ -137,7 +143,11 @@ for the database's owner. Its `spec` is empty. A connection with no
   "formatLineWidth": 100,
   "notifyAfterSeconds": 10,
   "planView": "visual",
-  "analyzeKeepsChanges": false
+  "analyzeKeepsChanges": false,
+  "workspaceView": {
+    "view": "developer",
+    "customPanels": ["explorer", "plan", "monitor"]
+  }
 }
 ```
 
@@ -156,7 +166,9 @@ gives it:
 ```
 
 It is at most 1 MiB. A layout of panels this release has not is laid
-out afresh.
+out afresh. It holds every panel, those a workspace view hides
+with the rest, so switching views keeps the layout
+([Workspace Views](../user/14-workspace-views.md#the-layout-kept)).
 
 ## worksheets.json
 

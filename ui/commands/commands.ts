@@ -39,7 +39,9 @@ import {
   toggleAutocommit,
 } from "../worksheet/commands";
 import type { ThemeChoice } from "../theme/theme";
-import { endSession, leave, present, toggleShared } from "../live/live";
+import { LIVE_COMMANDS } from "./liveCommands";
+import { VIEW_COMMANDS, hiddenPart } from "./viewCommands";
+import { tellHidden } from "../shell/views";
 
 /** What a command is run with: the window's store, and its dock's layout reset. */
 export interface CommandContext {
@@ -462,85 +464,7 @@ export const COMMANDS: readonly Command[] = [
       show(store, { kind: "assistantSettings" });
     },
   },
-  {
-    id: "live.open",
-    icon: "present",
-    title: "Live Session",
-    category: "Live",
-    enabled: always,
-    run: ({ showPanel }) => {
-      showPanel?.("live");
-    },
-  },
-  {
-    id: "live.present",
-    icon: "present",
-    title: "Present",
-    category: "Live",
-    enabled: ({ store }) => store.current().live.status.hosted === null && store.current().live.status.joined === null,
-    run: async ({ store, showPanel }) => {
-      showPanel?.("live");
-      await present(store);
-    },
-  },
-  {
-    id: "live.join",
-    icon: "joinSession",
-    title: "Join…",
-    category: "Live",
-    enabled: ({ store }) => store.current().live.status.hosted === null && store.current().live.status.joined === null,
-    run: ({ store, showPanel }) => {
-      showPanel?.("live");
-      show(store, { kind: "liveJoin" });
-    },
-  },
-  {
-    id: "live.share",
-    icon: "shared",
-    title: "Share Worksheet in Live Session",
-    category: "Live",
-    enabled: ({ store }) => store.current().activeWorksheet !== null,
-    run: ({ store }) => {
-      const id = store.current().activeWorksheet;
-      if (id !== null) {
-        toggleShared(store, id);
-      }
-    },
-  },
-  {
-    id: "live.end",
-    title: "End Session",
-    category: "Live",
-    enabled: ({ store }) => store.current().live.status.hosted !== null,
-    run: ({ store }) => endSession(store),
-  },
-  {
-    id: "live.leave",
-    title: "Leave Session",
-    category: "Live",
-    enabled: ({ store }) => store.current().live.status.joined !== null,
-    run: ({ store }) => leave(store),
-  },
-  {
-    id: "live.records",
-    icon: "history",
-    title: "Session Records…",
-    category: "Live",
-    enabled: always,
-    run: ({ store }) => {
-      show(store, { kind: "liveRecords" });
-    },
-  },
-  {
-    id: "live.settings",
-    icon: "settings",
-    title: "Live Sessions Settings…",
-    category: "Live",
-    enabled: always,
-    run: ({ store }) => {
-      show(store, { kind: "liveSettings" });
-    },
-  },
+  ...LIVE_COMMANDS,
   {
     id: "layout.reset",
     icon: "layout",
@@ -551,6 +475,7 @@ export const COMMANDS: readonly Command[] = [
       resetLayout();
     },
   },
+  ...VIEW_COMMANDS,
   {
     id: "help.about",
     icon: "about",
@@ -587,10 +512,16 @@ export function command(id: string): Command | undefined {
   return COMMANDS.find((c) => c.id === id);
 }
 
-/** Runs the command named `id`, if there is one and it can run now. */
+/**
+ * Runs the command named `id`, if there is one and it can run now; one of
+ * a panel the workspace view hides says which view shows it (D83).
+ */
 export async function runCommand(id: string, context: CommandContext): Promise<void> {
   const found = command(id);
-  if (found?.enabled(context) === true) {
+  const part = hiddenPart(context.store.current(), id);
+  if (found?.enabled(context) === true && part !== undefined) {
+    tellHidden(context.store, found.title, part);
+  } else if (found?.enabled(context) === true) {
     await found.run(context);
   }
 }

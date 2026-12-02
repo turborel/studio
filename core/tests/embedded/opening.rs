@@ -202,6 +202,7 @@ pub fn the_assistant_opens_a_session_beside_the_users(scratch: &Scratch) {
         pinned: false,
         favourites: Vec::new(),
         embedded: Some(embedded),
+        workspace_view: None,
     };
     let assistants = open_session(&manager, &saved, (None, None), &ConnectionPolicy::default()).unwrap();
     assert_ne!(assistants.connection, users.connection);
