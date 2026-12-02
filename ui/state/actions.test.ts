@@ -83,6 +83,18 @@ describe("the actions", () => {
     });
   });
 
+  it("keep the standing each session's change tells, after SET ROLE as at connect [DESIGN] D82", async () => {
+    mockBackend();
+    const store = new Store();
+    await connectSpec(store, "X", { user: "bob" }, { environment: "development", readOnly: false }, null);
+    expect(store.current().open[0]?.session.standing?.owner).toBe(true);
+    const monitor = { owner: false, createRole: false, monitor: true, backup: false, administers: ["CLERK"] };
+    told(store, { kind: "session", connection: 1, session: { ...SESSION, owner: false, standing: monitor } });
+    expect(store.current().open[0]?.session.standing).toEqual(monitor);
+    told(store, { kind: "session", connection: 1, session: { ...SESSION, standing: null } });
+    expect(store.current().open[0]?.session.standing).toBeNull();
+  });
+
   it("mark a lost connection, and connect it again as the computer wakes [DESIGN] D24", async () => {
     const asked = mockBackend({ reconnect: () => SESSION });
     const store = new Store();
