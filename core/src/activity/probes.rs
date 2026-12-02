@@ -71,6 +71,7 @@ const STATEMENTS: &str = "SELECT STATEMENT_ID, USER_NAME, SUBSTRING(STATEMENT_TE
      FROM INFORMATION_SCHEMA.STATEMENT_STATISTICS";
 
 /// What the server lets the monitor read, found as the recording begins.
+#[allow(clippy::struct_excessive_bools, reason = "each a source the server has or not, named for it, and none implies another")]
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Sources {
@@ -80,6 +81,8 @@ pub struct Sources {
     pub rows: bool,
     /// CONNECTIONS: a server's, not an embedded database's.
     pub sessions: bool,
+    /// INDEX_STATISTICS, which the hot indexes are read of (RULES.md D78).
+    pub indexes: bool,
 }
 
 /// The server's counts read of a second.
@@ -151,7 +154,12 @@ fn cut<T>(mut found: Vec<T>, cap: u32) -> (Vec<T>, bool) {
 }
 
 /// The rows of `sql` on `monitor`, or none of a view the database has not.
-fn rows(manager: &ConnectionManager, monitor: ConnectionId, sql: &str, (params, cap): (&[String], u32)) -> Result<Option<Vec<Vec<Cell>>>> {
+pub(super) fn rows(
+    manager: &ConnectionManager,
+    monitor: ConnectionId,
+    sql: &str,
+    (params, cap): (&[String], u32),
+) -> Result<Option<Vec<Vec<Cell>>>> {
     match manager.catalog(monitor, sql, (params, cap)) {
         Ok(rows) => Ok(Some(rows)),
         Err(e) if e.sqlcode == NOT_DEFINED => Ok(None),
@@ -162,12 +170,12 @@ fn rows(manager: &ConnectionManager, monitor: ConnectionId, sql: &str, (params, 
 /// A count of `row`'s cell `i`: 0 of a NULL, as a count past what a column
 /// of counts holds is
 /// (`[DOC operator/11-monitoring.md Table and index statistics]`).
-fn count(row: &[Cell], i: usize) -> u64 {
+pub(super) fn count(row: &[Cell], i: usize) -> u64 {
     row.get(i).and_then(Option::as_deref).and_then(|c| c.trim().parse().ok()).unwrap_or(0)
 }
 
 /// What the server lets `monitor` read: SERVER's rows, and of them the rows
-/// read and written; CONNECTIONS.
+/// read and written; CONNECTIONS; INDEX_STATISTICS.
 ///
 /// # Errors
 ///
@@ -180,7 +188,8 @@ pub fn sources(manager: &ConnectionManager, monitor: ConnectionId) -> Result<Sou
         None => (rows(manager, monitor, SERVER, (&[], 1))?.is_some_and(|r| !r.is_empty()), false),
     };
     let sessions = rows(manager, monitor, GROUPS, (&[], 1))?.is_some();
-    Ok(Sources { server, rows: server && rows_counted, sessions })
+    let indexes = super::heat::available(manager, monitor)?;
+    Ok(Sources { server, rows: server && rows_counted, sessions, indexes })
 }
 
 /// The server's counts, if `sources` say the monitor sees them.

@@ -11,6 +11,8 @@
     "allow-activity-sample",
     "allow-activity-view",
     "allow-activity-detail",
+    "allow-activity-heat",
+    "allow-activity-alerts",
     "allow-activity-stop",
     "allow-activity-save",
     "allow-activity-open",

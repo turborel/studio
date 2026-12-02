@@ -60,7 +60,7 @@ reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never.
 
 | Tab | What it shows | Of the view |
 |---|---|---|
-| **Activity** | the server's activity second by second, recorded as asked and kept an hour: statements per second, sessions running and waiting by kind, transactions and rows per second; and the sessions and statements behind any second ([Activity](#activity)) | STATEMENT_STATISTICS, CONNECTIONS, SERVER |
+| **Activity** | the server's activity second by second, recorded as asked and kept an hour: statements per second, sessions running and waiting by kind, transactions and rows per second; the statements that got slower, the indexes and tables searched most, and the sessions and statements behind any second ([Activity](#activity)) | STATEMENT_STATISTICS, CONNECTIONS, SERVER, INDEX_STATISTICS |
 | **Sessions** | each connection the server serves: its ID, user, where it came from, whether it is secure, its state (LOGIN, IDLE or RUNNING), its application, the statement it runs and when it began, when its transaction began, and what it waits on, the lock and the session holding it; above them, each session that waits, in a line; and the attributes each client gave | CONNECTIONS, CONNECTION_ATTRIBUTES |
 | **Statements** | each statement run since the database opened, by its text, its literals written `?`, and its user, the costliest by total time first: its calls, its total, mean and longest time in microseconds, the rows it gave or changed, read and spilled, and when it last ran | STATEMENT_STATISTICS |
 | **Tables and Indexes** | each base table's engine, rows, bytes, whether they are estimated, and when it last changed and was compacted; each index's method, searches and the entries they read since the database opened, its entries, height and bytes | TABLE_STATISTICS, INDEX_STATISTICS |
@@ -98,7 +98,8 @@ hour in memory, at most 64 MiB, the oldest seconds let go first, until
 another tab or panel is shown.
 
 Each second is five small queries of the views below, each reading only
-what the tab shows. The recording's own session is left out of what it
+what the tab shows, and each 5 seconds a sixth, of the indexes searched
+([Hot tables and indexes](#hot-tables-and-indexes)). The recording's own session is left out of what it
 counts and shows, as is any other Studio's, by the name it tells the
 server, `Turborel Studio activity`.
 
@@ -136,6 +137,52 @@ texts carry the values written in them, so a recording is written only
 where you choose, its owner's alone. **Open Recording…** shows a
 recording of a file in place of the connection's, to go back over an
 incident; **Close** and its name return to the connection's.
+
+#### Slower statements
+
+Above the second's sessions and statements, **Slower statements** names
+each statement that got slower: its calls over the 5 minutes up to the
+second shown took 3 times as long each as its calls before them in the
+recording, and a millisecond longer at least, of 20 calls or more on
+each side, so a few calls do not count. Studio finds them in the
+statements it recorded each second, and asks the server nothing more.
+Each is said in words:
+
+```
+SELECT V FROM T WHERE K = ? got 11 times slower: 12.3 ms a call over the last 5 minutes, 1.1 ms before
+```
+
+A statement of another user whose text you may not see is named by its
+user. **When It Slowed** shows the first second whose calls took 3 times
+as long, and **Its Slowest Second** the second whose calls took the
+longest each, pausing the timeline there. No server yet tells which plan
+each call ran, so each alert says the plans cannot be shown side by side;
+Studio never runs EXPLAIN of a statement by itself. While the recording
+is followed live, the alerts are found again each 5 seconds.
+
+#### Hot tables and indexes
+
+**Hot tables and indexes** shows which indexes the server searched,
+read of INDEX_STATISTICS each 5 seconds while recording, or with each
+second read while the window is hidden or minimised, the first reading
+where their counts begin, so the heat shows from the next. The reading
+shown is the one at or before the second shown. Each cell says
+its searches and the entries they read per second, the hottest first;
+the strip above its numbers, lighter to darker, is the same heat again,
+with a legend beside the cells. The Tab key reaches the cells, and the
+arrow keys, Home and End move among them. **Show Heat as Table** gives
+them as a table.
+
+**By Table** shows each table's searches and entries read through its
+indexes, and how many of its indexes were searched. No server yet counts
+each table's own reads and writes, so that is said, as needing a newer
+server.
+
+At most 50 indexes and 50 tables are shown, the hottest, and how many
+more were searched is said, as "and 7 more". Of the indexes searched
+since the database opened, the 1000 searched most are followed. A user
+who is not the database's owner, nor a holder of MONITOR, sees the
+indexes of the tables they hold a privilege on.
 
 ### Ending and cancelling a session
 

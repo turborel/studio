@@ -5,6 +5,8 @@
 //! each second, so the user can pause and go back to an incident. A
 //! recording is saved to a file, and opened again, only as the user asks.
 
+pub mod alerts;
+pub mod heat;
 pub mod probes;
 pub mod recorder;
 
@@ -19,6 +21,8 @@ use crate::connections::manager::ConnectionManager;
 use crate::error::{Result, StudioError};
 use crate::events::ConnectionId;
 use crate::store::FORMAT;
+use alerts::Alert;
+use heat::Heat;
 use probes::{MONITOR_APPLICATION, Sources};
 use recorder::{Detail, Point, Recorder};
 
@@ -71,6 +75,7 @@ struct RecordingFile {
     sources: Sources,
     texts: Vec<String>,
     seconds: Vec<(Point, Detail<u32>)>,
+    heat: Vec<Heat>,
 }
 
 /// Every recording: each connection's, and one opened of a file.
@@ -140,8 +145,19 @@ impl Activity {
         let recording = self.recording(connection)?;
         let mut recording = held(&recording);
         let since = recording.recorder.since().map(str::to_owned);
-        match probes::read(manager, recording.monitor, recording.sources, since.as_deref()) {
-            Ok(read) => Ok(recording.recorder.record(at, read)),
+        let (monitor, sources) = (recording.monitor, recording.sources);
+        // The hot indexes are read each `heat::HEAT_MS`, not each second
+        // (RULES.md D78).
+        let due = sources.indexes && recording.recorder.heat().due(at);
+        let read = probes::read(manager, monitor, sources, since.as_deref())
+            .and_then(|read| Ok((read, if due { Some(heat::read(manager, monitor)?) } else { None })));
+        match read {
+            Ok((read, counted)) => {
+                if let Some(counted) = counted {
+                    recording.recorder.heat_mut().record(at, counted);
+                }
+                Ok(recording.recorder.record(at, read))
+            }
             Err(e) => {
                 if e.ends_connection() {
                     let _ = manager.reconnect(recording.monitor); // Tried again at the next second, whatever it gives.
@@ -205,6 +221,41 @@ impl Activity {
         }
     }
 
+    /// `of` the recorder `source` names.
+    fn of_recorder<R>(&self, source: Source, of: impl FnOnce(&Recorder) -> R) -> Result<R> {
+        match source {
+            Source::Connection { connection } => {
+                let recording = self.recording(connection)?;
+                let found = of(&held(&recording).recorder);
+                Ok(found)
+            }
+            Source::File => {
+                let opened = held(&self.opened);
+                Ok(of(&opened.as_ref().ok_or_else(|| StudioError::misuse("[DESIGN] no recording is opened"))?.2))
+            }
+        }
+    }
+
+    /// The hot indexes and tables of `source` read at `at`, or the latest
+    /// reading before it (RULES.md D78).
+    ///
+    /// # Errors
+    ///
+    /// SQLCODE -910 of a connection not recorded, or no file opened.
+    pub fn heat(&self, source: Source, at: u64) -> Result<Option<Heat>> {
+        self.of_recorder(source, |r| r.heat().at(at))
+    }
+
+    /// The statements of `source` that got slower over the minutes up to
+    /// `at` (RULES.md D78).
+    ///
+    /// # Errors
+    ///
+    /// SQLCODE -910 of a connection not recorded, or no file opened.
+    pub fn alerts(&self, source: Source, at: u64) -> Result<Vec<Alert>> {
+        self.of_recorder(source, |r| alerts::alerts(r.seconds().map(|(_, d)| d), at))
+    }
+
     /// Writes connection `connection`'s recording, named `name`, to `path`,
     /// its owner's alone (R-SEC-2).
     ///
@@ -224,7 +275,8 @@ impl Activity {
                 })
             };
             let seconds = recording.recorder.seconds().map(|(p, d)| (p.clone(), d.texts(&mut number))).collect();
-            RecordingFile { format: FORMAT, name: name.to_owned(), sources: recording.sources, texts, seconds }
+            let heat = recording.recorder.heat().all().cloned().collect();
+            RecordingFile { format: FORMAT, name: name.to_owned(), sources: recording.sources, texts, seconds, heat }
         };
         crate::store::write(path, &file)
     }
@@ -249,7 +301,7 @@ impl Activity {
         if file.format != FORMAT {
             return Err(refused(format!("it is of format {}, where Studio reads format {FORMAT} alone", file.format)));
         }
-        let recorder = Recorder::of(&file.texts, file.seconds).map_err(refused)?;
+        let recorder = Recorder::of(&file.texts, file.seconds).map_err(refused)?.with_heat(file.heat);
         let view = RecordingView { name: file.name.clone(), sources: file.sources, points: recorder.points() };
         *held(&self.opened) = Some((file.name, file.sources, recorder));
         Ok(view)

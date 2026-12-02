@@ -37,6 +37,8 @@ pub(crate) fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync 
         activity::activity_sample,
         activity::activity_view,
         activity::activity_detail,
+        activity::activity_heat,
+        activity::activity_alerts,
         activity::activity_stop,
         activity::activity_save,
         activity::activity_open,

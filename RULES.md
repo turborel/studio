@@ -115,6 +115,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D73 | The routine debugger: a second connection attached to the session, breakpoints by line, the stack and values, steps; on a server and embedded |
 | D74 | Each theme's editor, popups and fields of tokens of its own; drawings' edges seen and their labels clear of boxes and each other |
 | D76 | Activity: a server read each second on a connection of its own, kept an hour by a flight recorder in memory, drawn as a timeline, each second's sessions and statements behind it |
+| D78 | Activity's hot indexes and slower statements: INDEX_STATISTICS read each 5 seconds while recording, a heatmap of text and one hue; statements slowed 3 times told of what the recorder kept |
 | D81 | The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility |
 
 ---
@@ -136,6 +137,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `core/src/assistant/` | the assistant: its settings, policies and guard rails, wire formats, tools, turns and conversations (D55) |
 | `core/src/live/` | Live Sessions in the backend: their settings, the workspace filtered, the log and the sessions (D56) |
 | `core/src/activity.rs`, `activity/` | activity: its probes of the server, the flight recorder, and its files (D76) |
+| `core/src/activity/heat.rs`, `alerts.rs` | activity's hot indexes and tables, and its slower statements (D78) |
 | `core/src/admin.rs` | administration: the monitor's views and the acts' statements (D57) |
 | `core/src/debugging.rs`, `debugging/` | the routine debugger: its calls on a server and embedded, what it tells, and the routine's text and line numbering (D73) |
 | `live/` | `turborel-studio-live`: invitations, the transport over QUIC, the host, the guest, and the relay, `studio-relay` (D56) |
@@ -163,6 +165,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `ui/builder/` | the query builder (D48) |
 | `ui/assistant/` | the assistant's panel and settings (D55) |
 | `ui/activity/` | the monitor's Activity: its recording, timeline and the detail of a second (D76) |
+| `ui/activity/HeatView.tsx`, `AlertsView.tsx` | Activity's heatmap of the hot tables and indexes, and its slower statements (D78) |
 | `ui/admin/` | the monitor, and the dialogs and menus of users, roles and privileges (D57) |
 | `ui/live/` | Live Sessions' panel, dialogs, the workspace shown and the workspace kept shared (D56) |
 | `ui/debugger/` | the debugger's panel, state and the routine's lines (D73) |
@@ -2111,6 +2114,52 @@ The review checklist:
 - *Why:* an incident is seen as it happens and gone back to after,
   without the user's own session waiting, and with the server asked for
   little: what each second shows, and less while no one looks.
+
+#### D78. Activity's hot indexes and slower statements: INDEX_STATISTICS read each 5 seconds while recording, a heatmap of text and one hue; statements slowed 3 times told of what the recorder kept
+
+- **What is read:** INDEX_STATISTICS's SEARCHES and ENTRIES_READ, counts
+  since the database opened, of the indexes searched at all, the most
+  searched first, at most 1000 (`core/src/activity/heat.rs`). Each
+  reading is counted since the one before; the first is where the counts
+  begin. An index made again counts from what it shows; one not read
+  before counts whole, but after a reading cut at 1000, when where it
+  stood is not known. No server counts a table's own reads and writes,
+  so a table's heat is its indexes' summed, said as through its indexes,
+  and its own is said to need a newer server.
+- **When:** on the recording's monitoring connection (D76), with the
+  second read when 5 seconds have passed since the last reading, so with
+  each second read while the window is hidden or minimised (D81); while recording, whether
+  the heatmap is shown or not. Part of the recording, kept an hour, at
+  most 16 MiB, and saved with it, so an incident's heat is there when it
+  is gone back to, as its seconds are. Fixed, not settings (R-SAFE-6).
+- **Kept:** of a reading, the 50 hottest indexes and the 50 hottest
+  tables, by searches then entries read, and how many more were
+  searched.
+- **The heatmap** (`ui/activity/HeatView.tsx`): of the reading at or
+  before the second shown, by index or by table, cells in the order of
+  their heat, each saying its searches and entries read per second as
+  text. A strip of one hue's ramp, the first series' colour (D20) in five
+  steps over the background, is a second encoding, with its legend, and
+  never under text. The cells are one stop of the Tab key, moved among by
+  the arrow keys, Home and End; **Show Heat as Table** gives them as a
+  table. Changed in place, with no motion.
+- **Slower statements** (`core/src/activity/alerts.rs`): of the
+  statements the recorder kept of each second (D76), with no query, a
+  statement whose mean time a call over the 5 minutes up to the second
+  shown is 3 times its mean before in the recording, of 20 calls on each
+  side, and a millisecond a call more; at most 20, the most slowed
+  first. Said in words, with the first second it slowed and its slowest,
+  each chosen on the timeline by a button. Found again each 5 seconds
+  while followed live, of the 5 seconds' start.
+- **What waits on servers:** no server tells a statement's plan or a
+  histogram of its times, so an alert says the plans cannot be shown side
+  by side, and gives means, not percentiles. Studio never runs EXPLAIN
+  of a statement by itself, which would put work on the server no one
+  asked for.
+- *Why:* the indexes and tables a workload leans on, and a statement
+  that went slow, are what an incident is asked first; the one is a
+  query each 5 seconds beside the timeline's five each second, the other
+  no query at all.
 
 #### D81. The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility
 

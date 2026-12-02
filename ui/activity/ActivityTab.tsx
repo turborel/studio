@@ -2,12 +2,15 @@
  * The monitor's Activity tab (RULES.md D76): the active connection's
  * activity recorded as the user asks, its timeline followed live or paused
  * at a second, the sessions and statements behind the second chosen, and
- * the recording saved, or one opened of a file in its place.
+ * the recording saved, or one opened of a file in its place; the slower
+ * statements and the hot tables and indexes of that second (D78).
  */
 import { useState } from "react";
 import type { Point, RecordingView, Source, Sources } from "../ipc/activity";
 import { useStore, useStudio } from "../state/store";
+import { AlertsView } from "./AlertsView";
 import { DetailView } from "./DetailView";
+import { HeatView } from "./HeatView";
 import { closeOpened, openRecording, saveRecording, startRecording, stopRecording } from "./recording";
 import { clock, nearest, Timeline } from "./Timeline";
 import "./activity.css";
@@ -145,6 +148,10 @@ export function ActivityTab({ connection }: { readonly connection: number }) {
         <>
           <Status shown={shown} told={opened === null ? (recorded?.told ?? null) : null} />
           <Timeline points={shown.points} sources={shown.sources} chosen={point} onChoose={setChosen} />
+          {point !== null && (
+            <AlertsView source={shown.source} at={point.at} live={chosen === null} onChoose={setChosen} />
+          )}
+          {point !== null && <HeatView source={shown.source} at={point.at} sources={shown.sources} />}
           {point !== null && <DetailView source={shown.source} at={point.at} />}
         </>
       )}

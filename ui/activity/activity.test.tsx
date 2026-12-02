@@ -65,7 +65,7 @@ const DETAIL: Detail = {
 };
 
 /** What a server of an owner lets the recording read, as one that counts no rows. */
-const SOURCES: Sources = { server: true, rows: false, sessions: true };
+const SOURCES: Sources = { server: true, rows: false, sessions: true, indexes: true };
 
 /** The backend of a recording that has kept two seconds, and gives a third as asked. */
 function recordingBackend() {
@@ -198,11 +198,11 @@ describe("activity", () => {
     expect(perSecond(null, 1000)).toBeNull();
     expect(perSecond(5, 0)).toBeNull();
     const missing = (s: Sources) => panels(s).map((p) => p.missing);
-    expect(missing({ server: false, rows: false, sessions: false })[1]).toContain("embedded");
-    expect(missing({ server: false, rows: false, sessions: true })[2]).toContain("owner");
-    expect(missing({ server: false, rows: false, sessions: true })[3]).toContain("owner");
-    expect(missing({ server: true, rows: false, sessions: true })[3]).toContain("Needs a newer server");
-    expect(missing({ server: true, rows: true, sessions: true })).toEqual([null, null, null, null]);
+    expect(missing({ server: false, rows: false, sessions: false, indexes: true })[1]).toContain("embedded");
+    expect(missing({ server: false, rows: false, sessions: true, indexes: true })[2]).toContain("owner");
+    expect(missing({ server: false, rows: false, sessions: true, indexes: true })[3]).toContain("owner");
+    expect(missing({ server: true, rows: false, sessions: true, indexes: true })[3]).toContain("Needs a newer server");
+    expect(missing({ server: true, rows: true, sessions: true, indexes: true })).toEqual([null, null, null, null]);
   });
 
   it("reads each recorded connection on the window's timer, one second after another, until the window goes [DESIGN] D76 [RULE] R-SAFE-5", async () => {

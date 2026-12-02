@@ -10,6 +10,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use super::heat::{Heat, HeatKept};
 use super::probes::{Read, SessionRow, StatementRow};
 
 /// How long a recording keeps its seconds: an hour, in milliseconds.
@@ -151,6 +152,7 @@ pub struct Recorder {
     bytes: usize,
     texts: HashSet<Arc<str>>,
     before: Before,
+    heat: HeatKept,
 }
 
 /// What changed of a count since `before`: none of the first, or of a count
@@ -315,6 +317,24 @@ impl Recorder {
     pub fn detail(&self, at: u64) -> Option<Detail<String>> {
         let i = self.kept.partition_point(|k| k.point.at <= at);
         self.kept.get(i.checked_sub(1)?).map(|k| k.detail.texts(ToString::to_string))
+    }
+
+    /// The hot indexes' readings kept (RULES.md D78).
+    pub fn heat(&self) -> &HeatKept {
+        &self.heat
+    }
+
+    /// The hot indexes' readings, to keep another.
+    pub fn heat_mut(&mut self) -> &mut HeatKept {
+        &mut self.heat
+    }
+
+    /// The recording with the hot indexes' readings `heats`, as read back
+    /// from a file.
+    #[must_use]
+    pub fn with_heat(mut self, heats: Vec<Heat>) -> Recorder {
+        self.heat = HeatKept::of(heats);
+        self
     }
 
     /// The bytes kept.

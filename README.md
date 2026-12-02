@@ -57,7 +57,8 @@ person who works with the database one window for it:
 - a [monitor](doc/user/12-administration.md) of the server or the
   database: its [activity](doc/user/12-administration.md#activity)
   second by second, recorded for the last hour to follow live or go back
-  to an incident, and saved to a file; its sessions, what each runs and waits on, the statements
+  to an incident, and saved to a file, with the statements that got
+  slower and the tables and indexes searched most; its sessions, what each runs and waits on, the statements
   run and the tables' and indexes' sizes and use, its settings, plug-ins,
   users and replication;
 - every command on the keyboard, in Studio's own keys or the function

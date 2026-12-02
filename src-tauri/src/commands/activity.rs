@@ -8,6 +8,8 @@ use std::sync::Arc;
 
 use tauri::{AppHandle, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
+use turborel_studio_core::activity::alerts::Alert;
+use turborel_studio_core::activity::heat::Heat;
 use turborel_studio_core::activity::probes::Sources;
 use turborel_studio_core::activity::recorder::{Detail, Point};
 use turborel_studio_core::activity::{Activity, RecordingView, Source};
@@ -67,6 +69,22 @@ pub(crate) async fn activity_view(studio: State<'_, Studio>, source: Source, nam
 pub(crate) async fn activity_detail(studio: State<'_, Studio>, source: Source, at: u64) -> Result<Option<Detail<String>>> {
     let activity = activity(&studio);
     blocking(&studio, move |_| activity.detail(source, at)).await
+}
+
+/// The hot indexes and tables of `source` read at `at`, or the latest
+/// reading before it (RULES.md D78).
+#[tauri::command]
+pub(crate) async fn activity_heat(studio: State<'_, Studio>, source: Source, at: u64) -> Result<Option<Heat>> {
+    let activity = activity(&studio);
+    blocking(&studio, move |_| activity.heat(source, at)).await
+}
+
+/// The statements of `source` that got slower over the minutes up to `at`
+/// (RULES.md D78).
+#[tauri::command]
+pub(crate) async fn activity_alerts(studio: State<'_, Studio>, source: Source, at: u64) -> Result<Vec<Alert>> {
+    let activity = activity(&studio);
+    blocking(&studio, move |_| activity.alerts(source, at)).await
 }
 
 /// Ends connection `connection`'s recording.
