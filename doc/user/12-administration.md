@@ -41,7 +41,9 @@ privilege on, with those tables' indexes.
 
 **Connection > Monitor** shows the **Monitor** panel, of the active
 connection. **Refresh** reads its views again, and **Read again every**
-reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never.
+reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never; while
+Studio's window is minimised or hidden, at most each 10 seconds, so the
+server is not asked for what no one sees.
 
 ![The monitor of the demo server's sessions: a session waiting on a lock of a row of DEMO.CUSTOMERS another holds, with End Connection, above the sessions](../images/monitor-sessions-light.png#gh-light-mode-only)
 ![The monitor of the demo server's sessions: a session waiting on a lock of a row of DEMO.CUSTOMERS another holds, with End Connection, above the sessions](../images/monitor-sessions-dark.png#gh-dark-mode-only)

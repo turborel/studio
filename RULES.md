@@ -1452,7 +1452,8 @@ The review checklist:
   Statements, Tables and Indexes, Server, Jobs, Files, Memory, Backups,
   Replication, Settings and Plug-ins (D59), each
   read of Turborel's own views by a fixed query (`core/src/admin.rs`),
-  again each 1, 2, 5, 10 or 30 seconds, 5 at first, or as asked. The
+  again each 1, 2, 5, 10 or 30 seconds, 5 at first, or as asked; at
+  most each 10 seconds while the window is minimised or hidden (D81). The
   server's counters are drawn over the time the panel is open, the last
   120 readings, by the reports' chart (D52). A non-owner, who sees no
   rows of these views, is told so; REPLICAS, which a node of no replica
@@ -2108,7 +2109,8 @@ The review checklist:
   (`windowShown`).
 - **Read:** the window is shown while the backend last told it shown
   and its page is visible (`ui/state/shown.ts`, `windowShown`). What
-  reads a server on a timer reads less while it is not.
+  reads a server on a timer reads less while it is not: every tab of the
+  monitor at most each 10 seconds (`readEvery`, `HIDDEN_SECONDS`).
 - *Why:* the page's visibility misses a window minimised on some
   platforms, and the window's own state misses a page the webview hid;
   between them, nothing is read for a window no one can see.

@@ -17,6 +17,7 @@ import type { ColumnInfo } from "../ipc/connections";
 import { chartData } from "../results/chart";
 import { Drawing, Legend } from "../results/ChartView";
 import { isStudioError } from "../state/actions";
+import { readEvery, useWindowShown } from "../state/shown";
 import { useStore, useStudio } from "../state/store";
 import { runAct } from "./admin";
 import { Replication } from "./Replication";
@@ -476,9 +477,11 @@ function TabContent({
   }
 }
 
-/** Reads again each `every` seconds, and as asked: the tick that says when. */
-function useTick(every: number): [number, () => void] {
+/** Reads again each `chosen` seconds, at least each 10 while the window is not shown (RULES.md D81), and as asked: the tick that says when. */
+function useTick(chosen: number): [number, () => void] {
   const [tick, setTick] = useState(0);
+  // Every tab reads less while no one can see the window (RULES.md D81).
+  const every = readEvery(chosen, useWindowShown());
   useEffect(() => {
     if (every === 0) {
       return undefined;
