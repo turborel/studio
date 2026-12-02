@@ -558,9 +558,13 @@ The review checklist:
 
 - **Chosen:** `@glideapps/glide-data-grid` 6.0.3, MIT, with its peer
   packages `lodash` 4.18.1, `marked` 4.3.0 and
-  `react-responsive-carousel` 3.2.23, from M5; `minimatch` 11.0.4 put
-  under its build tool's packages, whose own was found vulnerable, and
-  Studio's React given it (D11); `marked` stays at 4, the grid's peer.
+  `react-responsive-carousel` 3.2.23, from M5; `minimatch` 11.0.9 put
+  under its build tool's packages, whose own was found vulnerable, as
+  11.0.4 later was (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4,
+  GHSA-hqmv-qgp3-jx75, fixed in 11.0.8; 11.0.9 its makers' newest
+  published two weeks before, BlueOak-1.0.0, the one the tree's other
+  packages already take), and Studio's React given it (D11); `marked`
+  stays at 4, the grid's peer.
 - **Readiness:** 6.0.3 is its makers' latest stable release.
 - **Use:** a canvas grid that asks for the cells it draws, so the
   backend's pages fill it as it scrolls (R-SAFE-1). A header's click
