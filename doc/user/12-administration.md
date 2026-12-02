@@ -138,7 +138,8 @@ shown as a table, each value as text. Below the charts, the second's:
 **Save Recording…** writes the recording to a file you choose
 ([Appendix D](../appendix/d-files.md#an-activity-recording)). Statement
 texts carry the values written in them, so a recording is written only
-where you choose, its owner's alone. **Open Recording…** shows a
+where you choose, its owner's alone, and only where your organisation's
+policy allows it ([Appendix E](../appendix/e-policy.md)). **Open Recording…** shows a
 recording of a file in place of the connection's, to go back over an
 incident; **Close** and its name return to the connection's.
 

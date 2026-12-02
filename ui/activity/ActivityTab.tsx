@@ -6,6 +6,7 @@
  */
 import { useState } from "react";
 import type { Point, RecordingView, Source, Sources } from "../ipc/activity";
+import { PolicyButton } from "../shell/Locked";
 import { useStore, useStudio } from "../state/store";
 import { DetailView } from "./DetailView";
 import { closeOpened, openRecording, saveRecording, startRecording, stopRecording } from "./recording";
@@ -31,8 +32,8 @@ function Save({ connection, recording }: { readonly connection: number; readonly
   const [told, setTold] = useState("");
   return (
     <>
-      <button
-        type="button"
+      <PolicyButton
+        lock="activityRecordings"
         disabled={!recording}
         onClick={() =>
           void saveRecording(store, connection).then((path) => {
@@ -41,7 +42,7 @@ function Save({ connection, recording }: { readonly connection: number; readonly
         }
       >
         Save Recording…
-      </button>
+      </PolicyButton>
       {told !== "" && <span role="status">{told}</span>}
     </>
   );
