@@ -2084,8 +2084,11 @@ The review checklist:
   own to others; END and CANCEL CONNECTION, SET DATABASE, CREATE, ALTER
   and DROP USER and BACKUP DATABASE, the owner's alone; CREATE ROLE to a
   user of CREATE_ROLE; GRANT and REVOKE of a role it administers, and
-  of a table privilege it holds grantable. A role the server does not
-  have yet, as one for backups, is offered once the views tell it.
+  of a table privilege it holds grantable. A role named BACKUP
+  applicable to the session, which the next release adds for backups
+  and their views, offers BACKUP DATABASE, the restore points and the
+  backups' views, found by name in APPLICABLE_ROLES as MONITOR is, so a
+  server that has it lights them up with no new Studio.
 - **Shown:** what a session may not do is disabled where it stands, with
   a tip naming what grants it ("The database's owner alone", "Needs the
   role MONITOR", "Needs CREATE ROLE"), reachable by the keyboard and
@@ -2109,8 +2112,8 @@ The review checklist:
 - **Chosen:** a default in `settings.json`, and one of each saved
   connection's in `connections.json`, both format 1, changed in place
   (R-FMT-1); one click in the status bar and the View menu switches, by
-  name, of the command registry (D30). New settings, raised with the
-  maintainers in this decision (R-SAFE-6).
+  name, of the command registry (D30). Both approved as new settings on
+  2026-12-02, as the user asked for them (R-SAFE-6).
 - **Rights unchanged:** a view hides what it does not hold and nothing
   more; it grants nothing and takes nothing from the server's word, so
   an owner may work in a calm Developer view and see no monitoring.
@@ -2125,8 +2128,12 @@ The review checklist:
   Windows, the registry's `HKLM\SOFTWARE\Policies\Turborel\Studio`;
   Linux and the other Unix systems, `/etc/turborel-studio/policy.json`.
   Each read as Studio starts and never written; each platform's reader
-  chosen by `cfg` (R-PLAT-2). The readers of the plist and the registry
-  are each a dependency of its own, decided before it is taken (R-DEP-1).
+  chosen by `cfg` (R-PLAT-2).
+- **Readers:** `plist` 1.10.4, MIT, its makers' stable 1.x, for macOS's
+  managed preferences; `windows-registry` 0.6.1, MIT or Apache-2.0,
+  Microsoft's own of the windows-rs project, for the registry. Each is
+  the version Tauri already takes, so the tree gains nothing; approved
+  on 2026-12-02 (R-DEP-1).
 - **Keys,** each named for what it controls, true or absent allowing it
   and false locking it off: `adminActs`, the administration acts;
   `resultExport`, exporting and copying a result's rows;
