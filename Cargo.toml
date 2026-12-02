@@ -49,6 +49,12 @@ keyring-core = "=1.1.0"
 apple-native-keyring-store = { version = "=1.0.2", features = ["keychain"] }
 windows-native-keyring-store = "=1.1.0"
 zbus-secret-service-keyring-store = { version = "=1.0.1", features = ["crypto-rust"] }
+# The managed policy's readers (RULES.md D84), each of its platform alone:
+# plist, MIT, for macOS's managed preferences; windows-registry, MIT or
+# Apache-2.0, Microsoft's own, for Windows's registry. Both the versions
+# Tauri already takes.
+plist = "=1.10.4"
+windows-registry = "=0.6.1"
 # The assistant's calls of its model (RULES.md D55): HTTP on rustls, its
 # crypto aws-lc-rs and its roots the platform's, as reqwest's rustls
 # feature gives; blocking, as the backend's work runs on threads of its
