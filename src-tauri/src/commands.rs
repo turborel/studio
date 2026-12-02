@@ -82,6 +82,7 @@ pub(crate) fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync 
         connections::reconnect,
         connections::cancel_statement,
         connections::run_statement,
+        connections::run_watched,
         connections::fetch_rows,
         connections::close_result,
         connections::result_value,

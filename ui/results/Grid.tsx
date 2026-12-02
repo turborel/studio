@@ -25,6 +25,7 @@ import { menuKey } from "../shell/ContextMenu";
 import { PALETTES, type ThemeName } from "../theme/tokens";
 import type { Editing } from "../state/worksheets";
 import { type Edits, writable } from "./edits";
+import { WATCH_MARKS } from "./watch";
 import { numeric } from "./literals";
 import type { SortKey } from "./requery";
 
@@ -65,6 +66,14 @@ export interface GridProps {
   readonly lobs: readonly string[];
   /** A cell given a value, typed in its editor. */
   readonly onEdit: (cell: Item, value: string) => void;
+  /** What a watched query's latest run changed, marked (RULES.md D80). */
+  readonly marks?: GridMarks | null;
+}
+
+/** The cells a watched query's latest run changed, each `row:column`, and the rows it added (RULES.md D80). */
+export interface GridMarks {
+  readonly cells: ReadonlySet<string>;
+  readonly rows: ReadonlySet<number>;
 }
 
 /** The grid's colours, of Studio's theme. */
@@ -125,6 +134,7 @@ export interface Shown {
   readonly rows: readonly (readonly Cell[])[];
   readonly editing: Editing | null;
   readonly lobs: readonly string[];
+  readonly marks?: GridMarks | null;
 }
 
 /** A cell's value, and how it is marked: undefined for a row added's default. */
@@ -164,8 +174,36 @@ export function editable(shown: Shown, [col, row]: Item): boolean {
   return row >= shown.rows.length || !shown.lobs.includes(`${String(row)}:${String(col)}`);
 }
 
-/** The cell the grid draws at `col`, `row`, in `colours`. */
+/** The mark a watched query's latest run left on cell `col`, `row`, if it left one, and none while rows are edited. */
+function watchMark({ marks, editing }: Shown, [col, row]: Item): string | null {
+  if (marks == null || editing !== null) {
+    return null;
+  }
+  if (marks.rows.has(row)) {
+    return col === 0 ? WATCH_MARKS.added : "";
+  }
+  return marks.cells.has(`${String(row)}:${String(col)}`) ? WATCH_MARKS.changed : null;
+}
+
+/**
+ * The cell the grid draws at `col`, `row`, in `colours`: a cell a watched query's run changed, and each cell of a row
+ * it added, on the colour of a change, the cell marked `Δ`, the row's first `+`, so not by colour alone (R-UI-2).
+ */
 export function gridCell(shown: Shown, cell: Item, colours: CellColours): GridCell {
+  const watched = watchMark(shown, cell);
+  const drawn = gridCellOf(shown, cell, colours);
+  if (watched === null || drawn.kind !== GridCellKind.Text) {
+    return drawn;
+  }
+  return {
+    ...drawn,
+    displayData: watched === "" ? drawn.displayData : `${watched} ${drawn.displayData}`,
+    themeOverride: { ...drawn.themeOverride, bgCell: colours.changed },
+  };
+}
+
+/** The cell the grid draws at `col`, `row`, in `colours`, of its value and its edits. */
+function gridCellOf(shown: Shown, cell: Item, colours: CellColours): GridCell {
   const { value, mark } = valueAt(shown, cell);
   const info = shown.columns[cell[0]];
   const right = info !== undefined && numeric(info);
@@ -232,16 +270,16 @@ function shownTheme(): ThemeName {
 
 /** The grid's cells, of the theme `name`'s colours. */
 function useContent(props: GridProps, name: ThemeName): (cell: Item) => GridCell {
-  const { columns, rows, editing, lobs } = props;
+  const { columns, rows, editing, lobs, marks } = props;
   const palette = PALETTES[name];
   return useCallback(
     (cell: Item) =>
-      gridCell({ columns, rows, editing, lobs }, cell, {
+      gridCell({ columns, rows, editing, lobs, marks: marks ?? null }, cell, {
         muted: palette.textMuted,
         changed: palette.selection,
         removed: palette.danger,
       }),
-    [columns, rows, editing, lobs, palette],
+    [columns, rows, editing, lobs, marks, palette],
   );
 }
 

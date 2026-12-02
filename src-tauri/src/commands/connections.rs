@@ -91,6 +91,19 @@ pub(crate) async fn run_statement(
     blocking(&studio, move |m| m.run_with(connection, (&sql, &values.unwrap_or_default()), confirmed)).await
 }
 
+/// Runs a watched query (RULES.md D80) through its connection's guards,
+/// never confirmed: refused unless it is one query that reads, before it
+/// reaches the worker; its dynamic parameters given `values`.
+#[tauri::command]
+pub(crate) async fn run_watched(
+    studio: State<'_, Studio>,
+    connection: ConnectionId,
+    sql: String,
+    values: Option<Vec<Option<String>>>,
+) -> Result<RunAnswer> {
+    blocking(&studio, move |m| m.run_watched(connection, (&sql, &values.unwrap_or_default()))).await
+}
+
 /// Rows of a result.
 #[tauri::command]
 pub(crate) async fn fetch_rows(
