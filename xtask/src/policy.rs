@@ -8,8 +8,10 @@
 use crate::error::Result;
 
 /// The variable that runs the tests of the platform's own policy.
+#[cfg(any(target_os = "macos", windows))]
 const VARIABLE: &str = "STUDIO_TEST_MANAGED_POLICY";
 /// The tests run, by the part of their name they share.
+#[cfg(any(target_os = "macos", windows))]
 const TESTS: &str = "a_forced_policy_is_read";
 
 /// Runs the reader's test of the platform's own policy: the policy
@@ -18,6 +20,7 @@ const TESTS: &str = "a_forced_policy_is_read";
 /// # Errors
 ///
 /// A step that fails; on a platform of no such place, a refusal.
+#[cfg(any(target_os = "macos", windows))]
 pub fn managed_policy() -> Result<()> {
     platform::write()?;
     let tested = crate::command::run(
@@ -93,19 +96,15 @@ mod platform {
     }
 }
 
-/// Elsewhere: no policy's place a test may write, as Linux's reader is
-/// tested on files of its own.
+/// Refuses, elsewhere: no policy's place a test may write, as Linux's
+/// reader is tested on files of its own.
+///
+/// # Errors
+///
+/// Always, saying why.
 #[cfg(not(any(target_os = "macos", windows)))]
-mod platform {
-    use crate::error::{Result, fail};
-
-    /// Refuses.
-    pub fn write() -> Result<()> {
-        fail("managed-policy runs on macOS and Windows alone: Linux's policy file is read by the unit tests, of files of their own")
-    }
-
-    /// Nothing was written.
-    pub fn remove() -> Result<()> {
-        Ok(())
-    }
+pub fn managed_policy() -> Result<()> {
+    crate::error::fail(
+        "managed-policy runs on macOS and Windows alone: Linux's policy file is read by the unit tests, of files of their own",
+    )
 }
