@@ -25,6 +25,7 @@ import { StatusBar } from "./shell/StatusBar";
 import { Toolbar } from "./shell/Toolbar";
 import { checkAfterWake, loadAll, told } from "./state/actions";
 import { keepAsChanged, restoreWorksheets } from "./state/worksheets";
+import { watchQueries } from "./state/watching";
 import { BuilderDialog } from "./builder/BuilderDialog";
 import { DataDialog } from "./data/DataDialog";
 import { FavouriteDialog, FoldersDialog, GuardDialog, HistoryDialog, ValuesDialog } from "./worksheet/dialogs";
@@ -37,6 +38,7 @@ import { AssistantSettingsDialog } from "./assistant/AssistantSettings";
 import { JoinDialog, LiveSettingsDialog } from "./live/LiveDialogs";
 import { RecordsDialog } from "./live/RecordsDialog";
 import { takeLink } from "./shell/links";
+import { useActivityRecording } from "./activity/recording";
 import { SecurityDialog } from "./admin/SecurityDialog";
 import { ConnectLinkDialog } from "./shell/ConnectLinkDialog";
 import { useLiveSync } from "./live/sync";
@@ -71,11 +73,13 @@ function useSystemDark(): boolean {
 /** Loads the state, and runs what the backend, the menus, the keys and waking tell. */
 function useWiring(context: CommandContext): void {
   const { store } = context;
+  useActivityRecording(store);
   useEffect(() => {
     void loadAll(store);
     void takeLink(store);
     void restoreWorksheets(store);
     const keeping = keepAsChanged(store);
+    const watching = watchQueries(store);
     const events = onStudioEvent((event) => {
       told(store, event);
     });
@@ -97,6 +101,7 @@ function useWiring(context: CommandContext): void {
       document.removeEventListener("visibilitychange", woke);
       window.removeEventListener("online", woke);
       keeping();
+      watching();
     };
   }, [store, context]);
   useKeys(context);

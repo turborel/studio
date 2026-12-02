@@ -1,0 +1,116 @@
+/**
+ * Activity's commands (RULES.md D76): a connection's activity recorded on
+ * a monitoring connection of its own, read each second, its points and the
+ * sessions and statements behind each; saved to a file, and opened again.
+ */
+import { invoke } from "@tauri-apps/api/core";
+
+/** What the server lets a recording read. */
+export interface Sources {
+  /** SERVER's counts, which its owner sees. */
+  readonly server: boolean;
+  /** SERVER's rows read and written, which newer servers count. */
+  readonly rows: boolean;
+  /** CONNECTIONS: a server's, not an embedded database's. */
+  readonly sessions: boolean;
+}
+
+/** A second of the timeline, each count since the point before. */
+export interface Point {
+  /** When it was read, in milliseconds since 1970. */
+  readonly at: number;
+  /** The milliseconds since the point before; 0 of the first. */
+  readonly intervalMs: number;
+  readonly calls: number | null;
+  readonly running: number;
+  readonly idle: number;
+  readonly waitingLock: number;
+  readonly waitingIo: number;
+  readonly waitingWorker: number;
+  /** Whether the sessions were read. */
+  readonly sessions: boolean;
+  readonly workersBusy: number | null;
+  readonly statementsWaiting: number | null;
+  readonly committed: number | null;
+  readonly rolledBack: number | null;
+  readonly rowsRead: number | null;
+  readonly rowsWritten: number | null;
+}
+
+/** A session behind a second. */
+export interface SessionAt {
+  readonly id: string;
+  readonly user: string | null;
+  readonly state: string;
+  readonly application: string | null;
+  readonly text: string | null;
+  readonly statementBegan: string | null;
+  readonly transactionBegan: string | null;
+  readonly waitingOn: string | null;
+  readonly lockName: string | null;
+  readonly lockHolder: string | null;
+}
+
+/** A statement run in a second, its counts those of the second. */
+export interface StatementAt {
+  readonly id: string;
+  readonly user: string;
+  readonly text: string | null;
+  readonly calls: number;
+  readonly micros: number;
+  readonly rowsRead: number;
+}
+
+/** The sessions and statements behind a second. */
+export interface Detail {
+  readonly at: number;
+  readonly sessions: readonly SessionAt[];
+  readonly sessionsCut: boolean;
+  readonly statements: readonly StatementAt[];
+  readonly statementsCut: boolean;
+}
+
+/** Which recording is read: a connection's, or the one opened of a file. */
+export type Source = { readonly kind: "connection"; readonly connection: number } | { readonly kind: "file" };
+
+/** A recording: its name, what it could read, and its points. */
+export interface RecordingView {
+  readonly name: string;
+  readonly sources: Sources;
+  readonly points: readonly Point[];
+}
+
+/** Begins recording `connection`'s activity, or goes on: what its server lets it read. */
+export function activityStart(connection: number): Promise<Sources> {
+  return invoke<Sources>("activity_start", { connection });
+}
+
+/** Reads `connection`'s second now, and gives its point. */
+export function activitySample(connection: number): Promise<Point> {
+  return invoke<Point>("activity_sample", { connection });
+}
+
+/** The recording `source` names, named `name` if a connection's. */
+export function activityView(source: Source, name: string): Promise<RecordingView> {
+  return invoke<RecordingView>("activity_view", { source, name });
+}
+
+/** The sessions and statements behind the second at `at`, or the latest before it. */
+export function activityDetail(source: Source, at: number): Promise<Detail | null> {
+  return invoke<Detail | null>("activity_detail", { source, at });
+}
+
+/** Ends `connection`'s recording. */
+export function activityStop(connection: number): Promise<null> {
+  return invoke<null>("activity_stop", { connection });
+}
+
+/** Saves `connection`'s recording to the file the platform's dialog chooses: its path, or null. */
+export function activitySave(connection: number, name: string): Promise<string | null> {
+  return invoke<string | null>("activity_save", { connection, name });
+}
+
+/** Opens the recording of the file the platform's dialog chooses, or null. */
+export function activityOpen(): Promise<RecordingView | null> {
+  return invoke<RecordingView | null>("activity_open");
+}

@@ -100,6 +100,12 @@ pub enum Event {
     /// The user asked to quit: the window asks how each open transaction
     /// ends, then quits (RULES.md D59).
     QuitAsked,
+    /// The window was minimised or hidden, or shown again (RULES.md D81).
+    #[serde(rename_all = "camelCase")]
+    Window {
+        /// Whether it is shown now.
+        shown: bool,
+    },
 }
 
 /// What the backend tells its events to.

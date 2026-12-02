@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-activity-detail"
+description = "Enables the activity_detail command without any pre-configured scope."
+commands.allow = ["activity_detail"]
+
+[[permission]]
+identifier = "deny-activity-detail"
+description = "Denies the activity_detail command without any pre-configured scope."
+commands.deny = ["activity_detail"]

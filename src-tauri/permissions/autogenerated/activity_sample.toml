@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-activity-sample"
+description = "Enables the activity_sample command without any pre-configured scope."
+commands.allow = ["activity_sample"]
+
+[[permission]]
+identifier = "deny-activity-sample"
+description = "Denies the activity_sample command without any pre-configured scope."
+commands.deny = ["activity_sample"]

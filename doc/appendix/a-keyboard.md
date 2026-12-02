@@ -75,6 +75,9 @@ others keeping those below, on every platform:
 | Pin Tab | Worksheet | | |
 | Close Worksheet | Worksheet | Cmd+Alt+W | Ctrl+Alt+W |
 | Close Other Worksheets | Worksheet | | |
+| Watch Query | Worksheet | | |
+| Pause or Resume Watching | Worksheet | | |
+| Stop Watching | Worksheet | | |
 | Continue | Debug | F8 | F8 |
 | Step Into | Debug | F11 | F11 |
 | Step Over | Debug | F10 | F10 |
