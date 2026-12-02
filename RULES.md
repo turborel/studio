@@ -494,7 +494,9 @@ The review checklist:
 - **Below 100 %:** the program's `main` and `run` open the platform's
   window, which no test can; the keychain's test touches the platform's
   own keychain, so it runs where CI or a person sets
-  `STUDIO_TEST_KEYCHAIN` (D16); `ui/main.tsx` only mounts the window,
+  `STUDIO_TEST_KEYCHAIN` (D16); the managed policy's readers of the
+  platform's place run on CI's macOS and Windows runners alone, by
+  `cargo xtask managed-policy` (D84); `ui/main.tsx` only mounts the window,
   which the tests render themselves.
 - *Why:* untested code is where the defects are.
 
@@ -2204,6 +2206,12 @@ The review checklist:
   organisation" where it stands. The user can change none of it.
 - **Documented:** each key and an example of each platform's form in the
   manual, as each Studio file is (R-FMT-2).
+- **Checked:** each reader's mapping to the policy on every platform;
+  and, on CI's macOS and Windows runners, the real reader of the
+  platform's place, by `cargo xtask managed-policy`, which writes a
+  policy there as an administrator, runs the test
+  `STUDIO_TEST_MANAGED_POLICY` gates, and removes the policy whether it
+  passed or not.
 - *Why:* a team decides what its machines offer, whatever a database
   grants each person.
 ---

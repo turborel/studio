@@ -51,3 +51,28 @@ fn a_key_past_its_bound_locks_nothing() {
     assert_eq!(read.policy, Policy::default());
     assert!(read.unreadable.is_some_and(|t| t.contains(&format!("more than {MAX_VALUES} values"))));
 }
+
+/// The variable that runs the test of the registry's policy on this
+/// machine, set and not empty: `cargo xtask managed-policy` sets it, having
+/// written the policy's key as an administrator, as CI's Windows runner may.
+#[cfg(windows)]
+const FORCED_VARIABLE: &str = "STUDIO_TEST_MANAGED_POLICY";
+
+/// [DESIGN] D84 [STUDIO Windows]: the registry's policy `cargo xtask
+/// managed-policy` writes is read as the policy: adminActs and
+/// productionWrites, DWORDs of 0, lock; assistant, of the wrong type, is
+/// told and ignored; the values not written lock nothing. Skipped, saying
+/// so, unless `STUDIO_TEST_MANAGED_POLICY` is set.
+#[cfg(windows)]
+#[test]
+fn a_forced_policy_is_read() {
+    if std::env::var(FORCED_VARIABLE).map_or(true, |set| set.is_empty()) {
+        println!("skipped: {FORCED_VARIABLE} is not set, so no policy is written here");
+        return;
+    }
+    let read = super::machine();
+    assert_eq!(read.policy, Policy { admin_acts: false, production_writes: false, ..Policy::default() });
+    assert_eq!(read.unreadable, None);
+    assert_eq!(read.logged.len(), 1, "{:?}", read.logged);
+    assert!(read.logged.iter().all(|l| l.contains("assistant") && l.contains("not a DWORD")), "{:?}", read.logged);
+}

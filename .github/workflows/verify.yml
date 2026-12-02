@@ -63,6 +63,12 @@ jobs:
           TURBOREL_TEST_SERVER: ${{ runner.os == 'Linux' && 'docker:ghcr.io/turborel/turborel:nightly' || '' }}
           STUDIO_TEST_KEYCHAIN: ${{ runner.os != 'Linux' && '1' || '' }}
         run: cargo xtask verify
+      # The managed policy's reader of the platform's own place (RULES.md
+      # D84): a policy written as an administrator, read, and removed.
+      - name: The managed policy
+        if: runner.os != 'Linux'
+        timeout-minutes: 20
+        run: cargo xtask managed-policy
       - name: The application builds
         timeout-minutes: 60
         run: npm exec -- tauri build --debug --no-bundle
