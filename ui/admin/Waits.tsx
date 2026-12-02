@@ -4,6 +4,7 @@
  * worker, with the lock and the session that holds it; that session
  * ended by End Connection, through the guards as every act is.
  */
+import { PolicyButton } from "../shell/Locked";
 import type { ViewRows } from "../ipc/admin";
 
 /** The columns of CONNECTIONS a wait is read of. */
@@ -63,14 +64,14 @@ export function Waits({ sessions, end }: { readonly sessions: ViewRows; readonly
         <li key={w.id}>
           <span title={w.statement ?? undefined}>{told(w)}</span>
           {w.holder !== null && end !== null && (
-            <button
-              type="button"
+            <PolicyButton
+              lock="adminActs"
               onClick={() => {
                 end(Number(w.holder));
               }}
             >
               End Connection {w.holder}
-            </button>
+            </PolicyButton>
           )}
         </li>
       ))}

@@ -4,6 +4,7 @@
  * default; the database's the owner's alone, withheld with its tip by the
  * session's standing (D82).
  */
+import { PolicyButton } from "../shell/Locked";
 import { useId, useState } from "react";
 import { useStore } from "../state/store";
 import { runAct } from "./admin";
@@ -27,19 +28,19 @@ function SetButtons(props: {
     <div className="dialog-buttons">
       {acts.map(([label, database, toDefault]) => {
         const why = database ? props.database : null;
-        return (
-          <button
+        return why === null ? (
+          <PolicyButton
             key={label}
-            type="button"
+            lock="adminActs"
             disabled={!database && !props.sessionSettable}
-            aria-disabled={why === null ? undefined : true}
-            aria-describedby={why === null ? undefined : tip}
             onClick={() => {
-              if (why === null) {
-                props.set(database, toDefault);
-              }
+              props.set(database, toDefault);
             }}
           >
+            {label}
+          </PolicyButton>
+        ) : (
+          <button key={label} type="button" aria-disabled aria-describedby={tip}>
             {label}
           </button>
         );

@@ -164,6 +164,11 @@ environment, and is not saved.
 Studio registers its scheme as it is installed: on macOS by its
 bundle, on Windows and Linux by its installer.
 
+A machine's managed policy may turn connection links off
+([Appendix E](../appendix/e-policy.md)): every connection's link is
+then refused, and its confirmation says "The link is refused: Turned
+off by your organisation", with no **Connect**.
+
 ## The explorer's connections
 
 At the top of the explorer is its toolbar, a row of icons, each named
@@ -228,6 +233,14 @@ A connection set **Read-only** begins each transaction READ ONLY, so the
 server refuses a change; and Studio refuses, before sending it, a
 statement that may change the database, or that makes a transaction
 READ WRITE (SQLSTATE 25006).
+
+A machine's managed policy may turn production writes off
+([Appendix E](../appendix/e-policy.md)): every production connection
+then begins each transaction READ ONLY and refuses a statement that may
+write, as a read-only one does, whatever its own setting. The connection
+dialog says "Turned off by your organisation" under **Read-only** while
+the environment is Production, and the status bar says "Writes: Turned
+off by your organisation".
 
 Every statement Studio runs on a connection goes through its guards.
 

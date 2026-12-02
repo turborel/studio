@@ -167,7 +167,7 @@ fn a_scan_is_refused_or_asked_by_the_connection() {
     assert!(refused.message.contains("line 1 may write"), "{refused}");
     let reads = scan("SELECT * FROM T;\nVALUES (2);".as_bytes()).unwrap();
     assert_eq!(read_only.judge_scan(&reads).unwrap(), None);
-    let production = Guards { environment: Environment::Production, read_only: false };
+    let production = Guards { environment: Environment::Production, read_only: false, locked: false };
     let inserts = scan("INSERT INTO T VALUES (1);".as_bytes()).unwrap();
     assert_eq!(Guards::default().judge_scan(&inserts).unwrap(), None);
     assert!(production.judge_scan(&inserts).unwrap().unwrap().production);

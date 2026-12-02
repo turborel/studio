@@ -23,7 +23,7 @@ the manuals describe the release they come with.
 | Volume | For | |
 |---|---|---|
 | [I. User's Guide](user/README.md) | Anyone who works with a Turborel database through Studio | Installing, connections, the Object Explorer, worksheets, results, editing data, schema modeling, the analyzer, the assistant, live sessions and administration, chapter by chapter |
-| [Appendices](appendix/README.md) | Everyone | Keyboard shortcuts, settings and versions |
+| [Appendices](appendix/README.md) | Everyone | Keyboard shortcuts, settings, versions, files and the managed policy |
 
 Read the User's Guide from the start to learn Studio; turn to the
 appendices to look a thing up.

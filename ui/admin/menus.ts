@@ -4,10 +4,13 @@
  * password changed, its leave to create roles, a role granted, and the
  * user dropped; of a role, granted or revoked, and dropped. Each drop is
  * marked as one that destroys, and asks first as the guards do. What the
- * session's standing does not allow is withheld with its tip (D82).
+ * session's standing does not allow is withheld with its tip (D82); each
+ * is an act the managed policy may turn off, and says so where it stands
+ * (D84).
  */
 import { namer } from "../data/ddl";
 import type { MenuEntry, MenuItem } from "../shell/ContextMenu";
+import { lockedEntry } from "../shell/Locked";
 import { show } from "../state/actions";
 import type { Store } from "../state/store";
 import { runAct } from "./admin";
@@ -33,9 +36,14 @@ function sqlName(store: Store, name: string): string {
   return namer(store.current().reservedWords)(name);
 }
 
+/** `items`, each an act, turned off where the managed policy locks the acts off. */
+function acts(store: Store, items: readonly MenuItem[]): MenuItem[] {
+  return items.map((item) => (item === "separator" ? item : lockedEntry(store, "adminActs", item)));
+}
+
 /** The menu of the explorer's Users and Roles. */
 export function securityMenu(store: Store, connection: number): MenuItem[] {
-  return [
+  return acts(store, [
     offered(store, connection, "owner", {
       label: "New User…",
       icon: "newUser",
@@ -46,7 +54,7 @@ export function securityMenu(store: Store, connection: number): MenuItem[] {
       icon: "role",
       run: openSecurity(store, connection, { kind: "createRole" }),
     }),
-  ];
+  ]);
 }
 
 /** The menu of user `name`. */
@@ -54,7 +62,7 @@ export function userMenu(store: Store, connection: number, name: string): MenuIt
   const user = sqlName(store, name);
   const security = store.current().catalogs[connection]?.security;
   const mayCreate = security?.users.find((u) => u.name === name)?.createRole === true;
-  return [
+  return acts(store, [
     offered(store, connection, "owner", {
       label: "Change Password…",
       icon: "key",
@@ -77,13 +85,13 @@ export function userMenu(store: Store, connection: number, name: string): MenuIt
       destructive: true,
       run: () => void runAct(store, connection, { kind: "dropUser", name: user }),
     }),
-  ];
+  ]);
 }
 
 /** The menu of role `name`. */
 export function roleMenu(store: Store, connection: number, name: string): MenuItem[] {
   const role = sqlName(store, name);
-  return [
+  return acts(store, [
     offered(
       store,
       connection,
@@ -108,7 +116,7 @@ export function roleMenu(store: Store, connection: number, name: string): MenuIt
       },
       name,
     ),
-  ];
+  ]);
 }
 
 /** The menu of user or role `of`. */

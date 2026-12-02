@@ -1,0 +1,31 @@
+/*
+ * What the managed policy turns off (D84): the control stays focusable,
+ * muted, its tip shown as text beside it while it is hovered or focused,
+ * and named to a screen reader always; no motion.
+ */
+[data-locked] {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.locked-tip {
+  display: none;
+  position: absolute;
+  z-index: 40;
+  padding: 2px 6px;
+  font-size: 0.85em;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+
+[data-locked]:hover + .locked-tip,
+[data-locked]:focus-visible + .locked-tip {
+  display: inline-block;
+}
+
+.locked-note {
+  color: var(--text-muted);
+}

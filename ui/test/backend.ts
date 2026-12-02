@@ -5,7 +5,7 @@
  */
 import { mockIPC } from "@tauri-apps/api/mocks";
 import type { SessionState } from "../ipc/connections";
-import { DEFAULT_SETTINGS } from "../ipc/preferences";
+import { DEFAULT_SETTINGS, NO_POLICY } from "../ipc/preferences";
 
 /** The import formats, as the backend's plug-ins offer them (RULES.md D68). */
 export const IMPORT_FORMATS = [
@@ -58,6 +58,7 @@ export const SESSION: SessionState = {
 /** The answers every test starts from. */
 const DEFAULTS: Record<string, Handler> = {
   load_settings: () => DEFAULT_SETTINGS,
+  managed_policy: () => ({ policy: NO_POLICY, unreadable: null }),
   save_settings: () => null,
   list_saved_connections: () => ({ connections: [], recent: [] }),
   keychain_status: () => ({ available: true, reason: null }),

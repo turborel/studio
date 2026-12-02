@@ -73,7 +73,7 @@ pub(crate) async fn open_saved_connection(studio: State<'_, Studio>, id: String,
     let (saved, manager) = (Arc::clone(&studio.saved), Arc::clone(&studio.connections));
     tauri::async_runtime::spawn_blocking(move || {
         let connection = saved.get(&id)?;
-        let guards = Guards { environment: connection.environment, read_only: connection.read_only };
+        let guards = Guards { environment: connection.environment, read_only: connection.read_only, locked: false };
         if let Some(embedded) = &connection.embedded {
             let opened = manager.open_embedded(&embedded.spec(), guards)?;
             saved.used(&id)?;

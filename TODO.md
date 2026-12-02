@@ -68,15 +68,24 @@ Code never cites this file (R-DOC-5).
 What the window offers, built in slices, each a pull request with its
 manual, tests and README (D82, D83, D84):
 
-2. The activity recorder and the cluster view, once they are in main,
-   taking the standing as the monitor's tabs do: each view the session
-   cannot read withheld with its tip and not read, and the recorder of
-   a session that sees only its own sessions saying so before it starts
-   (D82).
-3. The managed policy on Linux, `/etc/turborel-studio/policy.json`, its
-   keys and its locks shown "Turned off by your organisation".
-4. The managed policy on macOS and Windows, once the readers of the
-   managed preferences and the registry are decided (R-DEP-1).
+2. The activity recorder and the cluster view taking the standing as the
+   monitor's tabs do: each view the session cannot read withheld with
+   its tip and not read, and the recorder of a session that sees only
+   its own sessions saying so before it starts (D82).
+
+- Waiting on Turborel: how a database spread over many nodes splits its
+  data into ranges, as a view of the Information Schema. With it, the
+  monitor's Replication tab shows each range, its leader and its
+  replicas, and the page masters, read again at the monitor's interval,
+  a range split or moved said in words as a member's role is (D79), in
+  place of its "needs a newer server".
+
+- Waiting on Turborel: a running statement's progress, as CONNECTIONS or
+  a view of its own tells it, the rows read so far and the plan's
+  estimate, and of a query spread over several nodes, each node's. With
+  it, Activity's statements running long show the rows read against the
+  estimate, as a share and in words, and each node's beside its address,
+  in place of saying they need a newer server (RULES.md D77).
 
 ## M12 Polish and the security audit
 

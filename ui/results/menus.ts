@@ -2,7 +2,9 @@
  * The context menus of a result's grid (RULES.md D53): of a cell, copy in
  * each format, filter by its value, sort by its column, hide or freeze
  * columns, view its value or its row, edit the rows, set it to NULL, and
- * export the cells selected; of a header, sort, hide and freeze.
+ * export the cells selected; of a header, sort, hide and freeze. Copying
+ * and exporting say so in their rows while the managed policy turns them
+ * off (D84).
  */
 import { CompactSelection, type GridSelection, type Item } from "@glideapps/glide-data-grid";
 import { saveTextFile } from "../ipc/catalog";
@@ -10,6 +12,7 @@ import { attempt } from "../state/actions";
 import type { Store } from "../state/store";
 import type { RunResult } from "../state/worksheets";
 import type { MenuEntry, MenuItem } from "../shell/ContextMenu";
+import { lockedEntry } from "../shell/Locked";
 import { type Chosen, chosenCells, copyCells, insertTable, queryOf, requery, requeryable } from "./actions";
 import { COPY_FORMATS, copied, type CopyFormat } from "./copy";
 import { editCell } from "./edits";
@@ -53,7 +56,7 @@ function acted({ run, view }: MenuParts, cell: Item): Chosen {
 function copyItems(store: Store, parts: MenuParts, chosen: Chosen): MenuItem[] {
   const copy = (format: CopyFormat, headers: boolean) => () =>
     copyCells(store, parts.id, parts.run.id, { format, headers }, chosen);
-  return [
+  const items: MenuEntry[] = [
     { label: "Copy", icon: "copy", key: "Mod+C", run: copy("tsv", false) },
     { label: "Copy with Headers", icon: "copy", run: copy("tsv", true) },
     {
@@ -62,6 +65,7 @@ function copyItems(store: Store, parts: MenuParts, chosen: Chosen): MenuItem[] {
       items: COPY_FORMATS.map(([format, name]) => ({ label: name, run: copy(format, true) })),
     },
   ];
+  return items.map((item) => lockedEntry(store, "resultExport", item));
 }
 
 /** The items that sort by column `column` on the server. */
@@ -166,7 +170,11 @@ export function cellMenu(store: Store, parts: MenuParts, cell: Item): MenuItem[]
       },
     },
     "separator",
-    { label: "Export Selection…", icon: "export", run: () => exportChosen(store, run, chosen) },
+    lockedEntry(store, "resultExport", {
+      label: "Export Selection…",
+      icon: "export",
+      run: () => exportChosen(store, run, chosen),
+    }),
   ];
 }
 

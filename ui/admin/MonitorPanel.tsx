@@ -6,11 +6,12 @@
  * the costliest first; the tables' and indexes' sizes and use; the
  * server's counters, drawn over the time the panel is open; the jobs; the files; the
  * memory's reservations; the backups, archived segments and restore
- * points; the replica group; the settings, each set for the session or
+ * points; the replica group, its members as nodes (D79); the settings, each set for the session or
  * the database, or given its default; and the plug-ins, an embedded
  * database's as Studio gave them (D59), and the extensions. A tab or act
  * the session's standing does not allow is withheld with its tip, and its
- * views are not read (D82).
+ * views are not read (D82); each act says so where it stands while the
+ * managed policy turns the acts off (D84).
  */
 import { useEffect, useId, useMemo, useState } from "react";
 import type { ViewName } from "../ipc/admin";
@@ -19,7 +20,9 @@ import type { ColumnInfo, Standing } from "../ipc/connections";
 import { chartData } from "../results/chart";
 import { Drawing, Legend } from "../results/ChartView";
 import { isStudioError } from "../state/actions";
+import { readEvery, useWindowShown } from "../state/shown";
 import { useStudio } from "../state/store";
+import { Replication } from "./Replication";
 import { PlugIns } from "./PlugIns";
 import { Sessions } from "./Sessions";
 import { Settings } from "./Settings";
@@ -170,6 +173,11 @@ function Statistics(props: {
   );
 }
 
+/** The replica group's rows as a table (D79's table view). */
+function replicaTable(read: Read) {
+  return <RowsTable read={read} label="Replica group" />;
+}
+
 /** The tab `tab`'s content. */
 function TabContent({
   tab,
@@ -205,7 +213,7 @@ function TabContent({
     case "backups":
       return <Views connection={connection} tick={tick} views={BACKUP_VIEWS} />;
     case "replication":
-      return <Views connection={connection} tick={tick} views={[["replicas", "Replica group"]]} />;
+      return <Replication connection={connection} tick={tick} table={replicaTable} />;
     case "statements":
     case "tables":
       return <Statistics tab={tab} connection={connection} tick={tick} />;
@@ -220,9 +228,11 @@ function TabContent({
   }
 }
 
-/** Reads again each `every` seconds, and as asked: the tick that says when. */
-function useTick(every: number): [number, () => void] {
+/** Reads again each `chosen` seconds, at least each 10 while the window is not shown (RULES.md D81), and as asked: the tick that says when. */
+function useTick(chosen: number): [number, () => void] {
   const [tick, setTick] = useState(0);
+  // Every tab reads less while no one can see the window (RULES.md D81).
+  const every = readEvery(chosen, useWindowShown());
   useEffect(() => {
     if (every === 0) {
       return undefined;

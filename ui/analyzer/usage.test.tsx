@@ -1,8 +1,9 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, screen } from "@testing-library/react";
 import { SESSION } from "../test/backend";
 import type { ViewRows } from "../ipc/admin";
 import { Waits, waitsOf } from "../admin/Waits";
 import { catalogBackend, opened, refused, settle, within } from "../test/catalog";
+import { Store } from "../state/store";
 import { MAX_STATEMENTS, TopStatements, Usage } from "./Usage";
 
 afterEach(cleanup);
@@ -173,7 +174,7 @@ describe("the monitor's waits", () => {
     };
     expect(waitsOf(sessions).map((w) => w.id)).toEqual(["2", "3", "4"]);
     const ended: number[] = [];
-    render(<Waits sessions={sessions} end={(id) => ended.push(id)} />);
+    within(new Store(), <Waits sessions={sessions} end={(id) => ended.push(id)} />);
     expect(screen.getByRole("list", { name: "Waits" }).textContent).toContain(
       "Session 2 waits on a lock of ANN.T, held by session 1",
     );
@@ -182,7 +183,7 @@ describe("the monitor's waits", () => {
     fireEvent.click(screen.getByRole("button", { name: "End Connection 1" }));
     expect(ended).toEqual([1]);
     cleanup();
-    render(<Waits sessions={{ ...sessions, rows: [row("1", null, null, null)] }} end={() => undefined} />);
+    within(new Store(), <Waits sessions={{ ...sessions, rows: [row("1", null, null, null)] }} end={() => undefined} />);
     expect(screen.getByText("No session waits.")).toBeTruthy();
   });
 });

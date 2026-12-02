@@ -3,12 +3,14 @@
 //! Each link the platform opens Studio by is read by the backend, kept
 //! until the window takes it, and told the window, which opens the join
 //! dialog filled in, or a connection's confirmation. Nothing joins or
-//! connects until the user says.
+//! connects until the user says; a connection's link is refused where the
+//! managed policy turns connection links off (D84).
 
 use tauri::{AppHandle, Emitter, Manager, Runtime};
 use tauri_plugin_deep_link::DeepLinkExt;
 use turborel_studio_core::events::Event;
-use turborel_studio_core::links::opened;
+use turborel_studio_core::links::opened_under;
+use turborel_studio_core::policy;
 
 use crate::state::{EVENT, Studio};
 
@@ -21,10 +23,13 @@ pub(crate) fn forward<R: Runtime>(app: &AppHandle<R>) {
     }
 }
 
-/// Takes in the link `url`: read, kept until the window takes it, and
-/// told it.
+/// Takes in the link `url`: read under the managed policy, kept until the
+/// window takes it, and told it (RULES.md D84).
 pub(crate) fn taken_in<R: Runtime>(app: &AppHandle<R>, url: &str) {
-    let opened = opened(url);
+    // Before the state is held, the policy is read again, so no link
+    // passes a lock for being early.
+    let locks = app.try_state::<Studio>().map_or_else(|| policy::machine().policy, |s| s.connections.policy());
+    let opened = opened_under(url, locks);
     if let Some(studio) = app.try_state::<Studio>() {
         *studio.link.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = Some(opened.clone());
     }

@@ -4,7 +4,9 @@
  * table's privileges granted or revoked. Each act's statement is written
  * by the backend and run through the connection's guards; a password is
  * sent once and kept nowhere. A grant or revoke the session's standing or
- * the table's privileges do not allow is withheld with its tip (D82).
+ * the table's privileges do not allow is withheld with its tip (D82); the
+ * managed policy may turn the acts off, which the dialog says above its
+ * buttons (D84).
  */
 import { useEffect, useId, useState } from "react";
 import type { Act, Privilege } from "../ipc/admin";
@@ -13,6 +15,7 @@ import { show } from "../state/actions";
 import { loadTable } from "../state/catalog";
 import { useStore, useStudio } from "../state/store";
 import { Modal } from "../shell/Modal";
+import { LOCKED, lockedProps } from "../shell/Locked";
 import { runAct } from "./admin";
 import { type PrivilegeName, folded, grantWithheld, revokeWithheld, useStanding, withheld } from "./standing";
 
@@ -108,10 +111,12 @@ function ActOf({ button, act }: { readonly button: ActButton; readonly act: (a: 
   );
 }
 
-/** The dialog's buttons, each an act, and what the last told. */
+/** The dialog's buttons, each an act, and what the last told; each turned off, saying so, where the managed policy locks the acts off (D84). */
 function Acts(props: { readonly connection: number; readonly acts: readonly ActButton[] }) {
   const store = useStore();
   const [told, setTold] = useState("");
+  const locked = !useStudio((s) => s.policy.adminActs);
+  const tip = useId();
   const close = () => {
     show(store, null);
   };
@@ -126,13 +131,24 @@ function Acts(props: { readonly connection: number; readonly acts: readonly ActB
   return (
     <>
       {told !== "" && <p role="status">{told}</p>}
+      {locked && (
+        <p id={tip} className="locked-note">
+          {LOCKED}
+        </p>
+      )}
       <div className="dialog-buttons">
         <button type="button" onClick={close}>
           Cancel
         </button>
-        {props.acts.map((button) => (
-          <ActOf key={button[0]} button={button} act={(a) => void act(a)} />
-        ))}
+        {props.acts.map((button) =>
+          locked ? (
+            <button key={button[0]} type="button" {...lockedProps(tip)}>
+              {button[0]}
+            </button>
+          ) : (
+            <ActOf key={button[0]} button={button} act={(a) => void act(a)} />
+          ),
+        )}
       </div>
     </>
   );

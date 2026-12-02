@@ -39,7 +39,8 @@
   outline: none;
 }
 
-.context-item:disabled {
+.context-item:disabled,
+.context-item[aria-disabled="true"] {
   color: var(--text-muted);
 }
 
@@ -48,10 +49,9 @@
   color: var(--text-muted);
 }
 
-/* Why an item is withheld, as text beside it, never colour alone (R-UI-2, D82). */
-.context-why {
-  display: block;
-  padding: 0 10px 4px 36px;
+/* Why an item is withheld, the standing's (D82) or the policy's (D84), under its name, never colour alone (R-UI-2). */
+.context-tip {
+  grid-column: 2 / 4;
   color: var(--text-muted);
   font-size: 0.85em;
 }

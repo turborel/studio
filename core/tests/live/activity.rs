@@ -1,10 +1,15 @@
-//! The live tests of activity (RULES.md D76): a recording read of the
+//! The live tests of activity (RULES.md D76, D77): a recording read of the
 //! server on a monitoring connection of its own, each second's counts, the
-//! sessions waiting and the statements run behind it.
+//! sessions waiting and the statements run behind it; who blocks whom, and
+//! how long each statement has run.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use turborel_studio_core::activity::{Activity, Source};
+use turborel_studio_core::activity::recorder::Point;
+use turborel_studio_core::activity::{Activity, Second, Source};
+use turborel_studio_core::admin::{self, Act};
+use turborel_studio_core::connections::manager::{ConnectionManager, RunAnswer};
+use turborel_studio_core::events::ConnectionId;
 
 use crate::{Live, run};
 
@@ -33,7 +38,7 @@ pub fn activity_is_recorded(live: &Live) {
         let waiting = scope.spawn(|| run(&manager, user, "UPDATE ANN.AC_T SET V = 3 WHERE K = 1"));
         let point = (0..50)
             .find_map(|i| {
-                std::thread::sleep(std::time::Duration::from_millis(100));
+                std::thread::sleep(Duration::from_millis(100));
                 let p = activity.sample(&manager, user, 2_000 + i).unwrap();
                 (p.waiting_lock == 1).then_some(p)
             })
@@ -44,13 +49,14 @@ pub fn activity_is_recorded(live: &Live) {
     });
     assert!(waiter.calls.is_some_and(|c| c >= 3), "{waiter:?}");
     assert!(waiter.running == 0 || waiter.running >= 1);
-    let detail = activity.detail(Source::Connection { connection: user }, waiter.at).unwrap().unwrap();
+    let detail = activity.detail(Source::Connection { connection: user }, waiter.at).unwrap().unwrap().detail;
     let waiting = detail.sessions.iter().find(|s| s.waiting_on.as_deref() == Some("LOCK")).expect("the waiting session");
     assert!(waiting.lock_holder.is_some(), "{waiting:?}");
     assert!(waiting.text.as_deref().is_some_and(|t| t.contains("SET V = 3")), "{waiting:?}");
     assert!(detail.sessions.iter().all(|s| s.application.as_deref() != Some("Turborel Studio activity")));
     let all = activity.view(Source::Connection { connection: user }, "test").unwrap().points;
-    let ran: Vec<_> = all.iter().filter_map(|p| activity.detail(Source::Connection { connection: user }, p.at).unwrap()).collect();
+    let ran: Vec<_> =
+        all.iter().filter_map(|p| Some(activity.detail(Source::Connection { connection: user }, p.at).unwrap()?.detail)).collect();
     assert!(
         ran.iter().flat_map(|d| &d.statements).any(|s| s.text.as_deref() == Some("SELECT V FROM ANN.AC_T WHERE K = ?") && s.calls >= 1)
     );
@@ -78,9 +84,85 @@ pub fn the_probes_statements_are_not_counted(live: &Live) {
     for at in [2_000, 3_000] {
         let quiet = activity.sample(&manager, user, at).unwrap();
         assert_eq!(quiet.calls, Some(0), "the probes' own statements are not counted");
-        let detail = activity.detail(Source::Connection { connection: user }, at).unwrap().unwrap();
-        assert_eq!(detail.statements, [], "nor shown");
+        let second = activity.detail(Source::Connection { connection: user }, at).unwrap().unwrap();
+        assert_eq!(second.detail.statements, [], "nor shown");
     }
     activity.stop(&manager, user);
     manager.close(user).unwrap();
+}
+
+/// The first of `connection`'s seconds read in 5 seconds whose point
+/// `found` takes, and its detail.
+fn until(activity: &Activity, manager: &ConnectionManager, connection: ConnectionId, found: impl Fn(&Point, &Second) -> bool) -> Second {
+    for i in 0..50 {
+        std::thread::sleep(Duration::from_millis(100));
+        let point = activity.sample(manager, connection, 100_000 + i).unwrap();
+        let second = activity.detail(Source::Connection { connection }, point.at).unwrap().unwrap();
+        if found(&point, &second) {
+            return second;
+        }
+    }
+    panic!("no second read in 5 seconds was as looked for");
+}
+
+/// [DESIGN] D77 [DESIGN] D57 [DOC operator/11-monitoring.md What each
+/// session does] [DOC sql/statements/end-connection.md DESCRIPTION]: a
+/// session idle in the transaction holding a row's lock is a root, the
+/// session waiting on it beneath, and one waiting on that one beneath it,
+/// each timed by the database's clock, the holder's statement not known
+/// as the server tells none of an idle session; a statement waiting 2
+/// seconds is timed as one running long; End Connection of the holder asks
+/// first, and, confirmed, lets its waiter go on. The recording reads no
+/// more queries a second for it.
+pub fn blocking_is_drawn_as_a_tree(live: &Live) {
+    let (manager, _) = live.manager();
+    let (user, holder, waiter, second) = (live.owner(&manager), live.owner(&manager), live.owner(&manager), live.owner(&manager));
+    manager.set_autocommit(user, true).unwrap();
+    run(&manager, user, "CREATE TABLE ANN.BT_T (K INTEGER PRIMARY KEY, V INTEGER)").unwrap();
+    run(&manager, user, "INSERT INTO ANN.BT_T VALUES (1, 1), (2, 2)").unwrap();
+    let activity = Activity::new();
+    activity.start(&manager, user).unwrap();
+    run(&manager, holder, "UPDATE ANN.BT_T SET V = 10 WHERE K = 1").unwrap();
+    run(&manager, waiter, "UPDATE ANN.BT_T SET V = 20 WHERE K = 2").unwrap();
+    std::thread::scope(|scope| {
+        let waiting = scope.spawn(|| run(&manager, waiter, "UPDATE ANN.BT_T SET V = 21 WHERE K = 1"));
+        until(&activity, &manager, user, |p, _| p.waiting_lock == 1);
+        let behind = scope.spawn(|| run(&manager, second, "UPDATE ANN.BT_T SET V = 22 WHERE K = 2"));
+        let tree = until(&activity, &manager, user, |p, s| {
+            p.waiting_lock == 2 && s.detail.sessions.iter().any(|s| s.statement_ms.is_some_and(|ms| ms >= 2_000))
+        });
+        let session = |id: &str| tree.detail.sessions.iter().find(|s| s.id == id).unwrap().clone();
+        let [root] = tree.blocking.as_slice() else { panic!("one root: {:?}", tree.blocking) };
+        let [middle] = root.waiters.as_slice() else { panic!("one waiter: {root:?}") };
+        let [last] = middle.waiters.as_slice() else { panic!("one waiter: {middle:?}") };
+        assert!(!root.cycle && last.waiters.is_empty());
+        let (held, first, next) = (session(&root.id), session(&middle.id), session(&last.id));
+        assert_eq!((held.state.as_str(), held.text.as_deref()), ("IDLE", None), "{held:?}");
+        assert!(held.transaction_ms.is_some(), "{held:?}");
+        assert!(
+            first.text.as_deref().is_some_and(|t| t.contains("V = 21")) && first.statement_ms.is_some_and(|ms| ms >= 2_000),
+            "{first:?}"
+        );
+        assert!(next.text.as_deref().is_some_and(|t| t.contains("V = 22")) && next.statement_ms.is_some(), "{next:?}");
+        let end = Act::EndConnection { id: root.id.parse().unwrap() };
+        let RunAnswer::Confirm(asked) = admin::run(&manager, user, &end, false).unwrap() else { panic!("End Connection ran unasked") };
+        assert!(asked.destroys.iter().any(|d| d.starts_with(&format!("END CONNECTION {}", root.id))), "{asked:?}");
+        assert!(matches!(admin::run(&manager, user, &end, true).unwrap(), RunAnswer::Ran(_)));
+        waiting.join().unwrap().unwrap();
+        let _ = until(&activity, &manager, user, |p, _| p.waiting_lock == 1);
+        run(&manager, waiter, "COMMIT").unwrap();
+        behind.join().unwrap().unwrap();
+        run(&manager, second, "COMMIT").unwrap();
+    });
+    let began = Instant::now();
+    for i in 0..20_u64 {
+        activity.sample(&manager, user, 200_000 + i).unwrap();
+    }
+    println!("live: an activity second, its tree drawn of it, read in {:?} on average", began.elapsed() / 20);
+    activity.stop(&manager, user);
+    let _ = manager.close(holder); // Ended already, by END CONNECTION.
+    for id in [waiter, second] {
+        manager.close(id).unwrap();
+    }
+    run(&manager, user, "DROP TABLE ANN.BT_T CASCADE").unwrap();
 }

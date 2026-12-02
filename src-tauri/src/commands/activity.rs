@@ -9,10 +9,11 @@ use std::sync::Arc;
 use tauri::{AppHandle, Runtime, State};
 use tauri_plugin_dialog::DialogExt;
 use turborel_studio_core::activity::probes::Sources;
-use turborel_studio_core::activity::recorder::{Detail, Point};
-use turborel_studio_core::activity::{Activity, RecordingView, Source};
+use turborel_studio_core::activity::recorder::Point;
+use turborel_studio_core::activity::{Activity, RecordingView, Second, Source};
 use turborel_studio_core::error::{Result, StudioError};
 use turborel_studio_core::events::ConnectionId;
+use turborel_studio_core::policy::Lock;
 
 use super::connections::blocking;
 use crate::state::Studio;
@@ -64,7 +65,7 @@ pub(crate) async fn activity_view(studio: State<'_, Studio>, source: Source, nam
 
 /// The sessions and statements behind the second at `at` of `source`.
 #[tauri::command]
-pub(crate) async fn activity_detail(studio: State<'_, Studio>, source: Source, at: u64) -> Result<Option<Detail<String>>> {
+pub(crate) async fn activity_detail(studio: State<'_, Studio>, source: Source, at: u64) -> Result<Option<Second>> {
     let activity = activity(&studio);
     blocking(&studio, move |_| activity.detail(source, at)).await
 }
@@ -89,6 +90,8 @@ pub(crate) async fn activity_save<R: Runtime>(
     connection: ConnectionId,
     name: String,
 ) -> Result<Option<String>> {
+    // A recording is saved only as the managed policy allows, before any dialog opens (RULES.md D84).
+    studio.managed.policy.check(Lock::ActivityRecordings, "saving an activity recording")?;
     let (activity, name) = (activity(&studio), named(&name)?);
     blocking(&studio, move |_| {
         let dialog = app.dialog().file().add_filter("Activity recording", &["json"]).set_file_name("activity.json");

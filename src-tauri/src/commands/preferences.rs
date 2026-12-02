@@ -8,6 +8,7 @@
 
 use tauri::State;
 use turborel_studio_core::error::Result;
+use turborel_studio_core::policy::Managed;
 use turborel_studio_core::preferences::{Layout, Settings};
 
 use crate::state::Studio;
@@ -61,4 +62,12 @@ pub(crate) fn set_aside_notices() -> Vec<String> {
 #[allow(clippy::needless_pass_by_value, reason = "Tauri gives a command its state by value")]
 pub(crate) fn log_failure(studio: State<'_, Studio>, text: String) -> Result<()> {
     studio.failures.log(&text)
+}
+
+/// The machine's managed policy, as it was read as Studio started: what it
+/// allows, and why it could not be read, if it could not (RULES.md D84).
+#[tauri::command]
+#[allow(clippy::needless_pass_by_value, reason = "Tauri gives a command its state by value")]
+pub(crate) fn managed_policy(studio: State<'_, Studio>) -> Managed {
+    studio.managed.clone()
 }

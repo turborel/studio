@@ -88,10 +88,8 @@ pub fn no_setting_nor_secret_is_shared(live: &Live) {
     let (manager, _) = live.manager();
     let manager = Arc::new(manager);
     let development = live.owner(&manager);
-    let production = manager
-        .open((&live.spec(), Guards { environment: Environment::Production, read_only: false }), Some(&live.password()), no_environment)
-        .unwrap()
-        .connection;
+    let production = Guards { environment: Environment::Production, ..Guards::default() };
+    let production = manager.open((&live.spec(), production), Some(&live.password()), no_environment).unwrap().connection;
     let ran = run(&manager, development, "VALUES ('row-of-development')").unwrap();
     assert!(format!("{ran:?}").contains("row-of-development"));
     let runtime = tokio::runtime::Runtime::new().unwrap();

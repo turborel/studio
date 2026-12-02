@@ -3,9 +3,11 @@
  * serves, what it runs and waits on, cancelled or ended, and the
  * attributes its client gave; ending and cancelling, and the attributes,
  * the owner's alone, withheld with their tip by the session's standing,
- * and every session's row told as MONITOR's (D82).
+ * and every session's row told as MONITOR's (D82); the acts say so where
+ * they stand while the managed policy turns them off (D84).
  */
 import { useState } from "react";
+import { PolicyButton } from "../shell/Locked";
 import { useStore } from "../state/store";
 import { runAct } from "./admin";
 import { useStanding, withheld } from "./standing";
@@ -20,24 +22,24 @@ function SessionActs(props: {
   const id = Number(props.row[0]);
   return (
     <>
-      <button
-        type="button"
+      <PolicyButton
+        lock="adminActs"
         disabled={props.row[4] !== "RUNNING"}
         onClick={() => {
           props.onAct("cancelConnection", id);
         }}
       >
         Cancel Statement
-      </button>
-      <button
-        type="button"
+      </PolicyButton>
+      <PolicyButton
+        lock="adminActs"
         className="danger"
         onClick={() => {
           props.onAct("endConnection", id);
         }}
       >
         End Connection
-      </button>
+      </PolicyButton>
     </>
   );
 }

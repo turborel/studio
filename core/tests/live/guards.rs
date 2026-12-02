@@ -5,6 +5,7 @@ use turborel_studio_core::connections::manager::RunAnswer;
 use turborel_studio_core::connections::outcome::Outcome;
 use turborel_studio_core::guard::classify::Class;
 use turborel_studio_core::guard::policy::{Guards, READ_ONLY_REFUSAL};
+use turborel_studio_core::policy::{LOCKED, Policy};
 use turborel_studio_core::saved::Environment;
 
 use crate::connect::column;
@@ -20,7 +21,7 @@ pub fn a_read_only_connection_reads_alone(live: &Live) {
     let owner = live.owner(&manager);
     manager.set_autocommit(owner, true).unwrap();
     run(&manager, owner, "CREATE TABLE RO_KEPT (A INTEGER)").unwrap();
-    let guards = Guards { environment: Environment::Development, read_only: true };
+    let guards = Guards { environment: Environment::Development, read_only: true, locked: false };
     let id = manager.open((&live.spec(), guards), Some(&live.password()), no_environment).unwrap().connection;
     let ran = run(&manager, id, "VALUES (1)").unwrap();
     assert!(ran.session.transaction.read_only);
@@ -45,7 +46,7 @@ pub fn a_read_only_connection_reads_alone(live: &Live) {
 /// data change among them (D70).
 pub fn production_asks_before_a_write(live: &Live) {
     let (manager, _) = live.manager();
-    let guards = Guards { environment: Environment::Production, read_only: false };
+    let guards = Guards { environment: Environment::Production, read_only: false, locked: false };
     let id = manager.open((&live.spec(), guards), Some(&live.password()), no_environment).unwrap().connection;
     assert!(matches!(manager.run(id, "VALUES (1)", false).unwrap(), RunAnswer::Ran(_)));
     let RunAnswer::Confirm(confirm) = manager.run(id, "CREATE TABLE PROD (A INTEGER)", false).unwrap() else { panic!("ran unconfirmed") };
@@ -64,6 +65,32 @@ pub fn production_asks_before_a_write(live: &Live) {
     run(&manager, id, "DROP TABLE PROD CASCADE").unwrap();
     run(&manager, id, "COMMIT").unwrap();
     manager.close(id).unwrap();
+}
+
+/// [DESIGN] D84 [RULE] R-SEC-7 [DOC sql/statements/set-transaction.md
+/// DESCRIPTION] Under a managed policy that locks production writes off,
+/// a production connection begins each transaction READ ONLY, as the
+/// server then tells, and refuses a write before it is sent, even one
+/// confirmed, saying the organisation turned it off; a development
+/// connection of the same manager writes as before.
+pub fn production_writes_locked_read_alone(live: &Live) {
+    let (manager, _) = live.manager();
+    let manager = manager.under(Policy { production_writes: false, ..Policy::default() });
+    let production = Guards { environment: Environment::Production, read_only: false, locked: false };
+    let id = manager.open((&live.spec(), production), Some(&live.password()), no_environment).unwrap().connection;
+    let ran = run(&manager, id, "VALUES (1)").unwrap();
+    assert!(ran.session.transaction.read_only);
+    let refused = manager.run(id, "CREATE TABLE LOCKED_OUT (A INTEGER)", true).unwrap_err();
+    assert_eq!(refused.sqlstate, READ_ONLY_REFUSAL);
+    assert!(refused.message.contains(&LOCKED.to_lowercase()), "{}", refused.message);
+    assert_eq!(manager.judge(id, "SET TRANSACTION READ WRITE").unwrap_err().sqlstate, READ_ONLY_REFUSAL);
+    run(&manager, id, "ROLLBACK").unwrap();
+    manager.close(id).unwrap();
+    let development = live.owner(&manager);
+    run(&manager, development, "CREATE TABLE LOCKED_OUT (A INTEGER)").unwrap();
+    run(&manager, development, "DROP TABLE LOCKED_OUT CASCADE").unwrap();
+    run(&manager, development, "COMMIT").unwrap();
+    manager.close(development).unwrap();
 }
 
 /// [RULE] R-SEC-8: a DROP, or EXPLAIN ANALYZE of a DELETE without WHERE,

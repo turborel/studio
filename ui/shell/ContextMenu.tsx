@@ -37,6 +37,8 @@ export interface MenuEntry {
    * its reason shown beside it and named to a screen reader, and choosing it does nothing.
    */
   readonly why?: string;
+  /** Why it is disabled, shown in its row: an item with one stays in the keys' reach, `aria-disabled` (RULES.md R-UI-1, D84). */
+  readonly tip?: string;
   readonly run?: () => unknown;
   readonly items?: readonly MenuItem[];
 }
@@ -118,7 +120,9 @@ export function useMenu(items: () => readonly MenuItem[]) {
 
 /** The entries of `items` that can be chosen, by their place. */
 function choosable(items: readonly MenuItem[]): number[] {
-  return items.flatMap((item, i) => (item === "separator" || item.disabled === true ? [] : [i]));
+  return items.flatMap((item, i) =>
+    item === "separator" || (item.disabled === true && reasonOf(item) === undefined) ? [] : [i],
+  );
 }
 
 /** The next of `places` from `at`, by `step`, round from the last to the first. */
@@ -246,6 +250,11 @@ function MenuList(props: {
   );
 }
 
+/** Why `item` is withheld, said beside it: the policy's tip of an item it disables, which is over the standing (D84), else the standing's (D82). */
+function reasonOf(item: MenuEntry): string | undefined {
+  return (item.disabled === true ? item.tip : undefined) ?? item.why;
+}
+
 /** A row of a menu: a line, or an item and its submenu if open. */
 function MenuRow(props: {
   readonly item: MenuItem;
@@ -258,20 +267,22 @@ function MenuRow(props: {
   } | null;
 }) {
   const { item, i, act, sub } = props;
-  const why = useId();
+  const reasonId = useId();
   if (item === "separator") {
     return <li role="separator" className="context-separator" />;
   }
-  const withheld = item.why !== undefined;
+  // The policy's reason (D84) or the standing's (D82): either keeps the item in the keys' reach, said beside it.
+  const reason = reasonOf(item);
+  const withheld = reason !== undefined;
   return (
     <li role="none">
       <button
         type="button"
         role="menuitem"
         tabIndex={-1}
-        disabled={item.disabled}
+        disabled={withheld ? undefined : item.disabled}
         aria-disabled={withheld ? true : undefined}
-        aria-describedby={withheld ? why : undefined}
+        aria-describedby={withheld ? reasonId : undefined}
         aria-haspopup={item.items === undefined ? undefined : "menu"}
         aria-expanded={item.items === undefined ? undefined : sub !== null}
         className={`context-item${item.destructive === true ? " context-destructive" : ""}${withheld ? " context-withheld" : ""}`}
@@ -284,12 +295,13 @@ function MenuRow(props: {
         <span className="context-key" aria-hidden={item.key === undefined}>
           {item.key === undefined ? (item.items === undefined ? "" : "▸") : shown(item.key)}
         </span>
+        {withheld && (
+          // Its reason describes the item, and is no part of its name (R-UI-3).
+          <span id={reasonId} className="context-tip" aria-hidden="true">
+            {reason}
+          </span>
+        )}
       </button>
-      {withheld && (
-        <span id={why} className="context-why">
-          {item.why}
-        </span>
-      )}
       {sub !== null && item.items !== undefined && (
         <MenuList items={item.items} at={sub.at} label={item.label} onChoose={sub.onChoose} onClose={sub.onClose} />
       )}

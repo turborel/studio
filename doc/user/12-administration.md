@@ -9,7 +9,11 @@ roles and privileges, from the Object Explorer. Each change is a
 statement Studio writes of what you choose, never typed, and runs
 through the connection's guards, as any statement runs
 ([Connections](03-connections.md)): a statement that destroys asks
-first, and a production connection asks before any write.
+first, and a production connection asks before any write. A machine's
+managed policy may turn these acts off
+([Appendix E](../appendix/e-policy.md)): each then says "Turned off by
+your organisation" where it stands, a menu's item in its row and a
+button in a tip beside it, and Studio refuses it if asked all the same.
 
 The server shows the rows of most of these views to the database's
 owner alone
@@ -46,7 +50,9 @@ privilege on, with those tables' indexes.
 
 **Connection > Monitor** shows the **Monitor** panel, of the active
 connection. **Refresh** reads its views again, and **Read again every**
-reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never.
+reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never; while
+Studio's window is minimised or hidden, at most each 10 seconds, so the
+server is not asked for what no one sees.
 
 ![The monitor of the demo server's sessions: a session waiting on a lock of a row of DEMO.CUSTOMERS another holds, with End Connection, above the sessions](../images/monitor-sessions-light.png#gh-light-mode-only)
 ![The monitor of the demo server's sessions: a session waiting on a lock of a row of DEMO.CUSTOMERS another holds, with End Connection, above the sessions](../images/monitor-sessions-dark.png#gh-dark-mode-only)
@@ -65,7 +71,7 @@ reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never.
 
 | Tab | What it shows | Of the view |
 |---|---|---|
-| **Activity** | the server's activity second by second, recorded as asked and kept an hour: statements per second, sessions running and waiting by kind, transactions and rows per second; and the sessions and statements behind any second ([Activity](#activity)) | STATEMENT_STATISTICS, CONNECTIONS, SERVER |
+| **Activity** | the server's activity second by second, recorded as asked and kept an hour: statements per second, sessions running and waiting by kind, transactions and rows per second; and the sessions and statements behind any second, who blocks whom and the statements running long ([Activity](#activity)) | STATEMENT_STATISTICS, CONNECTIONS, SERVER |
 | **Sessions** | each connection the server serves: its ID, user, where it came from, whether it is secure, its state (LOGIN, IDLE or RUNNING), its application, the statement it runs and when it began, when its transaction began, and what it waits on, the lock and the session holding it; above them, each session that waits, in a line; and the attributes each client gave | CONNECTIONS, CONNECTION_ATTRIBUTES |
 | **Statements** | each statement run since the database opened, by its text, its literals written `?`, and its user, the costliest by total time first: its calls, its total, mean and longest time in microseconds, the rows it gave or changed, read and spilled, and when it last ran | STATEMENT_STATISTICS |
 | **Tables and Indexes** | each base table's engine, rows, bytes, whether they are estimated, and when it last changed and was compacted; each index's method, searches and the entries they read since the database opened, its entries, height and bytes | TABLE_STATISTICS, INDEX_STATISTICS |
@@ -74,7 +80,7 @@ reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never.
 | **Files** | each file of the database: its kind, class of durability, whether it is open, its reads, writes and syncs; and whether each kind of file is in the formats the settings name | FILES, FILE_FORMATS |
 | **Memory** | each part of the memory budget reserved | MEMORY_RESERVATIONS |
 | **Backups** | the backups, the restore points and the log's segments archived | BACKUPS, RESTORE_POINTS, ARCHIVED_SEGMENTS |
-| **Replication** | each member of the database's replica group: its address, role, epoch and view, and whether this node's link to it is up; of a database in no replica group, that it is in none | REPLICAS |
+| **Replication** | each member of the database's replica group as a node: its address, role, epoch and view, whether this node's link to it is up, and when it was last heard; what changed since the last read; of a database in no replica group, that it is in none | REPLICAS |
 | **Settings** | each setting, its value as the session sees it, where the value comes from, its default and kind, whether a session may set it, and when a change takes effect | SETTINGS |
 | **Plug-ins** | of an embedded database, each plug-in Studio gave it, whether it is loaded, and why not ([Connections](03-connections.md#settings-and-plug-ins)); then each extension created, its version, directory and signer, and its plug-in's processes and calls since the database opened | EXTENSIONS |
 
@@ -128,6 +134,9 @@ and pauses there while the recording goes on; **Follow Live** follows
 the latest again. **Show as Table** gives the minute about the second
 shown as a table, each value as text. Below the charts, the second's:
 
+- who blocks whom ([Who blocks whom](#who-blocks-whom));
+- statements running 2 seconds or longer ([Statements running
+  long](#statements-running-long));
 - sessions, each running a statement or in a transaction: its ID, user
   and state, what it waits on, the lock and the session that holds it,
   when its statement and its transaction began, and its statement's
@@ -139,15 +148,89 @@ shown as a table, each value as text. Below the charts, the second's:
 **Save Recording…** writes the recording to a file you choose
 ([Appendix D](../appendix/d-files.md#an-activity-recording)). Statement
 texts carry the values written in them, so a recording is written only
-where you choose, its owner's alone. **Open Recording…** shows a
+where you choose, its owner's alone, and only where your organisation's
+policy allows it ([Appendix E](../appendix/e-policy.md)). **Open Recording…** shows a
 recording of a file in place of the connection's, to go back over an
 incident; **Close** and its name return to the connection's.
+
+#### Who blocks whom
+
+Each session holding a lock another waits on is at a root of a tree,
+the sessions waiting on it beneath, and those waiting on them beneath
+those. It is drawn of the second shown, so it follows the recording
+live and stays on a second chosen; it asks the server nothing more.
+Each row says the session's ID and user, what it does and for how long,
+and how many wait on it, then its statement:
+
+```
+Session 8, BOB: idle in a transaction open 1 min 5 s; 1 waiting on it
+    its statement is not known: the server tells a session's statement only while it runs, and this one is idle in its transaction
+  Session 7, ANN: waits on a lock of ANN.T for 12 s, in a transaction open 20 s; 1 waiting on it
+    UPDATE T SET V = 3 WHERE K = 1
+```
+
+A session idle in a transaction is the commonest holder: the server
+tells when its transaction began, not when it went idle, and gives a
+session's statement only while it runs, so Studio says its statement is
+not known. Times are the database's, from when the statement or the
+transaction began to the server's clock of that second. Sessions that
+wait on each other are said to be in a cycle, and the row where the
+cycle comes back says so. A holder not among the sessions read of the
+second is named all the same.
+
+The tree is walked by the keyboard: the up and down arrows move, the
+right arrow opens a row or goes to the first beneath it, the left arrow
+closes it or goes to the row above it, and Home and End go to the first
+and last. Below it, **Cancel Statement of Session 8** and **End
+Connection 8** act on the row chosen, as in **Sessions**; a recording
+opened of a file has neither.
+
+#### Statements running long
+
+Each session running a statement for 2 seconds or longer, the longest
+first: its ID, user, how long it has run by the database's clock, what
+it waits on and its statement, with **Cancel Statement of Session 5**.
+How far a running statement has got, the rows it has read against its
+plan's estimate, and on each node of a query spread over several, no
+server tells yet, and Studio says it needs a newer server. Studio never
+explains another session's statement to guess at it.
+
+### Replication
+
+**Replication** shows each member of the database's replica group as a
+node, as the node Studio is connected to knows them
+([Replication](https://github.com/turborel/turborel/blob/main/doc/operator/09-replication.md)).
+A sentence first says how many members there are, which is the
+primary, and which links are down. Each node then gives the member's
+number and address, whether it is this node, its role, PRIMARY, BACKUP
+or UNKNOWN, its epoch and view, whether this node's link to it is up,
+and how long since this node last heard from it. Of a server that tells
+how far each member lags the primary, the node gives that too, in
+positions of the log and in milliseconds, as the primary alone tells
+it; another server's tab says that needs a newer server. The primary's
+node has a heavier edge, and the node of a link down a dashed one, but
+each is said in words on the node.
+
+The tab reads REPLICAS each time the monitor reads again, one small
+query on your connection, as the other tabs read their views, and only
+while it is shown. **Changes** says what changed since the read before:
+"member 3 became PRIMARY", "member 2's link went down", a member that
+joined or left, an epoch or view that began. The last 50 changes stay
+listed below it, each with the time it was read. **Table** shows the
+members as a table, each column as the server gives it; **Nodes** shows
+the nodes again.
+
+Only the database's owner sees REPLICAS's rows. **Ranges** says that a
+newer server is needed to show how the data of a database spread over
+many nodes is split into ranges, and their leaders: no server tells
+them yet.
 
 ### Ending and cancelling a session
 
 In **Sessions**, **Cancel Statement** cancels the statement a running
 session runs, and **End Connection** ends the session; ending one is
-marked as an act that destroys. Studio writes:
+marked as an act that destroys, and asked about first, wherever it is
+asked. Studio writes:
 
 ```sql
 CANCEL CONNECTION 7;
