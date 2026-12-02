@@ -151,7 +151,14 @@ mod tests {
     /// read back the same after, its key its owner's alone.
     #[test]
     fn the_identity_is_kept() {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("target").join("test-scratch").join("relay-identity");
+        // A directory of this run's own, so two runs at once never share it.
+        let run = format!("run-{}", std::process::id());
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("..")
+            .join("target")
+            .join("test-scratch")
+            .join(run)
+            .join("relay-identity");
         let _ = std::fs::remove_dir_all(&dir);
         let first = kept(&dir).unwrap();
         let again = kept(&dir).unwrap();

@@ -114,6 +114,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D72 | The planner's statistics: read of COLUMN_STATISTICS, TABLE_STATISTICS and INDEX_STATISTICS, shown in the explorer and the analyzer, judged missing or stale |
 | D73 | The routine debugger: a second connection attached to the session, breakpoints by line, the stack and values, steps; on a server and embedded |
 | D74 | Each theme's editor, popups and fields of tokens of its own; drawings' edges seen and their labels clear of boxes and each other |
+| D75 | Connection links: Studio's scheme, where a server is and how TLS is used, never a secret, file or command, confirmed before anything connects |
 | D76 | Activity: a server read each second on a connection of its own, kept an hour by a flight recorder in memory, drawn as a timeline, each second's sessions and statements behind it |
 | D81 | The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility |
 | D82 | What the window offers follows the session's standing: read of the server at connect and after SET ROLE, never a security boundary of its own |
@@ -128,15 +129,18 @@ Each is told in full in [§7](#7-the-decisions).
 |---|---|
 | `Cargo.toml` | the Rust workspace: the version (D5), the pinned Turborel commit (D10), every Rust dependency and the lints |
 | `core/` | `turborel-studio-core`, the backend: everything Studio does but draw, tested without a window (D1) |
-| `core/src/connections/` | the connection manager and its workers (D24), settings (D26), statements' outcomes, results paged (D25), values read whole and exports (D39), and imports (D43) |
+| `core/src/connections/` | the connection manager and its workers (D24), settings (D26), statements' outcomes, results paged (D25), values read whole and exports (D39), imports (D43), and the session's standing (D82) |
 | `core/src/guard/` | statements classified, and the guards on what runs (D29) |
 | `core/src/catalog/` | the catalog read from the Information Schema, and the definitions written of it (D33) |
 | `core/src/worksheet/` | scripts split, the history, the worksheets and queries kept, and the files a worksheet may use (D36) |
 | `core/src/saved.rs`, `secrets.rs` | saved connections, and the keychain (D16, D28) |
 | `core/src/preferences.rs`, `store.rs` | settings and the layout, and Studio's files of format 1 (R-FMT-1) |
+| `core/src/workspace_views.rs` | the workspace views, their names and parts, as the settings and saved connections keep them (D83) |
 | `core/src/failures.rs` | the window's failures' log (D49) |
 | `core/src/jsonl.rs` | the logs of JSON lines: the assistant's and Live Sessions' (D55, D56) |
 | `core/src/assistant/` | the assistant: its settings, policies and guard rails, wire formats, tools, turns and conversations (D55) |
+| `core/src/links.rs` | the links Studio is opened by, read by their action: an invitation's or a connection's (D66, D75) |
+| `core/src/connections/link.rs` | a connection's link read, of what a link may carry (D75) |
 | `core/src/live/` | Live Sessions in the backend: their settings, the workspace filtered, the log and the sessions (D56) |
 | `core/src/activity.rs`, `activity/` | activity: its probes of the server, the flight recorder, and its files (D76) |
 | `core/src/admin.rs` | administration: the monitor's views and the acts' statements (D57) |
@@ -158,6 +162,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `ui/flow/` | the drawings' edges, curved and spread, and their labels placed (D74) |
 | `ui/icons/` | the icons, by what each stands for (D35) |
 | `ui/shell/` | the dock, toolbar, status bar, dialogs and the explorer's connections |
+| `ui/shell/views.ts`, `dockView.ts`, `ViewChoice.tsx` | the workspace views: what each holds, the one that applies, switched, shown in the dock and chosen (D83) |
 | `ui/explorer/` | the catalog's tree, the details panel and the definition view (D33) |
 | `ui/worksheet/` | the worksheet, its editor, panes, plan view, formatter and dialogs (D36, D37) |
 | `ui/worksheet/complete/` | completion, and the copy of Turborel's built-in functions (D40) |
@@ -176,7 +181,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `ui/analyzer/` | the analyzer's dialog, the plan's rule and findings, what-if indexes and reports (D50, D51, D52) |
 | `ui/data/` | the dialogs of a table's data and definitions: its rows edited, imported, exported and compared, and tables made and altered (D42 to D45) |
 | `ui/state/` | the window's store and its actions (D31) |
-| `ui/commands/` | the commands and their keys (D30) |
+| `ui/commands/` | the commands and their keys (D30), Live Sessions' (D56) and the workspace views' (D83) among them |
 | `ui/test/` | the one Vitest setup and the one mock of the backend (R-TEST-7) |
 | `xtask/` | the checks tool (D19) and its copy of Turborel's headings (D6) |
 | `artwork/` | Studio's logo, and its icon, the source of the icon set (D21) |
@@ -1814,9 +1819,10 @@ The review checklist:
   without its `turborel-live:` (D56), the same one-use, short-lived
   invitation; **Copy Invite Link** beside **Copy Invitation**. Read back
   only of that scheme and action and its one parameter: a link of
-  another parameter, a fragment, or anything more is refused, so no link
-  carries SQL, data or settings; an expired invitation is refused as its
-  code is (`Invite::read_link`).
+  another parameter, a fragment, or anything more is refused, so no
+  invitation's link carries SQL, data or settings; an expired invitation
+  is refused as its code is (`Invite::read_link`). A link of the action
+  `connect` is a connection's, and carries only what D75 lets it.
 - **Opened:** `tauri-plugin-deep-link` 2.6.3, the Tauri project's own,
   MIT or Apache-2.0, stable and supported with Tauri 2, registers the
   scheme: macOS by the bundle's property list, Windows and Linux by the
@@ -1829,9 +1835,10 @@ The review checklist:
   none of its commands. Its reader of Linux's desktop files brings
   `tiny-keccak`, CC0-1.0, a dedication to the public domain, which
   `deny.toml` allows for it, approved on 2026-11-21.
-- **The window:** the backend reads each link (`live::link::opened`),
-  keeps the last until the window takes it (`take_live_link`, as a link
-  may start Studio before its page loads), and tells it (`liveLink`).
+- **The window:** the backend reads each link by its action
+  (`links::opened`), keeps the last until the window takes it
+  (`take_link`, as a link may start Studio before its page loads), and
+  tells it (`link`).
   The join dialog opens filled in, and shows what the link holds: the
   session, the presenter's fingerprint, the addresses and relay, and the
   expiry. Nothing joins until the user presses **Join**; the presenter
@@ -2069,6 +2076,39 @@ The review checklist:
   themes, and lay out a graph and a diagram to find no label on a box
   or on another label.
 
+#### D75. Connection links: Studio's scheme, where a server is and how TLS is used, never a secret, file or command, confirmed before anything connects
+
+- **The link:** `turborel-studio://connect?url=` and a connection URI
+  (`[CLIENT The connection URI]`), percent-encoded, its one parameter;
+  a raw `&` or `#` after it is a second parameter or a fragment, and
+  refused. At most the URI's 8192 bytes, each encoded. Read by
+  `connections::link::read`, of the scheme D66 registers, by the same
+  plug-ins, and kept and told the window as D66's are.
+- **What it carries:** of turborel-client's settings, `host`, `port`,
+  `user`, `tls_mode`, `tls_system_roots`, `server_name`,
+  `channel_binding`, `target`, `load_balance` and `connect_timeout`
+  (`LINK_SETTINGS`), and a user, always. Refused, each saying why: a
+  password, in the user part or as a setting; `passfile`,
+  `service_file`, `tls_roots`, `tls_certificate` and `tls_key`, files of
+  the user's computer; a host that is a local socket's path, `/` or `\`
+  first; `service`; `application_name`. The settings are resolved as
+  turborel-client resolves them, of no environment, so one it cannot
+  read is refused before anything is shown.
+- **TLS:** `verify-full` where the link names no mode (D26), written
+  into the settings it gives, so no environment's mode weakens it.
+- **The confirmation:** **Connect from a Link** shows the servers, each
+  `host:port`, the user, the TLS mode, whether the link named it, and
+  each other setting it gives; a mode weaker than `verify-full` is said
+  in plain words, as an alert. A password is typed there, if the server
+  asks for one. Nothing connects until **Connect**; **Edit Before
+  Connecting…** opens the connection dialog filled in, where it may be
+  saved; a connection made so is of Development and not saved. A link
+  refused is shown with why, Connect off.
+- *Why:* a server named in a page, a ticket or a chat is connected to by
+  a click, and a click must never carry a secret, make Studio read a
+  file of the user's computer, nor connect before the user has seen
+  where and how.
+
 #### D76. Activity: a server read each second on a connection of its own, kept an hour by a flight recorder in memory, drawn as a timeline, each second's sessions and statements behind it
 
 - **Its connection:** **Record Activity** opens a monitoring connection
@@ -2152,6 +2192,28 @@ The review checklist:
   cannot tell; the window offers the views, and they show what the
   server shows. A table's privileges are read with its catalog, as
   today (D33), never all at once.
+- **Read again:** by the connection's worker, once a statement of the
+  session that may change it has run, as Turborel's parser reads it:
+  SET ROLE; a statement of who may do what (SET SESSION AUTHORIZATION,
+  CREATE and DROP ROLE, GRANT, REVOKE, a user's definition), as CREATE
+  ROLE makes its creator the role's administrator; ALTER DATABASE OWNER
+  TO; and, once read in a transaction, as that transaction ends, which
+  may have rolled back what changed it. What another session grants, or
+  a CALL or dynamic SQL runs, is seen at the next of these, or a
+  reconnection.
+- **Kept:** with the open connection, in its worker
+  (`core/src/connections/standing.rs`), and told the window in the
+  session's state, `SessionState.standing`, with each statement's
+  outcome and the event `Session` (D24); typed in `ui/ipc/connections.ts`.
+  Each read is one request of its own transaction where none is active,
+  so it leaves none behind and SET ROLE, which runs in none, may follow
+  it. A standing that cannot be read, as of a server without the
+  views, is none, and the window offers everything, the server deciding.
+- **Embedded (D59):** an embedded database's session reads the same
+  views of its own database, as the user its connection acts as: the
+  database's owner unless the saved connection names another, so it
+  has the owner's standing, and a view of a server's alone it reads
+  says so as the monitor does today.
 - **What follows from it,** as the pinned commit's and the next
   release's manual say: SERVER, FILES, MEMORY_RESERVATIONS, JOBS,
   REPLICAS, BACKUPS and the restore points, the owner's alone; every
@@ -2172,27 +2234,45 @@ The review checklist:
   cluster view and the probes read nothing the session cannot read, and
   the recorder of a session that sees only its own says so before it
   starts.
-- **Cost:** the reads above, at connect and after SET ROLE; nothing on a
-  timer.
+- **Cost:** the three reads above, at connect, after SET ROLE and after
+  the statements that may change the standing; nothing on a timer.
 - *Why:* not every user needs to see everything, and an action offered
   only to be refused wastes the user's time and the server's.
 
 #### D83. Workspace views: Developer, Analyst, Administrator and Custom, chosen per connection or as a default, never changing rights
 
-- **The views,** of the dock's panels (`ui/shell/layout.ts`): Developer,
-  the explorer, worksheets, details, the plan viewer and the debugger;
-  Analyst, the explorer, worksheets, results and their charts, and
-  reports; Administrator, every panel the session's standing allows
-  (D82); Custom, the panels the user picks.
+- **The views,** of the dock's panels (`ui/shell/layout.ts`) and the
+  parts within them (`ui/shell/views.ts`): Developer, the explorer,
+  details, a worksheet's plan pane, the debugger, the models, the
+  assistant and Live Sessions; Analyst, the explorer, a result's chart
+  view, the reports, the explorer's and a result's Save as Report, and
+  the assistant; Administrator, every panel and part, those
+  the session's standing does not allow disabled where they stand (D82);
+  Custom, the panels and parts the user picks, every one at first. The
+  Start panel and the worksheets, each with its results grid, messages
+  and timings, are in every view, so the centre is never empty. With
+  none chosen, Administrator, so a first start shows every panel.
 - **Chosen:** a default in `settings.json`, and one of each saved
-  connection's in `connections.json`, both format 1, changed in place
-  (R-FMT-1); one click in the status bar and the View menu switches, by
-  name, of the command registry (D30). Both approved as new settings on
-  2026-12-02, as the user asked for them (R-SAFE-6).
+  connection's in `connections.json`, its own or none to take the
+  default, both format 1, changed in place (R-FMT-1); each `view` and
+  `customPanels`, Custom's kept whichever view is chosen, so Custom
+  comes back as it was left; checked in Rust (R-SEC-6). The active
+  connection's view applies, else the default. Both approved as new
+  settings on 2026-12-02, as the user asked for them (R-SAFE-6).
+- **Switched** in one click: the status bar's four buttons, the View
+  menu and the palette, each a command of the registry by name (D30). A
+  switch is kept where the view came from: the active saved
+  connection's own, else the default.
 - **Rights unchanged:** a view hides what it does not hold and nothing
   more; it grants nothing and takes nothing from the server's word, so
   an owner may work in a calm Developer view and see no monitoring.
-  Commands of a panel a view hides say which view shows it.
+  Commands of a panel a view hides stay in the menus, the palette and
+  their keys; the palette names the views that show them, and one run
+  says so in the window's notices and opens nothing.
+- **The layout kept:** no panel is removed or moved; a hidden panel's
+  tab is not shown, a group of none the view holds is hidden whole, and
+  `layout.json` keeps every panel (D14), so a view that holds them again
+  shows them where they were.
 - *Why:* each person works with the panels of their task, whatever
   their rights.
 
@@ -2225,6 +2305,7 @@ The review checklist:
   manual, as each Studio file is (R-FMT-2).
 - *Why:* a team decides what its machines offer, whatever a database
   grants each person.
+
 ---
 
 ## 8. References

@@ -1,12 +1,12 @@
 import { act, fireEvent, screen } from "@testing-library/react";
-import type { LinkOpened } from "../ipc/live";
+import type { InvitationOpened } from "../ipc/links";
 import { told } from "../state/actions";
 import { catalogBackend, opened, settle, within } from "../test/catalog";
-import { takeLink } from "./live";
+import { takeLink } from "../shell/links";
 import { JoinDialog } from "./LiveDialogs";
 
 /** A link the platform opened Studio by, of an invitation. */
-const LINK: LinkOpened = {
+const LINK: InvitationOpened = {
   kind: "invitation",
   link: {
     link: "turborel-studio://join?code=abc",
@@ -23,7 +23,7 @@ describe("an invitation's link", () => {
     const asked = catalogBackend({ live_join: () => ({ hosted: null, joined: null }) });
     const store = await opened();
     act(() => {
-      told(store, { kind: "liveLink", opened: LINK });
+      told(store, { kind: "link", opened: LINK });
     });
     expect(store.current().dialog).toEqual({ kind: "liveJoin", opened: LINK });
     within(store, <JoinDialog opened={LINK} />);
@@ -41,10 +41,10 @@ describe("an invitation's link", () => {
   });
 
   it("is refused, saying why, of an invitation expired or of none, and is taken as Studio starts [DESIGN] D66", async () => {
-    const refused: LinkOpened = { kind: "refused", why: "the invitation has expired: ask for another" };
-    let waiting: LinkOpened | null = refused;
+    const refused: InvitationOpened = { kind: "refused", why: "the invitation has expired: ask for another" };
+    let waiting: InvitationOpened | null = refused;
     catalogBackend({
-      take_live_link: () => {
+      take_link: () => {
         const taken = waiting;
         waiting = null;
         return taken;

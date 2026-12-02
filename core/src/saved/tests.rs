@@ -5,6 +5,7 @@ use std::sync::Arc;
 use super::{Environment, MAX_RECENT, PasswordChange, SavedConnection, SavedConnections, SavedEmbedded};
 use crate::connections::spec::ConnectionSpec;
 use crate::secrets::{MemorySecrets, SecretStore};
+use crate::workspace_views::{ViewName, ViewPart, WorkspaceView};
 
 /// Saved connections in `test`'s directory, and their secrets.
 fn saved(test: &str) -> (SavedConnections, Arc<MemorySecrets>, std::path::PathBuf) {
@@ -26,6 +27,7 @@ fn connection(name: &str) -> SavedConnection {
         pinned: false,
         favourites: Vec::new(),
         embedded: None,
+        workspace_view: None,
     }
 }
 
@@ -125,12 +127,34 @@ fn bad_fields_are_refused() {
         SavedConnection { folder: vec!["f".into(); 9], ..connection("x") },
         SavedConnection { id: "unknown".into(), ..connection("x") },
         SavedConnection {
+            workspace_view: Some(WorkspaceView { view: ViewName::Custom, custom_panels: vec![ViewPart::Monitor, ViewPart::Monitor] }),
+            ..connection("x")
+        },
+        SavedConnection {
             favourites: vec![crate::catalog::model::ObjectRef { kind: "TABLE".into(), schema: String::new(), name: "T".into() }],
             ..connection("x")
         },
     ] {
         assert_eq!(saved.save(bad, PasswordChange::Keep).unwrap_err().sqlstate, "TB910");
     }
+}
+
+/// [DESIGN] D83 [STUDIO The default and a connection's view]: a
+/// connection's own workspace view is kept with it, Custom's panels with
+/// it, and one with none is written without it, so it takes the
+/// settings' default.
+#[test]
+fn a_connections_workspace_view_is_kept() {
+    let (saved, _, path) = saved("view");
+    let plain = saved.save(connection("Orders"), PasswordChange::Keep).unwrap();
+    assert!(!std::fs::read_to_string(&path).unwrap().contains("workspaceView"));
+    let view = WorkspaceView { view: ViewName::Analyst, custom_panels: vec![ViewPart::Charts] };
+    let viewed = SavedConnection { workspace_view: Some(view.clone()), ..plain };
+    saved.save(viewed.clone(), PasswordChange::Keep).unwrap();
+    assert!(std::fs::read_to_string(&path).unwrap().contains(r#""view": "analyst""#));
+    assert_eq!(saved.get(&viewed.id).unwrap().workspace_view, Some(view));
+    saved.save(SavedConnection { workspace_view: None, ..viewed.clone() }, PasswordChange::Keep).unwrap();
+    assert_eq!(saved.get(&viewed.id).unwrap().workspace_view, None);
 }
 
 /// [RULE] R-FMT-2 [STUDIO connections.json]: the manual's example of the
@@ -145,6 +169,8 @@ fn the_manuals_example_is_read() {
     assert_eq!(list.connections[0].connection.favourites[0].name, "ORDERS");
     let embedded = list.connections[1].connection.embedded.clone().unwrap();
     assert_eq!((embedded.checksum_key.as_deref(), embedded.user), (Some("CHECKSUMS"), None));
+    assert_eq!(list.connections[0].connection.workspace_view.as_ref().map(|v| v.view), Some(ViewName::Administrator));
+    assert_eq!(list.connections[1].connection.workspace_view, None);
     assert_eq!(list.recent.len(), 1);
 }
 

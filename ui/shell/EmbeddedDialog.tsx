@@ -29,6 +29,7 @@ import {
 } from "./embeddedForm";
 import { ENVIRONMENT_NAMES } from "./environment";
 import { Modal } from "./Modal";
+import { ConnectionView } from "./ViewChoice";
 import "./embedded.css";
 
 /** A labelled text field. */
@@ -145,6 +146,12 @@ function About({ form, set }: { form: EmbeddedForm; set: (change: Partial<Embedd
         </select>
       </label>
       <Guards form={form} set={set} />
+      <ConnectionView
+        value={form.workspaceView}
+        onChange={(workspaceView) => {
+          set({ workspaceView });
+        }}
+      />
     </>
   );
 }

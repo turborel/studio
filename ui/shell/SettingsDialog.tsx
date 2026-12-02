@@ -1,8 +1,8 @@
 /**
  * The settings (RULES.md R-FMT-1, R-SAFE-6): the theme, the zoom, the
- * editor's font, the toolbar's labels, reconnecting on wake, the
- * worksheet's history, formatter and notification, and each command's
- * key, saved as they change.
+ * editor's font, the toolbar's labels, reconnecting on wake, the default
+ * workspace view (D83), the worksheet's history, formatter and
+ * notification, and each command's key, saved as they change.
  */
 import { SCHEME_KEYS, SCHEME_NAMES } from "../commands/keys";
 import { COMMANDS } from "../commands/commands";
@@ -12,6 +12,7 @@ import { changeSettings, show } from "../state/actions";
 import { useStore, useStudio } from "../state/store";
 import { THEME_CHOICES, type ThemeChoice } from "../theme/theme";
 import { Modal } from "./Modal";
+import { ViewChoice } from "./ViewChoice";
 
 /** The editor's font size, in points: least and most. */
 const FONT_POINTS = { least: 8, most: 48 } as const;
@@ -314,6 +315,14 @@ export function SettingsDialog() {
         />
         <span>Check connections as the computer wakes, and connect lost ones again</span>
       </label>
+      <ViewChoice
+        value={settings.workspaceView}
+        fallback={settings.workspaceView}
+        ofConnection={false}
+        onChange={(view) => {
+          change({ ...settings, workspaceView: view ?? settings.workspaceView });
+        }}
+      />
       <Worksheets settings={settings} change={change} />
       <Keys settings={settings} change={change} />
       <div className="dialog-buttons">
