@@ -1,13 +1,16 @@
 //! A connection's session as the status bar shows it
 //! (`[CLIENT What the server tells]`, `[DOC client/05-protocol.md Status 'T']`):
 //! the statuses the server told, with no round trip; whether a
-//! transaction is active; and how the connection is secured (R-SEC-3).
+//! transaction is active; how the connection is secured (R-SEC-3); and
+//! its standing, as the worker last read it (RULES.md D82).
 
 use std::io::{Read, Write};
 
 use serde::Serialize;
 use turborel_client::connection::Connection;
 use turborel_client::target::Target;
+
+use crate::connections::standing::Standing;
 
 /// The status names Studio shows, as the server tells them.
 pub mod status {
@@ -91,11 +94,15 @@ pub struct SessionState {
     pub transport: Transport,
     /// Whether the connection is lost, and takes no more.
     pub lost: bool,
+    /// What the server would let the session do, as last read; none if it
+    /// could not be read, so the window offers everything (RULES.md D82).
+    pub standing: Option<Standing>,
 }
 
 impl SessionState {
-    /// The session of `connection`, as the server last told it.
-    pub fn of<S: Read + Write>(connection: &Connection<S>) -> SessionState {
+    /// The session of `connection`, as the server last told it, its
+    /// standing `standing`.
+    pub fn of<S: Read + Write>(connection: &Connection<S>, standing: Option<Standing>) -> SessionState {
         let told = |name: &str| connection.setting(name).filter(|v| !v.is_empty()).map(str::to_owned);
         let yes = |name: &str| connection.setting(name) == Some(status::YES);
         SessionState {
@@ -112,6 +119,7 @@ impl SessionState {
             owner: yes(status::OWNER),
             transport: Transport::of(connection.target()),
             lost: connection.is_lost(),
+            standing,
         }
     }
 }

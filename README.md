@@ -24,7 +24,11 @@ person who works with the database one window for it:
 
 - [server connections, and embedded databases](doc/user/03-connections.md)
   opened, made new, or made in memory as a scratch database that is
-  never saved;
+  never saved, and a server's connection opened from a
+  [link](doc/user/03-connections.md#connecting-from-a-link), shown and
+  confirmed first; each session's
+  [standing](doc/user/03-connections.md#what-your-standing-allows) read
+  of the server as it opens and after SET ROLE;
 - a [Connections and Object Explorer](doc/user/04-explorer.md) tree of
   the catalog;
 - tabbed [SQL worksheets](doc/user/05-worksheets.md), each with its
@@ -58,9 +62,15 @@ person who works with the database one window for it:
   and recorded on the presenter's machine if asked, replayed and
   summed up for a ticket;
 - a [monitor](doc/user/12-administration.md) of the server or the
-  database: its sessions, what each runs and waits on, the statements
+  database: its [activity](doc/user/12-administration.md#activity)
+  second by second, recorded for the last hour to follow live or go back
+  to an incident, and saved to a file; its sessions, what each runs and waits on, the statements
   run and the tables' and indexes' sizes and use, its settings, plug-ins,
   users and replication;
+- [workspace views](doc/user/14-workspace-views.md), Developer,
+  Analyst, Administrator or a custom set of panels, a default and one of
+  each saved connection, switched in one click, which show only what a
+  task needs and never change what the server allows;
 - every command on the keyboard, in Studio's own keys or the function
   keys' scheme, any key rebound ([Appendix A](doc/appendix/a-keyboard.md)).
 

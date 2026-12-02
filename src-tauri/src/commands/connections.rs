@@ -56,7 +56,13 @@ pub(crate) async fn open_connection(
 /// Ends a connection.
 #[tauri::command]
 pub(crate) async fn close_connection(studio: State<'_, Studio>, connection: ConnectionId) -> Result<()> {
-    blocking(&studio, move |m| m.close(connection)).await
+    // Its recording ends with it (RULES.md D76).
+    let activity = Arc::clone(&studio.activity);
+    blocking(&studio, move |m| {
+        activity.stop(m, connection);
+        m.close(connection)
+    })
+    .await
 }
 
 /// Connects a connection again, by the settings it was made by.

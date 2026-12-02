@@ -29,6 +29,7 @@ import { cellMenu, headerMenu } from "./menus";
 import { type MenuItem, openMenu } from "../shell/ContextMenu";
 import { ValueViewer, type Viewed } from "./viewers/ValueViewer";
 import { gridMarks, WatchBar, WatchTools } from "./WatchTools";
+import { holds, useHolds } from "../shell/views";
 
 /** How a result is shown. */
 export type ResultMode = "grid" | "text" | "record" | "graph" | "plane" | "chart";
@@ -216,8 +217,11 @@ function useSummary(run: RunResult, selection: GridSelection): void {
 
 /** The toolbar's choice of view, and the value viewer. */
 function ModeTools({ run, view, change }: Parts) {
+  const charts = useHolds("charts");
   const modes = MODES.filter(
-    ([m]) => (m !== "plane" || spatialColumns(run).length > 0) && (m !== "chart" || defaultChart(run.columns) !== null),
+    ([m]) =>
+      (m !== "plane" || spatialColumns(run).length > 0) &&
+      (m !== "chart" || (charts && defaultChart(run.columns) !== null)),
   );
   return (
     <span className="tool-group" role="group" aria-label="View">
@@ -284,19 +288,25 @@ function KeepTools({ id, run, view, change, names }: Parts & { readonly names: R
 function moreItems(store: Store, parts: Parts, headers: [boolean, (on: boolean) => void]): MenuItem[] {
   const { id, run, view } = parts;
   const [withHeaders, setHeaders] = headers;
+  // Save as Report is of the reports, offered where the workspace view holds them (D83).
+  const report: MenuItem[] = holds(store.current(), "reports")
+    ? [
+        {
+          label: "Save as Report…",
+          icon: "chart",
+          run: () => {
+            show(store, {
+              kind: "report",
+              sql: run.sql,
+              chart: view.mode === "chart" ? (view.chart ?? defaultChart(run.columns)) : null,
+            });
+          },
+        },
+      ]
+    : [];
   return [
     { label: "Export as Native Rows…", icon: "save", run: () => exportResult(store, id, run.id, "native") },
-    {
-      label: "Save as Report…",
-      icon: "chart",
-      run: () => {
-        show(store, {
-          kind: "report",
-          sql: run.sql,
-          chart: view.mode === "chart" ? (view.chart ?? defaultChart(run.columns)) : null,
-        });
-      },
-    },
+    ...report,
     "separator",
     {
       label: withHeaders ? "Copy without Headers" : "Copy with Headers",
@@ -479,7 +489,9 @@ export function ResultView({
   const change = (next: Partial<ViewState>) => {
     setView((v) => ({ ...v, ...next }));
   };
-  const parts: Parts = { id, run, view, change };
+  // A chart the workspace view hides is shown as the grid, and comes back as the view holds it again (D83).
+  const charts = useHolds("charts");
+  const parts: Parts = { id, run, view: view.mode === "chart" && !charts ? { ...view, mode: "grid" } : view, change };
   useSummary(run, view.selection);
   const current = view.selection.current?.cell ?? null;
   return (

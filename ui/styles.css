@@ -140,6 +140,40 @@ button:disabled {
   cursor: default;
 }
 
+.status-told {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  min-width: 0;
+  flex: 1;
+}
+
+/* The workspace views (RULES.md D83): the one that applies is pressed, shown by its weight and underline, never by colour alone. */
+.status-views {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.status-views button {
+  border: 1px solid transparent;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 0 6px;
+  border-radius: 3px;
+}
+
+.status-views button[aria-pressed="true"] {
+  font-weight: 700;
+  text-decoration: underline;
+  border-color: currentColor;
+}
+
+.status-views button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 1px;
+}
+
 .status-bar span + span::before {
   content: "·";
   padding-right: 16px;

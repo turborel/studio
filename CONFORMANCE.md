@@ -95,17 +95,17 @@ each as the session's user may see it.
 | S-VIEW-11 | TRIGGERS | triggers, their events, timing and actions | done |
 | S-VIEW-12 | DOMAINS, DOMAIN_CONSTRAINTS | domains and their constraints | done |
 | S-VIEW-13 | SEQUENCES | sequence generators | done |
-| S-VIEW-14 | USERS | users | done |
-| S-VIEW-15 | APPLICABLE_ROLES, ENABLED_ROLES, ADMINISTRABLE_ROLE_AUTHORIZATIONS | roles and their grants | done |
+| S-VIEW-14 | USERS | users; the session's own row's IS_OWNER and CREATE_ROLE, of its standing (RULES.md D82) | done |
+| S-VIEW-15 | APPLICABLE_ROLES, ENABLED_ROLES, ADMINISTRABLE_ROLE_AUTHORIZATIONS | roles and their grants; of the session's standing, whether MONITOR and BACKUP are applicable and the roles it administers (RULES.md D82, [DOC operator/11-monitoring.md Who sees what]) | done |
 | S-VIEW-16 | TABLE_PRIVILEGES, COLUMN_PRIVILEGES, USAGE_PRIVILEGES, ROUTINE_PRIVILEGES | privileges | done |
-| S-VIEW-17 | SERVER, CONNECTIONS, CONNECTION_ATTRIBUTES | the server and session monitor: each session's statement, its transaction, what it waits on and who holds it ([DOC operator/11-monitoring.md What each session does]) | done |
+| S-VIEW-17 | SERVER, CONNECTIONS, CONNECTION_ATTRIBUTES | the server and session monitor: each session's statement, its transaction, what it waits on and who holds it; activity's sessions running and waiting each second, and its transactions, and rows where the server counts them (RULES.md D76) ([DOC operator/11-monitoring.md What each session does]) | done |
 | S-VIEW-18 | JOBS, FILES, FILE_FORMATS, MEMORY_RESERVATIONS, BACKUPS, ARCHIVED_SEGMENTS, RESTORE_POINTS | the server's work, files, memory, backups and restore points | done |
 | S-VIEW-19 | SETTINGS | session and database settings, each set or given its default | done |
 | S-VIEW-20 | REPLICAS | replication's status; a node of no replica group, which has not the view, said so | done |
 | S-VIEW-21 | PROPERTY_GRAPHS, PG_ELEMENT_TABLES, PG_LABELS, PG_EDGE_ENDPOINTS | property graphs, drawn in a model's diagram | done |
 | S-VIEW-22 | PARTITIONED_TABLES, PARTITIONS, PARTITION_INDEXES | partitions and their indexes | done |
 | S-VIEW-23 | USER_DEFINED_TYPES, ATTRIBUTES, DIRECT_SUPERTYPES, METHOD_SPECIFICATIONS, METHOD_SPECIFICATION_PARAMETERS | user-defined types, with their supertypes, references and methods | done |
-| S-VIEW-24 | STATEMENT_STATISTICS | the monitor's statements and the analyzer's top statements by total time, each query's plan opened ([DOC operator/11-monitoring.md Statement statistics]) | done |
+| S-VIEW-24 | STATEMENT_STATISTICS | the monitor's statements and the analyzer's top statements by total time, each query's plan opened; activity's statements per second and the statements run in each second (RULES.md D76) ([DOC operator/11-monitoring.md Statement statistics]) | done |
 | S-VIEW-25 | TABLE_STATISTICS, INDEX_STATISTICS | the monitor's tables and indexes, the analyzer's unused indexes and sizes, each index's distinct keys and selectivity in the analyzer and the explorer, a table's rows now for the statistics' rules, and the reports of sizes ([DOC operator/11-monitoring.md Table and index statistics]) | done |
 | S-VIEW-26 | TABLE_OPTIONS | a base table's engine and its options of a value of their own, shown and written in its definition by USING and WITH ([DOC appendix/g-table-options.md Appendix G: Table Options *(extension)*]) | done |
 | S-VIEW-27 | COLUMN_STATISTICS | the explorer's statistics of a table's columns, and the analyzer's STATS-MISSING and STATS-STALE ([DOC sql/07-information-schema.md Column statistics]) | done |
@@ -202,8 +202,8 @@ the manual.
 | ID | File | Status |
 |---|---|---|
 | S-FILE-1 | A schema model, the user's own file | done |
-| S-FILE-2 | Saved connections, with no password | done |
-| S-FILE-3 | Studio's settings | done |
+| S-FILE-2 | Saved connections, with no password, each with its workspace view if it has one (RULES.md D83) | done |
+| S-FILE-3 | Studio's settings, the default workspace view among them (RULES.md D83) | done |
 | S-FILE-4 | The dock's layout | done |
 | S-FILE-5 | The assistant's audit log | done |
 | S-FILE-6 | The worksheets, with their text | done |
@@ -227,6 +227,9 @@ the manual.
 | S-SEC-8 | The assistant sends only what the user chose, shown first, and its tools never act alone (R-SEC-12) | done |
 | S-SEC-9 | A Live Session shares no connection, setting nor secret; is encrypted end to end, its certificate pinned; admits each viewer by name and safety code | done |
 | S-SEC-10 | An embedded database's folders chosen by the platform's dialog; its keys read by the engine from the keys directory, never kept in Studio's files | done |
+| S-SEC-11 | A connection's link carries no password, file, local socket nor service, TLS verify-full where it names no mode, and connects only once confirmed (RULES.md D75) | done |
+| S-SEC-12 | A workspace view hides panels and grants nothing: what a session may do is the server's alone, and a hidden panel's commands say which view shows them (RULES.md D83) | done |
+| S-SEC-13 | The session's standing read of the server's own views at connect, after SET ROLE and after a statement that may change it, nothing on a timer; never a boundary of its own, the server deciding each statement (RULES.md D82) | done |
 
 ## Implementation-defined
 

@@ -2,7 +2,7 @@
 //! and attackers write them: in any case, across lines, with comments,
 //! quoted names, several to a script.
 
-use super::{Class, classify, classify_script, strictest};
+use super::{Class, changes_standing, classify, classify_script, strictest};
 
 /// Each statement of the corpus, and the class it must have.
 const CLASSES: &[(&str, Class)] = &[
@@ -168,4 +168,30 @@ fn read_write_is_known() {
     assert!(classify("SET TRANSACTION READ WRITE").read_write);
     assert!(classify("set transaction isolation level serializable, read write").read_write);
     assert!(!classify("SET TRANSACTION READ ONLY").read_write);
+}
+
+/// [DESIGN] D82 [DOC sql/statements/set-role.md DESCRIPTION]: SET ROLE, a
+/// statement of who may do what and ALTER DATABASE's owner may change the
+/// session's standing, however written; a read, a write, a session's
+/// other settings and what does not parse do not.
+#[test]
+fn what_may_change_the_standing_is_known() {
+    for sql in [
+        "SET ROLE 'CLERK'",
+        "set role none",
+        "-- the clerk's\nSET ROLE 'CLERK'",
+        "SET SESSION AUTHORIZATION 'BOB'",
+        "CREATE ROLE CLERK",
+        "DROP ROLE CLERK RESTRICT",
+        "GRANT MONITOR TO BOB",
+        "REVOKE CLERK FROM BOB CASCADE",
+        "GRANT SELECT ON T TO BOB",
+        "ALTER USER BOB CREATE ROLE",
+        "ALTER DATABASE OWNER TO BOB",
+    ] {
+        assert!(changes_standing(sql), "{sql}");
+    }
+    for sql in ["SELECT * FROM STAFF", "SET SCHEMA 'ANN'", "INSERT INTO STAFF (NAME) VALUES ('Ada')", "COMMIT", "CALL P()", "NOT SQL"] {
+        assert!(!changes_standing(sql), "{sql}");
+    }
 }
