@@ -114,6 +114,9 @@ Each is told in full in [§7](#7-the-decisions).
 | D72 | The planner's statistics: read of COLUMN_STATISTICS, TABLE_STATISTICS and INDEX_STATISTICS, shown in the explorer and the analyzer, judged missing or stale |
 | D73 | The routine debugger: a second connection attached to the session, breakpoints by line, the stack and values, steps; on a server and embedded |
 | D74 | Each theme's editor, popups and fields of tokens of its own; drawings' edges seen and their labels clear of boxes and each other |
+| D82 | What the window offers follows the session's standing: read of the server at connect and after SET ROLE, never a security boundary of its own |
+| D83 | Workspace views: Developer, Analyst, Administrator and Custom, chosen per connection or as a default, never changing rights |
+| D84 | A managed policy: features locked off for everyone on a machine, deployed the platform's way, read-only to the user |
 
 ---
 
@@ -2056,6 +2059,90 @@ The review checklist:
 - **Checked:** tests hold every pair above to its minimum in both
   themes, and lay out a graph and a diagram to find no label on a box
   or on another label.
+
+#### D82. What the window offers follows the session's standing: read of the server at connect and after SET ROLE, never a security boundary of its own
+
+- **The boundary:** the server alone decides what a session may read or
+  do. The window offers what the server would allow, so nothing is
+  offered only to fail; it never hides anything as a safeguard of its
+  own, and a refusal the server gives is shown as any failure is.
+- **The standing:** read on the connection as it opens and after each
+  SET ROLE (`[DOC sql/statements/set-role.md SET ROLE]`), by one small
+  read of each, none on a timer: USERS's row of the session's user,
+  IS_OWNER and CREATE_ROLE, which a user sees of itself; and
+  APPLICABLE_ROLES, whether MONITOR is applicable
+  (`[DOC operator/11-monitoring.md Who sees what]`), and
+  ADMINISTRABLE_ROLE_AUTHORIZATIONS, the roles it may grant. A MONITOR
+  another user created gives nothing on the server, which a non-owner
+  cannot tell; the window offers the views, and they show what the
+  server shows. A table's privileges are read with its catalog, as
+  today (D33), never all at once.
+- **What follows from it,** as the pinned commit's and the next
+  release's manual say: SERVER, FILES, MEMORY_RESERVATIONS, JOBS,
+  REPLICAS, BACKUPS and the restore points, the owner's alone; every
+  session and statement text to the owner and MONITOR, the session's
+  own to others; END and CANCEL CONNECTION, SET DATABASE, CREATE, ALTER
+  and DROP USER and BACKUP DATABASE, the owner's alone; CREATE ROLE to a
+  user of CREATE_ROLE; GRANT and REVOKE of a role it administers, and
+  of a table privilege it holds grantable. A role the server does not
+  have yet, as one for backups, is offered once the views tell it.
+- **Shown:** what a session may not do is disabled where it stands, with
+  a tip naming what grants it ("The database's owner alone", "Needs the
+  role MONITOR", "Needs CREATE ROLE"), reachable by the keyboard and
+  named to a screen reader; a view it cannot read says why in place of
+  its rows, as the monitor does today. The activity recorder, the
+  cluster view and the probes read nothing the session cannot read, and
+  the recorder of a session that sees only its own says so before it
+  starts.
+- **Cost:** the reads above, at connect and after SET ROLE; nothing on a
+  timer.
+- *Why:* not every user needs to see everything, and an action offered
+  only to be refused wastes the user's time and the server's.
+
+#### D83. Workspace views: Developer, Analyst, Administrator and Custom, chosen per connection or as a default, never changing rights
+
+- **The views,** of the dock's panels (`ui/shell/layout.ts`): Developer,
+  the explorer, worksheets, details, the plan viewer and the debugger;
+  Analyst, the explorer, worksheets, results and their charts, and
+  reports; Administrator, every panel the session's standing allows
+  (D82); Custom, the panels the user picks.
+- **Chosen:** a default in `settings.json`, and one of each saved
+  connection's in `connections.json`, both format 1, changed in place
+  (R-FMT-1); one click in the status bar and the View menu switches, by
+  name, of the command registry (D30). New settings, raised with the
+  maintainers in this decision (R-SAFE-6).
+- **Rights unchanged:** a view hides what it does not hold and nothing
+  more; it grants nothing and takes nothing from the server's word, so
+  an owner may work in a calm Developer view and see no monitoring.
+  Commands of a panel a view hides say which view shows it.
+- *Why:* each person works with the panels of their task, whatever
+  their rights.
+
+#### D84. A managed policy: features locked off for everyone on a machine, deployed the platform's way, read-only to the user
+
+- **Where:** macOS, the managed preferences of the domain
+  `com.turborel.studio`, as a configuration profile installs them;
+  Windows, the registry's `HKLM\SOFTWARE\Policies\Turborel\Studio`;
+  Linux and the other Unix systems, `/etc/turborel-studio/policy.json`.
+  Each read as Studio starts and never written; each platform's reader
+  chosen by `cfg` (R-PLAT-2). The readers of the plist and the registry
+  are each a dependency of its own, decided before it is taken (R-DEP-1).
+- **Keys,** each named for what it controls, true or absent allowing it
+  and false locking it off: `adminActs`, the administration acts;
+  `resultExport`, exporting and copying a result's rows;
+  `activityRecordings`, saving a recording; `assistant`, the assistant;
+  `connectLinks`, connection links (D75); `productionWrites`, a write on
+  a production connection, which then begins each transaction READ
+  ONLY (R-SEC-7). A key Studio does not know is told in the failures'
+  log and ignored; a policy that cannot be read is told, and locks
+  nothing.
+- **Order:** a lock is over the session's standing (D82), which is over
+  the view (D83); what a lock turns off says "Turned off by your
+  organisation" where it stands. The user can change none of it.
+- **Documented:** each key and an example of each platform's form in the
+  manual, as each Studio file is (R-FMT-2).
+- *Why:* a team decides what its machines offer, whatever a database
+  grants each person.
 ---
 
 ## 8. References
