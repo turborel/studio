@@ -77,6 +77,23 @@ pub fn connect_by_uri(live: &Live) {
     manager.close(opened.connection).unwrap();
 }
 
+/// [DESIGN] D75 [RULE] R-SEC-3: a connection's link gives the server, the
+/// user and verify-full, which a server whose authority the platform does
+/// not trust refuses; with the authorities the connection dialog adds,
+/// and the password typed, it connects over TLS.
+pub fn connect_by_link(live: &Live) {
+    let (manager, _) = live.manager();
+    let link = format!("turborel-studio://connect?url=turborel%3A%2F%2F{OWNER}%40localhost%3A{PORT}");
+    let spec = turborel_studio_core::connections::link::read(&link).unwrap().spec;
+    assert_eq!(spec.tls_mode.as_deref(), Some("verify-full"));
+    let error = manager.open((&spec, Guards::default()), Some(&live.password()), no_environment).unwrap_err();
+    assert!(error.sqlstate.starts_with("08"), "{error}");
+    let edited = ConnectionSpec { tls_roots: Some(live.server.certs.authority.display().to_string()), ..spec };
+    let opened = manager.open((&edited, Guards::default()), Some(&live.password()), no_environment).unwrap();
+    assert_eq!((opened.session.transport, opened.session.authorization.as_str()), (Transport::Tls, OWNER));
+    manager.close(opened.connection).unwrap();
+}
+
 /// [CLIENT The service file] A service names every setting but the
 /// password.
 pub fn connect_by_service_file(live: &Live) {

@@ -3,9 +3,17 @@
 
 use std::path::{Path, PathBuf};
 
-/// An empty directory for the test `name`, under `target/test-scratch`.
+/// Where the test `name`'s directory is, under `target/test-scratch`, of
+/// this run's own, so two runs of the tests at once never take each
+/// other's directories away.
+pub(crate) fn scratch_path(name: &str) -> PathBuf {
+    let run = format!("run-{}", std::process::id());
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("target").join("test-scratch").join(run).join(name)
+}
+
+/// An empty directory for the test `name`, at `scratch_path`.
 pub(crate) fn scratch(name: &str) -> PathBuf {
-    let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("..").join("target").join("test-scratch").join(name);
+    let dir = scratch_path(name);
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -29,4 +37,18 @@ pub(crate) fn earlier_app_data(name: &str) -> PathBuf {
         std::fs::copy(entry.path(), dir.join(entry.file_name())).unwrap();
     }
     dir
+}
+
+#[cfg(test)]
+mod tests {
+    /// [RULE] R-TEST-5: a test's directory is of its run's own, so a run of
+    /// the tests begun while another goes on takes none of its directories
+    /// away, as one did of the application's tests in a worktree where a
+    /// run cut short went on beside the next.
+    #[test]
+    fn a_tests_directory_is_its_runs_own() {
+        let dir = super::scratch("testing/own");
+        assert!(dir.is_dir());
+        assert!(dir.components().any(|c| c.as_os_str() == format!("run-{}", std::process::id()).as_str()));
+    }
 }

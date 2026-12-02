@@ -60,6 +60,24 @@ export interface Transaction {
   readonly readOnly: boolean;
 }
 
+/**
+ * What the server would let a session do, read of its own views as the
+ * connection opens and after a statement that may change it (RULES.md
+ * D82): never a boundary of its own, as the server decides each statement.
+ */
+export interface Standing {
+  /** Whether the session's user owns the database. */
+  readonly owner: boolean;
+  /** Whether it may create a role. */
+  readonly createRole: boolean;
+  /** Whether the role MONITOR is applicable to it. */
+  readonly monitor: boolean;
+  /** Whether a role BACKUP is applicable to it, on a server that has one. */
+  readonly backup: boolean;
+  /** The roles it may grant, revoke and drop, by name, in order. */
+  readonly administers: readonly string[];
+}
+
 /** A connection's session, as the status bar shows it. */
 export interface SessionState {
   readonly server: string;
@@ -71,6 +89,8 @@ export interface SessionState {
   readonly owner: boolean;
   readonly transport: Transport;
   readonly lost: boolean;
+  /** Its standing, as last read; null if it could not be read, so the window offers everything. */
+  readonly standing: Standing | null;
 }
 
 /** A connection opened. */

@@ -12,6 +12,7 @@ pub(crate) mod data;
 mod debugging;
 pub(crate) mod embedded;
 mod files;
+mod links;
 mod live;
 mod preferences;
 mod saved;
@@ -40,6 +41,7 @@ pub(crate) fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync 
         activity::activity_stop,
         activity::activity_save,
         activity::activity_open,
+        links::take_link,
         admin::admin_view,
         admin::admin_act,
         live::live_settings,
@@ -60,7 +62,6 @@ pub(crate) fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync 
         live::live_leave,
         live::live_audit,
         live::clear_live_audit,
-        live::take_live_link,
         live::live_records,
         live::read_live_record,
         assistant::assistant_settings,
