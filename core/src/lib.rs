@@ -26,6 +26,7 @@ pub mod secrets;
 pub mod store;
 pub mod version;
 pub mod worksheet;
+pub mod workspace_views;
 
 #[cfg(test)]
 mod testing;

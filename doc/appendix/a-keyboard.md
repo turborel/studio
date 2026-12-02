@@ -101,6 +101,10 @@ others keeping those below, on every platform:
 | Session Records… | Live | | |
 | Live Sessions Settings… | Live | | |
 | Reset Layout | View | | |
+| Workspace View: Developer | View | | |
+| Workspace View: Analyst | View | | |
+| Workspace View: Administrator | View | | |
+| Workspace View: Custom | View | | |
 | About Turborel Studio | Help | | |
 | Keyboard Shortcuts | Help | F1 | F1 |
 

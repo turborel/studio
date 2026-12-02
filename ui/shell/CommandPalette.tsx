@@ -1,7 +1,8 @@
 /**
  * The command palette (RULES.md D30, R-UI-1): every command by its title,
- * filtered as typed, with its key; Enter runs the one chosen, the arrows
- * choose, Escape closes.
+ * filtered as typed, with its key, and, for one of a panel the workspace
+ * view hides, the views that show it (D83); Enter runs the one chosen, the
+ * arrows choose, Escape closes.
  */
 import { SCHEME_KEYS } from "../commands/keys";
 import { type KeyboardEvent, useState } from "react";
@@ -11,6 +12,8 @@ import { shown } from "../commands/keys";
 import { show } from "../state/actions";
 import { useStudio } from "../state/store";
 import { Modal } from "./Modal";
+import { hiddenPart } from "../commands/viewCommands";
+import { viewsShowing } from "./views";
 
 /** Whether `title` holds each word of `query`, in any case. */
 export function matches(title: string, query: string): boolean {
@@ -25,10 +28,12 @@ export function matches(title: string, query: string): boolean {
 function PaletteList({ found, chosen, run }: { found: readonly Command[]; chosen: number; run: (id: string) => void }) {
   const keys = useStudio((s) => s.settings.keyBindings);
   const scheme = useStudio((s) => s.settings.keyScheme);
+  const now = useStudio((s) => s);
   return (
     <ul id="palette-list" className="palette-list" role="listbox" aria-label="Commands">
       {found.map((c, i) => {
         const key = keys[c.id] ?? SCHEME_KEYS[scheme][c.id] ?? c.key;
+        const hidden = hiddenPart(now, c.id);
         return (
           <li
             key={c.id}
@@ -41,6 +46,7 @@ function PaletteList({ found, chosen, run }: { found: readonly Command[]; chosen
             <span className="with-icon">
               {c.icon !== undefined && <Icon name={c.icon} />}
               {c.category}: {c.title}
+              {hidden !== undefined && <span className="hint"> (in {viewsShowing(now, hidden)})</span>}
             </span>
             {key !== undefined && key !== "" && <kbd>{shown(key)}</kbd>}
           </li>
