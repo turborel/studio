@@ -47,6 +47,9 @@ pub enum View {
     RestorePoints,
     /// The members of the replica group.
     Replicas,
+    /// The members of the replica group, with how far each lags the
+    /// primary, which newer servers tell (D79).
+    ReplicasLag,
     /// The settings, as the session sees them.
     Settings,
     /// The extensions created, and their plug-ins' processes and calls.
@@ -85,6 +88,12 @@ impl View {
             View::RestorePoints => "SELECT POINT_NAME, \"POSITION\", CREATED FROM INFORMATION_SCHEMA.RESTORE_POINTS ORDER BY CREATED DESC",
             View::Replicas => {
                 "SELECT MEMBER, ADDRESS, IS_SELF, ROLE, EPOCH, VIEW_NUMBER, IS_CONNECTED, LAST_HEARD_MS FROM INFORMATION_SCHEMA.REPLICAS ORDER BY MEMBER"
+            }
+            // A server without the lag refuses these columns as SQLCODE -103,
+            // as it refuses REPLICAS of no replica group: the window then
+            // reads `Replicas` (D79).
+            View::ReplicasLag => {
+                "SELECT MEMBER, ADDRESS, IS_SELF, ROLE, EPOCH, VIEW_NUMBER, IS_CONNECTED, LAST_HEARD_MS, LAG_LSN, LAG_MS FROM INFORMATION_SCHEMA.REPLICAS ORDER BY MEMBER"
             }
             View::Settings => {
                 "SELECT SETTING_NAME, SETTING_VALUE, VALUE_SOURCE, DEFAULT_VALUE, VALUE_KIND, IS_SESSION_SETTABLE, TAKES_EFFECT, DESCRIPTION, STARTED_VALUE, IS_PENDING FROM INFORMATION_SCHEMA.SETTINGS ORDER BY SETTING_NAME"
@@ -451,14 +460,16 @@ impl Act {
 }
 
 /// Runs `act` on `connection` through its guards: what it gave, or what
-/// to confirm, unless `confirmed`. An act that destroys asks first, with
-/// whatever else the guards ask of its statement.
+/// to confirm, unless `confirmed`; none if the managed policy locks the
+/// acts off (D84). An act that destroys asks first, with whatever else
+/// the guards ask of its statement.
 ///
 /// # Errors
 ///
-/// SQLCODE -910 of an act out of its bounds; the guards' refusal, or the
-/// server's.
+/// SQLCODE -910 of an act out of its bounds, or of the acts locked off;
+/// the guards' refusal, or the server's.
 pub fn run(manager: &ConnectionManager, connection: ConnectionId, act: &Act, confirmed: bool) -> Result<RunAnswer> {
+    manager.policy().check(crate::policy::Lock::AdminActs, "the administration acts")?;
     let statement = act.statement()?;
     if let (false, Some(destroys)) = (confirmed, act.destroys()) {
         let asked = manager.judge(connection, statement.expose())?;

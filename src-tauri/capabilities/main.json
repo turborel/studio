@@ -82,6 +82,7 @@
     "allow-forget-layout",
     "allow-set-aside-notices",
     "allow-log-failure",
+    "allow-managed-policy",
     "allow-catalog-schemas",
     "allow-catalog-objects",
     "allow-catalog-table",

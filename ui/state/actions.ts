@@ -24,7 +24,14 @@ import {
 import type { StudioEvent } from "../ipc/events";
 import { type EmbeddedSpec, type Ending, openEmbedded, quitStudio } from "../ipc/embedded";
 import { type FavouriteQuery, listQueries, projectFolders, sqlWords } from "../ipc/worksheet";
-import { loadSettings, saveSettings, setAsideNotices, type Settings } from "../ipc/preferences";
+import {
+  loadSettings,
+  type ManagedPolicy,
+  managedPolicy,
+  saveSettings,
+  setAsideNotices,
+  type Settings,
+} from "../ipc/preferences";
 import {
   deleteSavedConnection,
   keychainStatus,
@@ -90,14 +97,22 @@ async function settled<T extends readonly unknown[]>(
   }
 }
 
-/** Loads Studio's own files: the settings, the favourite queries, the project folders, the reports, and the reserved words; then tells the files set aside. */
+/** What is told of the managed policy `managed`: why it could not be read, if it could not (RULES.md D84). */
+function unreadable(managed: ManagedPolicy | undefined): string[] {
+  const why = managed?.unreadable ?? null;
+  return why === null ? [] : [why];
+}
+
+/** Loads Studio's own files: the settings, the favourite queries, the project folders, the reports, the reserved words and the managed policy, one that could not be read told; then tells the files set aside. */
 async function loadFiles(store: Store): Promise<void> {
-  await settled<[Settings, string[], FavouriteQuery[], string[], ReportList, AppInfo]>(
+  await settled<[Settings, string[], FavouriteQuery[], string[], ReportList, AppInfo, ManagedPolicy]>(
     store,
-    [loadSettings(), sqlWords(), listQueries(), projectFolders(), listReports(), appInfo()],
-    (now, [settings, reservedWords, queries, projects, reports, info]) => ({
+    [loadSettings(), sqlWords(), listQueries(), projectFolders(), listReports(), appInfo(), managedPolicy()],
+    (now, [settings, reservedWords, queries, projects, reports, info, managed]) => ({
       ...now,
       settings: settings ?? now.settings,
+      policy: managed?.policy ?? now.policy,
+      notices: [...now.notices, ...unreadable(managed)],
       reservedWords: reservedWords ?? now.reservedWords,
       queries: queries ?? now.queries,
       projects: projects ?? now.projects,

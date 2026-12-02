@@ -3,13 +3,15 @@
  * a password changed, a role made, a role granted or revoked, and a
  * table's privileges granted or revoked. Each act's statement is written
  * by the backend and run through the connection's guards; a password is
- * sent once and kept nowhere.
+ * sent once and kept nowhere. The managed policy may turn the acts off,
+ * which the dialog says above its buttons (D84).
  */
-import { useState } from "react";
+import { useId, useState } from "react";
 import type { Act, Privilege } from "../ipc/admin";
 import { show } from "../state/actions";
 import { useStore, useStudio } from "../state/store";
 import { Modal } from "../shell/Modal";
+import { LOCKED, lockedProps } from "../shell/Locked";
 import { runAct } from "./admin";
 
 /** What a dialog of security is of. */
@@ -68,10 +70,12 @@ function Tick(props: { readonly label: string; readonly checked: boolean; readon
   );
 }
 
-/** The dialog's buttons, each an act, and what the last told. */
+/** The dialog's buttons, each an act, and what the last told; each turned off, saying so, where the managed policy locks the acts off (D84). */
 function Acts(props: { readonly connection: number; readonly acts: readonly (readonly [string, Act | null])[] }) {
   const store = useStore();
   const [told, setTold] = useState("");
+  const locked = !useStudio((s) => s.policy.adminActs);
+  const tip = useId();
   const close = () => {
     show(store, null);
   };
@@ -86,15 +90,26 @@ function Acts(props: { readonly connection: number; readonly acts: readonly (rea
   return (
     <>
       {told !== "" && <p role="status">{told}</p>}
+      {locked && (
+        <p id={tip} className="locked-note">
+          {LOCKED}
+        </p>
+      )}
       <div className="dialog-buttons">
         <button type="button" onClick={close}>
           Cancel
         </button>
-        {props.acts.map(([name, a]) => (
-          <button key={name} type="button" disabled={a === null} onClick={() => a !== null && void act(a)}>
-            {name}
-          </button>
-        ))}
+        {props.acts.map(([name, a]) =>
+          locked ? (
+            <button key={name} type="button" {...lockedProps(tip)}>
+              {name}
+            </button>
+          ) : (
+            <button key={name} type="button" disabled={a === null} onClick={() => a !== null && void act(a)}>
+              {name}
+            </button>
+          ),
+        )}
       </div>
     </>
   );

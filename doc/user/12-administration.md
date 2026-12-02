@@ -9,7 +9,11 @@ roles and privileges, from the Object Explorer. Each change is a
 statement Studio writes of what you choose, never typed, and runs
 through the connection's guards, as any statement runs
 ([Connections](03-connections.md)): a statement that destroys asks
-first, and a production connection asks before any write.
+first, and a production connection asks before any write. A machine's
+managed policy may turn these acts off
+([Appendix E](../appendix/e-policy.md)): each then says "Turned off by
+your organisation" where it stands, a menu's item in its row and a
+button in a tip beside it, and Studio refuses it if asked all the same.
 
 The server shows the rows of most of these views to the database's
 owner alone; to another user, the monitor shows none, and says so
@@ -41,7 +45,9 @@ privilege on, with those tables' indexes.
 
 **Connection > Monitor** shows the **Monitor** panel, of the active
 connection. **Refresh** reads its views again, and **Read again every**
-reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never.
+reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never; while
+Studio's window is minimised or hidden, at most each 10 seconds, so the
+server is not asked for what no one sees.
 
 ![The monitor of the demo server's sessions: a session waiting on a lock of a row of DEMO.CUSTOMERS another holds, with End Connection, above the sessions](../images/monitor-sessions-light.png#gh-light-mode-only)
 ![The monitor of the demo server's sessions: a session waiting on a lock of a row of DEMO.CUSTOMERS another holds, with End Connection, above the sessions](../images/monitor-sessions-dark.png#gh-dark-mode-only)
@@ -69,7 +75,7 @@ reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never.
 | **Files** | each file of the database: its kind, class of durability, whether it is open, its reads, writes and syncs; and whether each kind of file is in the formats the settings name | FILES, FILE_FORMATS |
 | **Memory** | each part of the memory budget reserved | MEMORY_RESERVATIONS |
 | **Backups** | the backups, the restore points and the log's segments archived | BACKUPS, RESTORE_POINTS, ARCHIVED_SEGMENTS |
-| **Replication** | each member of the database's replica group: its address, role, epoch and view, and whether this node's link to it is up; of a database in no replica group, that it is in none | REPLICAS |
+| **Replication** | each member of the database's replica group as a node: its address, role, epoch and view, whether this node's link to it is up, and when it was last heard; what changed since the last read; of a database in no replica group, that it is in none | REPLICAS |
 | **Settings** | each setting, its value as the session sees it, where the value comes from, its default and kind, whether a session may set it, and when a change takes effect | SETTINGS |
 | **Plug-ins** | of an embedded database, each plug-in Studio gave it, whether it is loaded, and why not ([Connections](03-connections.md#settings-and-plug-ins)); then each extension created, its version, directory and signer, and its plug-in's processes and calls since the database opened | EXTENSIONS |
 
@@ -137,7 +143,8 @@ shown as a table, each value as text. Below the charts, the second's:
 **Save Recording…** writes the recording to a file you choose
 ([Appendix D](../appendix/d-files.md#an-activity-recording)). Statement
 texts carry the values written in them, so a recording is written only
-where you choose, its owner's alone. **Open Recording…** shows a
+where you choose, its owner's alone, and only where your organisation's
+policy allows it ([Appendix E](../appendix/e-policy.md)). **Open Recording…** shows a
 recording of a file in place of the connection's, to go back over an
 incident; **Close** and its name return to the connection's.
 
@@ -182,6 +189,36 @@ How far a running statement has got, the rows it has read against its
 plan's estimate, and on each node of a query spread over several, no
 server tells yet, and Studio says it needs a newer server. Studio never
 explains another session's statement to guess at it.
+
+### Replication
+
+**Replication** shows each member of the database's replica group as a
+node, as the node Studio is connected to knows them
+([Replication](https://github.com/turborel/turborel/blob/main/doc/operator/09-replication.md)).
+A sentence first says how many members there are, which is the
+primary, and which links are down. Each node then gives the member's
+number and address, whether it is this node, its role, PRIMARY, BACKUP
+or UNKNOWN, its epoch and view, whether this node's link to it is up,
+and how long since this node last heard from it. Of a server that tells
+how far each member lags the primary, the node gives that too, in
+positions of the log and in milliseconds, as the primary alone tells
+it; another server's tab says that needs a newer server. The primary's
+node has a heavier edge, and the node of a link down a dashed one, but
+each is said in words on the node.
+
+The tab reads REPLICAS each time the monitor reads again, one small
+query on your connection, as the other tabs read their views, and only
+while it is shown. **Changes** says what changed since the read before:
+"member 3 became PRIMARY", "member 2's link went down", a member that
+joined or left, an epoch or view that began. The last 50 changes stay
+listed below it, each with the time it was read. **Table** shows the
+members as a table, each column as the server gives it; **Nodes** shows
+the nodes again.
+
+Only the database's owner sees REPLICAS's rows. **Ranges** says that a
+newer server is needed to show how the data of a database spread over
+many nodes is split into ranges, and their leaders: no server tells
+them yet.
 
 ### Ending and cancelling a session
 

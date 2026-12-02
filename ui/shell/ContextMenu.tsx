@@ -7,7 +7,16 @@
  * submenu and Left closes it, Enter or Space chooses, Escape closes it
  * and gives the focus back to what opened it.
  */
-import { createContext, type KeyboardEvent, type MouseEvent, useContext, useEffect, useRef, useState } from "react";
+import {
+  createContext,
+  type KeyboardEvent,
+  type MouseEvent,
+  useContext,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { type CommandContext, command, runCommand } from "../commands/commands";
 import { shown } from "../commands/keys";
 import { Icon, type IconName } from "../icons/Icon";
@@ -22,6 +31,8 @@ export interface MenuEntry {
   /** Whether it destroys: drawn in the colour of danger, and run through the guards as anything typed. */
   readonly destructive?: boolean;
   readonly disabled?: boolean;
+  /** Why it is disabled, shown in its row: an item with one stays in the keys' reach, `aria-disabled` (RULES.md R-UI-1, D84). */
+  readonly tip?: string;
   readonly run?: () => unknown;
   readonly items?: readonly MenuItem[];
 }
@@ -103,7 +114,9 @@ export function useMenu(items: () => readonly MenuItem[]) {
 
 /** The entries of `items` that can be chosen, by their place. */
 function choosable(items: readonly MenuItem[]): number[] {
-  return items.flatMap((item, i) => (item === "separator" || item.disabled === true ? [] : [i]));
+  return items.flatMap((item, i) =>
+    item === "separator" || (item.disabled === true && item.tip === undefined) ? [] : [i],
+  );
 }
 
 /** The next of `places` from `at`, by `step`, round from the last to the first. */
@@ -243,16 +256,20 @@ function MenuRow(props: {
   } | null;
 }) {
   const { item, i, act, sub } = props;
+  const tipId = useId();
   if (item === "separator") {
     return <li role="separator" className="context-separator" />;
   }
+  const tipped = item.disabled === true && item.tip !== undefined;
   return (
     <li role="none">
       <button
         type="button"
         role="menuitem"
         tabIndex={-1}
-        disabled={item.disabled}
+        disabled={tipped ? undefined : item.disabled}
+        aria-disabled={tipped ? true : undefined}
+        aria-describedby={tipped ? tipId : undefined}
         aria-haspopup={item.items === undefined ? undefined : "menu"}
         aria-expanded={item.items === undefined ? undefined : sub !== null}
         className={item.destructive === true ? "context-item context-destructive" : "context-item"}
@@ -265,6 +282,11 @@ function MenuRow(props: {
         <span className="context-key" aria-hidden={item.key === undefined}>
           {item.key === undefined ? (item.items === undefined ? "" : "▸") : shown(item.key)}
         </span>
+        {tipped && (
+          <span id={tipId} className="context-tip">
+            {item.tip}
+          </span>
+        )}
       </button>
       {sub !== null && item.items !== undefined && (
         <MenuList items={item.items} at={sub.at} label={item.label} onChoose={sub.onChoose} onClose={sub.onClose} />

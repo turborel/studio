@@ -22,6 +22,7 @@ use turborel_studio_core::events::Event;
 use turborel_studio_core::events::Hub;
 use turborel_studio_core::files::private_dir;
 use turborel_studio_core::live::service::LiveService;
+use turborel_studio_core::policy::{self, Managed};
 use turborel_studio_core::saved::{FILE as SAVED_FILE, SavedConnections};
 use turborel_studio_core::secrets::{Keychain, MemorySecrets, SecretStore};
 use turborel_studio_core::worksheet::files::Kept;
@@ -46,7 +47,7 @@ fn setup<R: Runtime>(app: &mut App<R>) -> Result<(), Box<dyn std::error::Error>>
         Ok(keychain) => (Arc::new(keychain), KeychainStatus { available: true, reason: None }),
         Err(error) => (Arc::new(MemorySecrets::default()), KeychainStatus { available: false, reason: Some(error.message) }),
     };
-    manage(app, &folders, (secrets, keychain))?;
+    manage(app, &folders, (secrets, keychain), policy::machine())?;
     let menu = menu::build(app.handle())?;
     app.set_menu(menu)?;
     app.on_menu_event(|app, event| menu::chosen(app, &event));
@@ -55,18 +56,26 @@ fn setup<R: Runtime>(app: &mut App<R>) -> Result<(), Box<dyn std::error::Error>>
 
 /// Holds the state, in `folders`, its own alone, secrets kept as `secrets`
 /// says (R-SEC-2): the results' folder emptied of any spool a Studio
-/// before it left behind.
+/// before it left behind; every connection opened under `managed`, the
+/// machine's policy, what it tells kept in the failures' log (D84, D49).
 pub(crate) fn manage<R: Runtime>(
     app: &App<R>,
     folders: &Folders,
     (secrets, keychain): (Arc<dyn SecretStore>, KeychainStatus),
+    managed: Managed,
 ) -> turborel_studio_core::error::Result<()> {
     private_dir(&folders.results)?;
     private_dir(&folders.config)?;
     spool::clear_stale(&folders.results)?;
     let hub = Arc::new(Hub::default());
     hub.listen(Arc::new(WebviewEvents(app.handle().clone())));
-    let connections = Arc::new(ConnectionManager::new(folders.results.clone(), hub.clone()));
+    let connections = Arc::new(ConnectionManager::new(folders.results.clone(), hub.clone()).under(managed.policy));
+    let failures = Arc::new(turborel_studio_core::failures::Failures::new(&folders.config));
+    for told in &managed.logged {
+        // A log that cannot be written leaves the policy as it was read,
+        // and the window is told one that could not be read all the same.
+        let _ = failures.log(told);
+    }
     let saved = Arc::new(SavedConnections::new(folders.config.join(SAVED_FILE), Arc::clone(&secrets)));
     let assistant =
         Arc::new(Service::new(&folders.config, (Arc::clone(&saved), Arc::clone(&secrets)), Arc::clone(&connections), hub.clone()));
@@ -81,7 +90,8 @@ pub(crate) fn manage<R: Runtime>(
         history: Arc::new(History::new(&folders.config)),
         kept: Kept::new(&folders.config),
         files: Arc::new(Files::new(&folders.config)),
-        failures: Arc::new(turborel_studio_core::failures::Failures::new(&folders.config)),
+        failures,
+        managed,
         quit_asked: std::sync::Mutex::new(None),
         link: std::sync::Mutex::new(None),
         activity: Arc::new(turborel_studio_core::activity::Activity::new()),

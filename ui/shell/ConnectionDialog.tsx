@@ -2,8 +2,10 @@
  * The connection dialog (RULES.md D26, D28, R-SEC-1): a connection's
  * settings, its environment, colour and guards; a password typed, kept in
  * the keychain only when asked, and never shown again. It connects,
- * saves, or both.
+ * saves, or both. A production connection whose writes the managed
+ * policy turns off says so under its guards (D84).
  */
+import { ProductionWritesNote } from "./Locked";
 import { type ReactNode, useState } from "react";
 import type { ConnectionSpec, Environment } from "../ipc/connections";
 import type { SavedConnection } from "../ipc/saved";
@@ -146,6 +148,7 @@ function Marks({ form, set }: { form: ConnectionForm; set: (change: Partial<Conn
           set({ readOnly });
         }}
       />
+      <ProductionWritesNote environment={form.environment} />
       <Check
         label="Pinned at the top of the explorer"
         checked={form.pinned}

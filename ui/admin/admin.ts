@@ -2,7 +2,8 @@
  * Administration in the window (RULES.md D57): an act asked of the
  * backend, which writes its statement; what the guards ask confirmed as
  * any statement's is; the users and roles read again after it, and the
- * session as the server tells it.
+ * session as the server tells it. None is asked while the managed policy
+ * locks the acts off (D84), which the backend refuses as well.
  */
 import type { Act } from "../ipc/admin";
 import { adminAct } from "../ipc/admin";
@@ -10,6 +11,7 @@ import { isStudioError, session } from "../state/actions";
 import { reloadSecurity } from "../state/catalog";
 import { confirmed } from "../state/running";
 import type { Store } from "../state/store";
+import { allows, LOCKED } from "../shell/Locked";
 
 /** What an act came to: done, let go at the guards' question, or failed and why. */
 export type ActOutcome =
@@ -22,6 +24,9 @@ function security(act: Act): boolean {
 
 /** Runs `act` on `connection`, asking first what the guards ask. */
 export async function runAct(store: Store, connection: number, act: Act): Promise<ActOutcome> {
+  if (!allows(store, "adminActs")) {
+    return { kind: "failed", why: LOCKED };
+  }
   try {
     let answer = await adminAct(connection, act, false);
     if (answer.kind === "confirm") {

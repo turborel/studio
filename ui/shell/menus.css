@@ -39,8 +39,15 @@
   outline: none;
 }
 
-.context-item:disabled {
+.context-item:disabled,
+.context-item[aria-disabled="true"] {
   color: var(--text-muted);
+}
+
+/* A disabled item's reason, under its name (D84). */
+.context-tip {
+  grid-column: 2 / 4;
+  font-size: 0.85em;
 }
 
 .context-destructive {

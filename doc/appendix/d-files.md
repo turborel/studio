@@ -9,7 +9,10 @@ file of another version is refused, saying so.
 Studio keeps them in a folder of the user's own, which only the user may
 read: on Unix, the folder is of mode 0700 and each file of mode 0600. A
 file is written whole, through a file beside it renamed into its place,
-so a crash leaves the old file or the new. None holds a password.
+so a crash leaves the old file or the new. None holds a password. The
+managed policy is the one file Studio reads but does not keep: the
+machine's administrator keeps it, and Studio never writes it
+([Appendix E](e-policy.md)).
 
 | File | Where | What |
 |---|---|---|
@@ -29,6 +32,7 @@ so a crash leaves the old file or the new. None holds a password.
 | `live-records/session-*.jsonl` | the configuration | a session's record, kept by its presenter, an entry a line |
 | `failures.log` | the configuration | the failures the window did not handle, a line each |
 | `turborel-studio-*` | the cache, `results` | a result's pages, sealed, while it is open |
+| `policy.json` | `/etc/turborel-studio`, on Linux and the other Unix systems | the managed policy, which Studio reads and never writes ([Appendix E](e-policy.md)) |
 
 A file of Studio's that does not fit, as one an earlier build wrote of
 another shape, too long, not JSON, of another format version, or of a

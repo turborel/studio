@@ -81,7 +81,7 @@ fn monitor_shots(scene: &Scene<'_>) -> Result<()> {
     scene.click_text("table[aria-label=\"Settings\"] button", "Change…")?;
     scene.session.wait_for("fieldset.monitor-setting")?;
     scene.save_part("monitor-settings", MONITOR)?;
-    monitor_tab(scene, "Replication", "p")?;
+    monitor_tab(scene, "Replication", "section[aria-label=\"Ranges\"]")?;
     scene.save_part("monitor-replication", MONITOR)?;
     scene.activate(crate::screenshots::connections::DEMO_NAME)?;
     monitor_tab(scene, "Plug-ins", "table[aria-label=\"Plug-ins\"]")?;

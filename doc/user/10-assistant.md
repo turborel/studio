@@ -43,6 +43,11 @@ An endpoint of another machine is of HTTPS. One of this machine,
 `localhost`, `127.0.0.1` or `[::1]`, may be of plain HTTP. Claude is
 asked at `https://api.anthropic.com`.
 
+A machine's managed policy may turn the assistant off
+([Appendix E](../appendix/e-policy.md)): its panel then says "Turned off
+by your organisation" in place of the conversation, and Studio sends no
+question to a model, whatever its settings.
+
 ## Asking
 
 The panel holds a conversation with the assistant of the active

@@ -11,8 +11,8 @@ import type { DataTask } from "../data/tasks";
 import { createContext, useContext, useSyncExternalStore } from "react";
 import type { ConnectionSpec, Guards, ServerTime, SessionState, StudioError } from "../ipc/connections";
 import type { EmbeddedMode } from "../shell/embeddedForm";
-import type { Settings } from "../ipc/preferences";
-import { DEFAULT_SETTINGS } from "../ipc/preferences";
+import type { Policy, Settings } from "../ipc/preferences";
+import { DEFAULT_SETTINGS, NO_POLICY } from "../ipc/preferences";
 import type { KeychainStatus, SavedConnection, SavedList } from "../ipc/saved";
 import type { CatalogState, Selected } from "../explorer/catalogState";
 import type { Confirm } from "../ipc/connections";
@@ -119,6 +119,8 @@ export interface Given {
 /** Everything the front end shows. */
 export interface StudioState {
   readonly settings: Settings;
+  /** What the machine's managed policy allows (RULES.md D84). */
+  readonly policy: Policy;
   readonly saved: SavedList;
   readonly keychain: KeychainStatus | null;
   readonly open: readonly OpenConnection[];
@@ -164,6 +166,7 @@ export interface StudioState {
 /** The state before anything is loaded. */
 export const INITIAL: StudioState = {
   settings: DEFAULT_SETTINGS,
+  policy: NO_POLICY,
   saved: { connections: [], recent: [] },
   keychain: null,
   open: [],
