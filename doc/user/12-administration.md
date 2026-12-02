@@ -45,7 +45,9 @@ privilege on, with those tables' indexes.
 
 **Connection > Monitor** shows the **Monitor** panel, of the active
 connection. **Refresh** reads its views again, and **Read again every**
-reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never.
+reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never; while
+Studio's window is minimised or hidden, at most each 10 seconds, so the
+server is not asked for what no one sees.
 
 ![The monitor of the demo server's sessions: a session waiting on a lock of a row of DEMO.CUSTOMERS another holds, with End Connection, above the sessions](../images/monitor-sessions-light.png#gh-light-mode-only)
 ![The monitor of the demo server's sessions: a session waiting on a lock of a row of DEMO.CUSTOMERS another holds, with End Connection, above the sessions](../images/monitor-sessions-dark.png#gh-dark-mode-only)
@@ -64,6 +66,7 @@ reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never.
 
 | Tab | What it shows | Of the view |
 |---|---|---|
+| **Activity** | the server's activity second by second, recorded as asked and kept an hour: statements per second, sessions running and waiting by kind, transactions and rows per second; and the sessions and statements behind any second ([Activity](#activity)) | STATEMENT_STATISTICS, CONNECTIONS, SERVER |
 | **Sessions** | each connection the server serves: its ID, user, where it came from, whether it is secure, its state (LOGIN, IDLE or RUNNING), its application, the statement it runs and when it began, when its transaction began, and what it waits on, the lock and the session holding it; above them, each session that waits, in a line; and the attributes each client gave | CONNECTIONS, CONNECTION_ATTRIBUTES |
 | **Statements** | each statement run since the database opened, by its text, its literals written `?`, and its user, the costliest by total time first: its calls, its total, mean and longest time in microseconds, the rows it gave or changed, read and spilled, and when it last ran | STATEMENT_STATISTICS |
 | **Tables and Indexes** | each base table's engine, rows, bytes, whether they are estimated, and when it last changed and was compacted; each index's method, searches and the entries they read since the database opened, its entries, height and bytes | TABLE_STATISTICS, INDEX_STATISTICS |
@@ -72,7 +75,7 @@ reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never.
 | **Files** | each file of the database: its kind, class of durability, whether it is open, its reads, writes and syncs; and whether each kind of file is in the formats the settings name | FILES, FILE_FORMATS |
 | **Memory** | each part of the memory budget reserved | MEMORY_RESERVATIONS |
 | **Backups** | the backups, the restore points and the log's segments archived | BACKUPS, RESTORE_POINTS, ARCHIVED_SEGMENTS |
-| **Replication** | each member of the database's replica group: its address, role, epoch and view, and whether this node's link to it is up; of a database in no replica group, that it is in none | REPLICAS |
+| **Replication** | each member of the database's replica group as a node: its address, role, epoch and view, whether this node's link to it is up, and when it was last heard; what changed since the last read; of a database in no replica group, that it is in none | REPLICAS |
 | **Settings** | each setting, its value as the session sees it, where the value comes from, its default and kind, whether a session may set it, and when a change takes effect | SETTINGS |
 | **Plug-ins** | of an embedded database, each plug-in Studio gave it, whether it is loaded, and why not ([Connections](03-connections.md#settings-and-plug-ins)); then each extension created, its version, directory and signer, and its plug-in's processes and calls since the database opened | EXTENSIONS |
 
@@ -88,6 +91,89 @@ Connection 8**, which ends the session that holds it, asked about first
 as every End Connection is. STATEMENTS.KEPT bounds the statements kept,
 1000 unless set otherwise; setting it to 0 in **Settings** forgets them
 all.
+
+### Activity
+
+**Record Activity**, in the **Activity** tab, records the server's
+activity: Studio opens a connection of its own beside the active one, of
+the same server and user, and reads a second each second while its
+window is shown, and each 10 seconds while it is hidden or minimised. A
+statement you run never waits on it, nor it on yours. It keeps the last
+hour in memory, at most 64 MiB, the oldest seconds let go first, until
+**Stop Recording** or until the connection closes. It goes on while
+another tab or panel is shown.
+
+Each second is five small queries of the views below, each reading only
+what the tab shows. The recording's own session is left out of what it
+counts and shows, as is any other Studio's, by the name it tells the
+server, `Turborel Studio activity`; and so are the statements it runs,
+each of which names the view it reads `STUDIO_ACTIVITY_PROBE`.
+
+| Chart | What it shows, each second | Of the view |
+|---|---|---|
+| Statements per second | the calls of every statement kept | STATEMENT_STATISTICS |
+| Sessions | the sessions running a statement, and those waiting on a lock, on I/O and for a worker | CONNECTIONS |
+| Transactions per second | the transactions committed and rolled back | SERVER |
+| Rows per second | the rows read and written | SERVER, of a server that counts them |
+
+Each chart has one scale, and says its values at the second shown in
+words; a chart of two series or more has a legend. A chart the server
+cannot give is said in its place: an embedded database has no sessions;
+only the database's owner, or a holder of MONITOR, sees SERVER; and a
+server that does not count the rows read and written says it needs a
+newer server.
+
+The second shown is the latest, followed live. A click on any chart, or
+the **Second shown** slider, which the arrow keys move, shows another,
+and pauses there while the recording goes on; **Follow Live** follows
+the latest again. **Show as Table** gives the minute about the second
+shown as a table, each value as text. Below the charts, the second's:
+
+- sessions, each running a statement or in a transaction: its ID, user
+  and state, what it waits on, the lock and the session that holds it,
+  when its statement and its transaction began, and its statement's
+  first 2000 characters; at most 100;
+- statements run in that second, the costliest first: their user, their
+  calls, time and rows read in that second, and their text, its literals
+  written `?`; at most 100.
+
+**Save Recording…** writes the recording to a file you choose
+([Appendix D](../appendix/d-files.md#an-activity-recording)). Statement
+texts carry the values written in them, so a recording is written only
+where you choose, its owner's alone, and only where your organisation's
+policy allows it ([Appendix E](../appendix/e-policy.md)). **Open Recording…** shows a
+recording of a file in place of the connection's, to go back over an
+incident; **Close** and its name return to the connection's.
+
+### Replication
+
+**Replication** shows each member of the database's replica group as a
+node, as the node Studio is connected to knows them
+([Replication](https://github.com/turborel/turborel/blob/main/doc/operator/09-replication.md)).
+A sentence first says how many members there are, which is the
+primary, and which links are down. Each node then gives the member's
+number and address, whether it is this node, its role, PRIMARY, BACKUP
+or UNKNOWN, its epoch and view, whether this node's link to it is up,
+and how long since this node last heard from it. Of a server that tells
+how far each member lags the primary, the node gives that too, in
+positions of the log and in milliseconds, as the primary alone tells
+it; another server's tab says that needs a newer server. The primary's
+node has a heavier edge, and the node of a link down a dashed one, but
+each is said in words on the node.
+
+The tab reads REPLICAS each time the monitor reads again, one small
+query on your connection, as the other tabs read their views, and only
+while it is shown. **Changes** says what changed since the read before:
+"member 3 became PRIMARY", "member 2's link went down", a member that
+joined or left, an epoch or view that began. The last 50 changes stay
+listed below it, each with the time it was read. **Table** shows the
+members as a table, each column as the server gives it; **Nodes** shows
+the nodes again.
+
+Only the database's owner sees REPLICAS's rows. **Ranges** says that a
+newer server is needed to show how the data of a database spread over
+many nodes is split into ranges, and their leaders: no server tells
+them yet.
 
 ### Ending and cancelling a session
 

@@ -22,6 +22,7 @@ import {
 } from "./connectionForm";
 import { ENVIRONMENT_NAMES } from "./environment";
 import { Modal } from "./Modal";
+import { ConnectionView } from "./ViewChoice";
 
 /** The TLS modes, as turborel-client names them. */
 const TLS_MODES = ["verify-full", "verify-ca", "require", "prefer", "disable"] as const;
@@ -123,6 +124,15 @@ function About({ form, set }: { form: ConnectionForm; set: (change: Partial<Conn
           set({ environment });
         }}
       />
+      <Marks form={form} set={set} />
+    </Group>
+  );
+}
+
+/** The connection's colour, guards, pin and workspace view. */
+function Marks({ form, set }: { form: ConnectionForm; set: (change: Partial<ConnectionForm>) => void }) {
+  return (
+    <>
       <Field
         label="Colour"
         value={form.colour}
@@ -146,7 +156,13 @@ function About({ form, set }: { form: ConnectionForm; set: (change: Partial<Conn
           set({ pinned });
         }}
       />
-    </Group>
+      <ConnectionView
+        value={form.workspaceView}
+        onChange={(workspaceView) => {
+          set({ workspaceView });
+        }}
+      />
+    </>
   );
 }
 

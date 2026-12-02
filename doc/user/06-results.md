@@ -10,8 +10,10 @@ a page of 500 rows at a time, and leaves the rest on the server until
 they are asked for.
 
 Above a result is its toolbar, a row of its views, its copy, Export as
-CSV…, Pin, Compare with and its edits, and its menu **⋯**, **More of the
-result**, of the rest; under the toolbar, for a query, is its filter. Below it the bar says how many rows are read, whether more are
+CSV…, Pin, Compare with, Watch Query and its interval, and its edits, and
+its menu **⋯**, **More of the result**, of the rest; under the toolbar,
+for a query, is its filter, and, while it is watched, what its watch
+says ([Watching a query](#watching-a-query)). Below it the bar says how many rows are read, whether more are
 to be read, how long the statement took, as the window measured it, and
 whether the result is sorted or filtered or has columns frozen. **Read
 more** reads the next page.
@@ -285,6 +287,67 @@ equal row of the other, as often as both have it. The comparison says
 how many rows are in both, in this result alone and in the other alone,
 whether the two have different columns, by name or type, and lists the
 rows, those of both first, each marked by where it is.
+
+## Watching a query
+
+**Watch Query**, the eye of the result's toolbar, runs the result's query
+again every few seconds and shows what changed since the run before. The
+list beside it, **Watch every**, chooses how often: 2, 5, 10, 30 or 60
+seconds, 5 at first. **Worksheet > Watch Query**, the command palette and
+the editor's menu watch the result the worksheet shows, and **Pause or
+Resume Watching** and **Stop Watching** are there too; none has a key
+until one is bound ([The Window](02-window.md#keys)).
+
+The query runs at once, then at each interval, as it is sorted and
+filtered, with the values its parameters were given, on the worksheet's
+connection. A run begins only once the one before has ended: a run that
+takes longer than the interval holds the next back. While the window is
+hidden or minimised none runs, and once it is shown the one held back
+runs. **Pause Watching** holds the runs back until **Resume Watching**.
+The runs are not kept in the history or the timings.
+
+Only a query is watched: a SELECT, VALUES, TABLE or WITH, or a query in
+parentheses, that only reads. Watch Query is offered of a query's result
+alone, and Studio refuses anything else before it reaches the server,
+with SQLSTATE TB910: a statement that writes, a query holding a data
+change, as `SELECT * FROM FINAL TABLE (INSERT …)`, EXPLAIN, or a script
+of more than one statement. Each run goes through the connection's
+guards ([Environments and guards](03-connections.md#environments-and-guards))
+and is never confirmed: if they would ask, the watch stops and nothing
+runs.
+
+Each run's first 500 rows, the page the grid reads first, are compared
+with the run before's first 500; the result then shows the new run's
+first page, and **Read more** reads on. Rows are matched by the key of
+the table the query reads, where it reads one base table and its result
+holds each column of that table's primary key, or of a unique key of
+columns that take no null. Otherwise, or if two rows share a key, rows
+are matched whole, as often as both runs have them, and a row whose
+values changed is told as one gone and one added.
+
+- A cell whose value changed is drawn on the colour of a change and
+  marked `Δ`, as `Δ Ada L`.
+- A row added is drawn on the same colour, its first cell marked `+`.
+- A line under the toolbar says how often the query is watched, how its
+  rows are matched, when it last ran and what changed, as `Watching
+  every 5 seconds, rows matched by the key ID; at 10:42:07: 1 row
+  changed, 1 added, 1 gone`, and, where the result has more rows than
+  are compared, that only its first 500 were.
+- Below it, the count of changes opens their list, each as text and
+  marked as the grid marks it, the rows gone with `−`, at most 100:
+
+```
+Δ ID 1: NAME Ada → Ada L
++ ID 3 added
+− ID 2 gone
+```
+
+Sorting or filtering the result changes what the next run runs. No run
+is made while the result's rows are being edited. The watch stops, and
+the messages say why, when the worksheet runs a statement, a script or a
+plan of its editor, or closes; when the result's tab is closed; when the
+connection is closed or lost; or when a run fails, or the guards would
+ask.
 
 ## Timings
 

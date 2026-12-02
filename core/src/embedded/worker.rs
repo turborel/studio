@@ -24,6 +24,7 @@ use crate::connections::cells::{Cell, ColumnInfo, ParameterInfo, cells};
 use crate::connections::outcome::{Outcome, Ran, ResultId};
 use crate::connections::pages::{PAGE_ROWS, Page, Pages};
 use crate::connections::session::{SessionState, Transaction, Transport};
+use crate::connections::standing::{Kept, MAX_ROLES, Standing};
 use crate::connections::values::{CHUNK_BYTES, ValueRead, parameter_value};
 use crate::connections::worker::{Job, Reply, Request};
 use crate::embedded::Embedded;
@@ -60,6 +61,8 @@ pub(crate) struct EmbeddedWorker {
     spool: PathBuf,
     /// The debugger this session drives, once attached (RULES.md D73).
     debugger: Option<turborel::db::Debugger>,
+    /// The session's standing, as last read (RULES.md D82).
+    standing: Kept,
 }
 
 /// The failure of `e`, the session's transaction told active or not.
@@ -111,7 +114,19 @@ impl EmbeddedWorker {
             next_result: 1,
             spool,
             debugger: None,
+            standing: Kept::default(),
         }
+    }
+
+    /// Reads the session's standing (RULES.md D82) of the same views a
+    /// server's session reads, of its own database: each read ends the
+    /// transaction it began for itself, as the catalog's do, and reads in
+    /// the session's where one is active. A standing that cannot be read
+    /// is none.
+    pub(crate) fn read_standing(&mut self) {
+        let read = Standing::read(&mut |sql| self.catalog(sql, &[], MAX_ROLES));
+        let active = self.session.as_ref().is_some_and(|s| s.transaction_mode().is_some());
+        self.standing.keep(read.ok(), active);
     }
 
     /// What cancels the session's statements.
@@ -157,6 +172,7 @@ impl EmbeddedWorker {
             owner: session.is_owner(),
             transport: if self.database.in_memory() { Transport::InMemory } else { Transport::Embedded },
             lost: false,
+            standing: self.standing.standing(),
         })
     }
 
@@ -274,6 +290,9 @@ impl EmbeddedWorker {
             Err(e) => return Err(failed(session, e)),
         };
         self.autocommitted()?;
+        if self.standing.wanted(sql, self.session()?.transaction_mode().is_some()) {
+            self.read_standing();
+        }
         Ok(Ran { outcome, warnings, server_time: None, session: self.state()? })
     }
 

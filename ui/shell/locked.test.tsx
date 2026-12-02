@@ -171,4 +171,22 @@ describe("the managed policy", () => {
     expect(screen.getByRole("status").textContent).toBe(`The link is refused: ${why}.`);
     expect(screen.queryByRole("button", { name: "Connect" })?.hasAttribute("disabled") ?? true).toBe(true);
   });
+
+  it("keeps an activity recording from being saved, the button saying so, as the policy turns it off [DESIGN] D84 [DESIGN] D76 [RULE] R-UI-3", async () => {
+    const asked = catalogBackend({
+      activity_start: () => ({ server: true, rows: false, sessions: true }),
+      activity_view: () => ({ name: "Orders", sources: { server: true, rows: false, sessions: true }, points: [] }),
+    });
+    const store = await opened();
+    lock(store, { activityRecordings: false });
+    within(store, <MonitorPanel />);
+    fireEvent.click(screen.getByRole("tab", { name: "Activity" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record Activity" }));
+    await settle();
+    const save = screen.getByRole("button", { name: "Save Recording…" });
+    expect(lockedControl(save)).toBe(true);
+    fireEvent.click(save);
+    await settle();
+    expect(asked.some((a) => a.command === "activity_save")).toBe(false);
+  });
 });

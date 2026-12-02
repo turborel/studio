@@ -75,6 +75,9 @@ others keeping those below, on every platform:
 | Pin Tab | Worksheet | | |
 | Close Worksheet | Worksheet | Cmd+Alt+W | Ctrl+Alt+W |
 | Close Other Worksheets | Worksheet | | |
+| Watch Query | Worksheet | | |
+| Pause or Resume Watching | Worksheet | | |
+| Stop Watching | Worksheet | | |
 | Continue | Debug | F8 | F8 |
 | Step Into | Debug | F11 | F11 |
 | Step Over | Debug | F10 | F10 |
@@ -101,6 +104,10 @@ others keeping those below, on every platform:
 | Session Records… | Live | | |
 | Live Sessions Settings… | Live | | |
 | Reset Layout | View | | |
+| Workspace View: Developer | View | | |
+| Workspace View: Analyst | View | | |
+| Workspace View: Administrator | View | | |
+| Workspace View: Custom | View | | |
 | About Turborel Studio | Help | | |
 | Keyboard Shortcuts | Help | F1 | F1 |
 

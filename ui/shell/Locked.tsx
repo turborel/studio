@@ -8,6 +8,7 @@
  * the policy allows.
  */
 import { type ReactNode, useId } from "react";
+import "./locked.css";
 import type { Environment } from "../ipc/connections";
 import type { Policy } from "../ipc/preferences";
 import { type Store, useStudio } from "../state/store";

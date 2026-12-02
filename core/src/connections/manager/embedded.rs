@@ -92,7 +92,8 @@ impl ConnectionManager {
         let thread = std::thread::Builder::new()
             .name(worker_name(id, true))
             .spawn(move || {
-                let worker = EmbeddedWorker::new(database, spool);
+                let mut worker = EmbeddedWorker::new(database, spool);
+                worker.read_standing();
                 let _ = ready.send(worker.state().map(|s| (s, worker.stop()))); // The opener waits for it.
                 worker.serve(&inbox);
             })

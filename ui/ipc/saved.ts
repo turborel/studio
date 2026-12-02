@@ -6,6 +6,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { ObjectRef } from "./catalog";
 import type { ConnectionSpec, Environment, Opened } from "./connections";
+import type { WorkspaceView } from "./preferences";
 
 /** An embedded database a saved connection opens: its folder, and where its keys are, never a key (RULES.md D59). */
 export interface SavedEmbedded {
@@ -29,6 +30,8 @@ export interface SavedConnection {
   readonly favourites: readonly ObjectRef[];
   /** The embedded database it opens, in place of a server. */
   readonly embedded?: SavedEmbedded | null;
+  /** Its own workspace view, in place of the settings' default (RULES.md D83). */
+  readonly workspaceView?: WorkspaceView | null;
 }
 
 /** A saved connection, and whether its password is in the keychain. */

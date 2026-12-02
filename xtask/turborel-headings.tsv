@@ -33,6 +33,7 @@ operator/03-databases.md	A database's directory
 operator/03-databases.md	Recovery after a crash
 operator/03-databases.md	Checkpoints
 operator/04-settings.md	SET DATABASE
+operator/11-monitoring.md	Who sees what
 operator/11-monitoring.md	What each session does
 operator/11-monitoring.md	Statement statistics
 operator/11-monitoring.md	Table and index statistics
@@ -72,6 +73,8 @@ sql/statements/grant.md	SYNOPSIS
 sql/statements/insert.md	RULES
 sql/statements/prepare.md	DESCRIPTION
 sql/statements/select.md	SYNOPSIS
+sql/statements/set-role.md	SET ROLE
+sql/statements/set-role.md	DESCRIPTION
 sql/statements/set-transaction.md	DESCRIPTION
 user/10-errors.md	SQLCODE and SQLSTATE
 user/11-debugging.md	Two sessions

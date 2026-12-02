@@ -50,6 +50,7 @@ const VIEWS: Partial<Record<ViewName, ViewRows>> = {
     absent: false,
   },
   replicas: { columns: ["MEMBER"], rows: [], absent: true },
+  replicasLag: { columns: ["MEMBER"], rows: [], absent: true },
   settings: {
     columns: [
       "SETTING_NAME",

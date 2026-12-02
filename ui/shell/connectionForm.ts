@@ -5,6 +5,7 @@
  */
 import type { ConnectionSpec, Environment } from "../ipc/connections";
 import type { PasswordChange, SavedConnection } from "../ipc/saved";
+import type { WorkspaceView } from "../ipc/preferences";
 
 /** The fields of the dialog, each as typed. */
 export interface ConnectionForm {
@@ -19,6 +20,8 @@ export interface ConnectionForm {
   readonly password: string;
   readonly savePassword: boolean;
   readonly favourites: SavedConnection["favourites"];
+  /** Its own workspace view; null to take the default (RULES.md D83). */
+  readonly workspaceView: WorkspaceView | null;
 }
 
 /** The settings' fields, as the dialog names them. */
@@ -66,6 +69,7 @@ function newForm(): ConnectionForm {
     password: "",
     savePassword: false,
     favourites: [],
+    workspaceView: null,
   };
 }
 
@@ -85,6 +89,7 @@ export function formOf(saved: SavedConnection | null): ConnectionForm {
     readOnly: saved.readOnly,
     pinned: saved.pinned,
     favourites: saved.favourites,
+    workspaceView: saved.workspaceView ?? null,
     spec,
   };
 }
@@ -116,6 +121,7 @@ export function savedOf(form: ConnectionForm): SavedConnection {
     readOnly: form.readOnly,
     pinned: form.pinned,
     favourites: form.favourites,
+    ...(form.workspaceView === null ? {} : { workspaceView: form.workspaceView }),
   };
 }
 
