@@ -22,6 +22,7 @@ import type { WhatIf } from "../analyzer/whatIf";
 import type { OpenMenu } from "../shell/ContextMenu";
 import { type Chat, newChat } from "../assistant/chat";
 import { type LiveState, NO_LIVE } from "../live/live";
+import { type ActivityState, NO_ACTIVITY } from "../activity/state";
 import type { SecurityForm } from "../admin/SecurityDialog";
 import type { WorksheetState } from "./worksheets";
 
@@ -148,12 +149,16 @@ export interface StudioState {
   readonly chat: Chat;
   /** Live Sessions. */
   readonly live: LiveState;
+  /** Each connection's activity recorded, and a recording opened (RULES.md D76). */
+  readonly activity: ActivityState;
   /** Whether the explorer shows its search of the catalog. */
   readonly explorerSearch: boolean;
   /** The user's home folder, which paths are shown beneath as `~`, once known. */
   readonly home: string | null;
   /** The routine debugged, if one is (RULES.md D73). */
   readonly debug: DebugState | null;
+  /** Whether the backend last told the window shown, neither minimised nor hidden (RULES.md D81). */
+  readonly windowShown: boolean;
 }
 
 /** The state before anything is loaded. */
@@ -181,9 +186,11 @@ export const INITIAL: StudioState = {
   activeModel: null,
   chat: newChat(),
   live: NO_LIVE,
+  activity: NO_ACTIVITY,
   explorerSearch: false,
   home: null,
   debug: null,
+  windowShown: true,
 };
 
 /** The store of a window: its state, and who reads it. */

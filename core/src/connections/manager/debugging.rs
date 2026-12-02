@@ -5,7 +5,7 @@
 
 use turborel::db::DebugTarget;
 
-use super::{ConnectionManager, Opened, Origin, Stopper, unexpected, unknown};
+use super::{ConnectionManager, Opened, Stopper, unexpected, unknown};
 use crate::connections::worker::{Reply, Request};
 use crate::debugging::{DebugAnswer, DebugCall, Target};
 use crate::error::{Result, StudioError};
@@ -65,26 +65,12 @@ impl ConnectionManager {
     /// no `debugger`, or refusing the attach; the database's.
     pub fn debug_start(&self, target: ConnectionId) -> Result<Opened> {
         let attach_to = self.debug_target(target)?;
-        let (origin, guards) = {
-            let handles = self.handles();
-            let h = handles.get(&target).ok_or_else(|| unknown(target))?;
-            let origin = match &h.origin {
-                Origin::Server(settings) => Origin::Server(settings.clone()),
-                Origin::Embedded(e) => Origin::Embedded(std::sync::Arc::clone(e)),
-            };
-            (origin, crate::guard::policy::Guards { read_only: true, ..h.guards })
-        };
-        let id = self.next_id();
-        let (handle, session) = match origin {
-            Origin::Server(settings) => self.start(id, *settings, guards)?,
-            Origin::Embedded(e) => self.start_embedded(id, e, guards)?,
-        };
-        self.handles().insert(id, handle);
-        if let Err(e) = self.debug(id, DebugCall::Attach(attach_to)) {
-            let _ = self.close(id); // Its failure is the one told.
+        let opened = self.open_beside(target, None)?;
+        if let Err(e) = self.debug(opened.connection, DebugCall::Attach(attach_to)) {
+            let _ = self.close(opened.connection); // Its failure is the one told.
             return Err(e);
         }
-        Ok(Opened { connection: id, session, told: None })
+        Ok(opened)
     }
 
     /// Debugging connection `debugger` detached, its target going on, and

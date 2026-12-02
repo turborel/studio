@@ -217,6 +217,18 @@ export function runStatement(
   return invoke<RunAnswer>("run_statement", { connection, sql, confirmed, values });
 }
 
+/**
+ * Runs a watched query (RULES.md D80) through its connection's guards, never confirmed: refused, SQLSTATE TB910,
+ * unless it is one query that reads; its dynamic parameters given `values`.
+ */
+export function runWatched(
+  connection: number,
+  sql: string,
+  values: readonly (string | null)[] = [],
+): Promise<RunAnswer> {
+  return invoke<RunAnswer>("run_watched", { connection, sql, values });
+}
+
 /** At most `count` rows of a result, from row `from`. */
 export function fetchRows(connection: number, result: number, from: number, count: number): Promise<Page> {
   return invoke<Page>("fetch_rows", { connection, result, from, count });

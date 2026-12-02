@@ -10,6 +10,7 @@ use tauri::{App, WebviewUrl, WebviewWindow, WebviewWindowBuilder};
 
 use std::sync::Arc;
 
+use turborel_studio_core::connections::manager::watch;
 use turborel_studio_core::secrets::MemorySecrets;
 
 use crate::studio;
@@ -96,6 +97,19 @@ fn a_connection_not_open_is_refused() {
     assert_eq!(error["sqlstate"], "TB910");
     assert_eq!(error["sqlcode"], -910);
     let error = refusal(&window, "fetch_rows", serde_json::json!({"connection": 7, "result": 1, "from": 0, "count": 10}));
+    assert_eq!(error["sqlstate"], "TB910");
+}
+
+/// [RULE] R-SEC-6 [DESIGN] D80: a watched statement that is no query that
+/// reads is refused, with its reason, before its connection is looked for.
+#[test]
+fn a_watched_write_is_refused_before_its_connection() {
+    let (_app, window) = window();
+    let error = refusal(&window, "run_watched", serde_json::json!({"connection": 7, "sql": "DELETE FROM T"}));
+    assert_eq!((error["sqlstate"].as_str(), error["message"].as_str()), (Some("TB910"), Some(watch::NOT_A_QUERY)));
+    let error = refusal(&window, "run_watched", serde_json::json!({"connection": 7, "sql": "SELECT 1; SELECT 2"}));
+    assert_eq!(error["message"].as_str(), Some(watch::NOT_ONE));
+    let error = refusal(&window, "run_watched", serde_json::json!({"connection": 7, "sql": "SELECT 1"}));
     assert_eq!(error["sqlstate"], "TB910");
 }
 
@@ -419,6 +433,19 @@ fn sql_files_not_chosen_are_refused() {
     assert_eq!(refusal(&window, "cancel_import", serde_json::json!({"connection": 7}))["sqlstate"], "TB910");
 }
 
+/// [DESIGN] D76 [RULE] R-SEC-6: activity's commands refuse a name too
+/// long, and a connection whose activity is not recorded.
+#[test]
+fn activity_is_refused_unrecorded() {
+    let (_app, window) = window();
+    let named = serde_json::json!({"source": {"kind": "connection", "connection": 7}, "name": "x".repeat(300)});
+    assert_eq!(refusal(&window, "activity_view", named)["sqlstate"], "TB910");
+    let detail = serde_json::json!({"source": {"kind": "connection", "connection": 7}, "at": 0});
+    assert!(refusal(&window, "activity_detail", detail)["message"].as_str().unwrap().contains("not being recorded"));
+    assert_eq!(refusal(&window, "activity_sample", serde_json::json!({"connection": 7}))["sqlstate"], "TB910");
+    assert_eq!(answer(&window, "activity_stop", serde_json::json!({"connection": 7})), serde_json::Value::Null);
+}
+
 /// [DESIGN] D66 D75: a link the platform opens Studio by is read and kept
 /// until the window takes it, once; a link of no invitation is refused,
 /// saying why; a connection's link is read for its confirmation, of no
@@ -458,4 +485,20 @@ fn quitting_with_no_window_is_not_held() {
         std::thread::sleep(std::time::Duration::from_millis(10));
     }
     assert!(!crate::ask_before_quitting(app.handle()));
+}
+
+/// [DESIGN] D81: the window's own state is read; the mock window, visible
+/// and not minimised, is told shown once after it was told hidden, and
+/// nothing new after.
+#[test]
+fn the_window_shown_is_read_of_its_state() {
+    use tauri::Manager;
+    let (app, _window) = window();
+    let studio = app.state::<crate::state::Studio>();
+    *studio.shown.lock().unwrap() = false;
+    crate::shown::read(app.handle());
+    assert!(*studio.shown.lock().unwrap());
+    crate::shown::read(app.handle());
+    assert!(*studio.shown.lock().unwrap());
+    crate::shown::told(app.handle(), &tauri::RunEvent::Ready);
 }

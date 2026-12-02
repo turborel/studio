@@ -41,6 +41,9 @@ person who works with the database one window for it:
 - a [results grid](doc/user/06-results.md) that reads a query's rows a
   page at a time, and shows, edits, copies and sums exact numbers of
   every one of their 38 digits;
+- [watching a query](doc/user/06-results.md#watching-a-query), run again
+  every few seconds through the guards, the rows changed, added and gone
+  since the run before marked and told;
 - [editing a table's rows](doc/user/07-editing-data.md), importing
   them from CSV, JSON or Excel into a table or a new one typed from the
   file, each format a plug-in its file is found by, exporting them, dialogs that write DDL, and a schema's script
@@ -60,7 +63,9 @@ person who works with the database one window for it:
   and recorded on the presenter's machine if asked, replayed and
   summed up for a ticket;
 - a [monitor](doc/user/12-administration.md) of the server or the
-  database: its sessions, what each runs and waits on, the statements
+  database: its [activity](doc/user/12-administration.md#activity)
+  second by second, recorded for the last hour to follow live or go back
+  to an incident, and saved to a file; its sessions, what each runs and waits on, the statements
   run and the tables' and indexes' sizes and use, its settings, plug-ins,
   users and replication, each tab and act the session may not use marked
   with a tip naming what grants it;

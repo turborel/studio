@@ -115,6 +115,9 @@ Each is told in full in [§7](#7-the-decisions).
 | D73 | The routine debugger: a second connection attached to the session, breakpoints by line, the stack and values, steps; on a server and embedded |
 | D74 | Each theme's editor, popups and fields of tokens of its own; drawings' edges seen and their labels clear of boxes and each other |
 | D75 | Connection links: Studio's scheme, where a server is and how TLS is used, never a secret, file or command, confirmed before anything connects |
+| D76 | Activity: a server read each second on a connection of its own, kept an hour by a flight recorder in memory, drawn as a timeline, each second's sessions and statements behind it |
+| D80 | Watch a Query: a result run again every few seconds through the guards, its first page compared |
+| D81 | The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility |
 | D82 | What the window offers follows the session's standing: read of the server at connect and after SET ROLE, never a security boundary of its own |
 | D83 | Workspace views: Developer, Analyst, Administrator and Custom, chosen per connection or as a default, never changing rights |
 | D84 | A managed policy: features locked off for everyone on a machine, deployed the platform's way, read-only to the user |
@@ -127,6 +130,7 @@ Each is told in full in [§7](#7-the-decisions).
 |---|---|
 | `Cargo.toml` | the Rust workspace: the version (D5), the pinned Turborel commit (D10), every Rust dependency and the lints |
 | `core/` | `turborel-studio-core`, the backend: everything Studio does but draw, tested without a window (D1) |
+| `core/src/connections/` | the connection manager and its workers (D24), settings (D26), statements' outcomes, results paged (D25), values read whole and exports (D39), imports (D43), and a watched query refused unless it reads (D80) |
 | `core/src/connections/` | the connection manager and its workers (D24), settings (D26), statements' outcomes, results paged (D25), values read whole and exports (D39), imports (D43), and the session's standing (D82) |
 | `core/src/guard/` | statements classified, and the guards on what runs (D29) |
 | `core/src/catalog/` | the catalog read from the Information Schema, and the definitions written of it (D33) |
@@ -140,6 +144,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `core/src/links.rs` | the links Studio is opened by, read by their action: an invitation's or a connection's (D66, D75) |
 | `core/src/connections/link.rs` | a connection's link read, of what a link may carry (D75) |
 | `core/src/live/` | Live Sessions in the backend: their settings, the workspace filtered, the log and the sessions (D56) |
+| `core/src/activity.rs`, `activity/` | activity: its probes of the server, the flight recorder, and its files (D76) |
 | `core/src/admin.rs` | administration: the monitor's views and the acts' statements (D57) |
 | `core/src/debugging.rs`, `debugging/` | the routine debugger: its calls on a server and embedded, what it tells, and the routine's text and line numbering (D73) |
 | `live/` | `turborel-studio-live`: invitations, the transport over QUIC, the host, the guest, and the relay, `studio-relay` (D56) |
@@ -149,6 +154,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `src-tauri/build.rs` | names each command, so each is a permission (R-SEC-5) |
 | `src-tauri/capabilities/` | what each window may call (R-SEC-5) |
 | `src-tauri/tauri.conf.json` | the window, the content security policy (D22) and the bundles |
+| `src-tauri/src/shown.rs` | whether the window is shown, told the webview (D81) |
 | `src-tauri/src/menu.rs` | the menu bar (D30); `src-tauri/tests/menu.rs` its test, on the main thread |
 | `src-tauri/icons/` | the icon set, made by `cargo xtask icons` (D21) |
 | `package.json`, `package-lock.json` | the front end's packages, pinned (D18, R-DEP-3) |
@@ -162,10 +168,11 @@ Each is told in full in [§7](#7-the-decisions).
 | `ui/explorer/` | the catalog's tree, the details panel and the definition view (D33) |
 | `ui/worksheet/` | the worksheet, its editor, panes, plan view, formatter and dialogs (D36, D37) |
 | `ui/worksheet/complete/` | completion, and the copy of Turborel's built-in functions (D40) |
-| `ui/results/` | a result's grid, its views and viewers, its copies, exports and comparisons, the timings (D39), and its rows edited (D42) |
+| `ui/results/` | a result's grid, its views and viewers, its copies, exports and comparisons, the timings (D39), its rows edited (D42), and a result watched (D80) |
 | `ui/model/` | models: their diagram, file, tables designed, and comparisons with schemas (D46, D47) |
 | `ui/builder/` | the query builder (D48) |
 | `ui/assistant/` | the assistant's panel and settings (D55) |
+| `ui/activity/` | the monitor's Activity: its recording, timeline and the detail of a second (D76) |
 | `ui/admin/` | the monitor, its views, sessions and settings, and the dialogs and menus of users, roles and privileges (D57); what the standing offers of them, `standing.ts` (D82) |
 | `ui/live/` | Live Sessions' panel, dialogs, the workspace shown and the workspace kept shared (D56) |
 | `ui/debugger/` | the debugger's panel, state and the routine's lines (D73) |
@@ -175,6 +182,8 @@ Each is told in full in [§7](#7-the-decisions).
 | `ui/shell/ContextMenu.tsx` | the context menus, their items of the command registry (D53) |
 | `ui/analyzer/` | the analyzer's dialog, the plan's rule and findings, what-if indexes and reports (D50, D51, D52) |
 | `ui/data/` | the dialogs of a table's data and definitions: its rows edited, imported, exported and compared, and tables made and altered (D42 to D45) |
+| `ui/state/` | the window's store and its actions (D31), and the watches' timers (D80) |
+| `ui/commands/` | the commands and their keys (D30) |
 | `ui/state/` | the window's store and its actions (D31) |
 | `ui/commands/` | the commands and their keys (D30), Live Sessions' (D56) and the workspace views' (D83) among them |
 | `ui/test/` | the one Vitest setup and the one mock of the backend (R-TEST-7) |
@@ -2104,6 +2113,116 @@ The review checklist:
   file of the user's computer, nor connect before the user has seen
   where and how.
 
+#### D76. Activity: a server read each second on a connection of its own, kept an hour by a flight recorder in memory, drawn as a timeline, each second's sessions and statements behind it
+
+- **Its connection:** **Record Activity** opens a monitoring connection
+  beside the active one (`ConnectionManager::open_beside`, which the
+  debugger opens by too, D73), of the same server and user, read-only,
+  its worker the manager's (R-SAFE-5), telling the server its name,
+  `Turborel Studio activity`, so its own session is left out of what it
+  reads; and each query names the view it reads `STUDIO_ACTIVITY_PROBE`,
+  a name STATEMENT_STATISTICS's normalized texts keep, so its own
+  statements are left out of the statements counted and shown. A statement the user runs never waits on it, nor it on one. It
+  closes with **Stop Recording**, or as the user's connection closes; one
+  lost is connected again for the next second.
+- **A second:** five fixed queries (`core/src/activity/probes.rs`), each
+  reading only what is shown: SERVER's counts; the database's clock and
+  the sum of STATEMENT_STATISTICS's calls; CONNECTIONS counted by state
+  and wait; the sessions running or in a transaction, at most 100, each
+  statement's first 2000 characters; and the statements whose last run
+  began since the second before, at most 100, the costliest first. The
+  statements kept as it begins are read once, so each later second's are
+  counted from where they stood. SERVER's rows read and written are read
+  where the server has them, found as it begins; the server's views an
+  embedded database has not, and SERVER of a non-owner, are said, not
+  read.
+- **When:** the window asks each second while it is shown, and each 10
+  seconds while it is hidden or minimised (D81), the next only once the
+  last is read, so reads never overlap; for each connection recorded, whether
+  the Activity tab is shown or not. Fixed, not settings (R-SAFE-6).
+- **The flight recorder** (`core/src/activity/recorder.rs`): each second
+  kept as a point, what changed since the second before, and its detail;
+  an hour, at most 64 MiB, the oldest let go first; each text kept once.
+  A count that goes back, as after a restart, is none; Studio's clock set
+  back keeps the timeline in order.
+- **The timeline:** small charts on one time scale, each of one unit and
+  one axis, in the series' colours (D20): statements per second; sessions
+  running and waiting on a lock, I/O and a worker; transactions committed
+  and rolled back per second; rows read and written per second. Each says
+  its values at the second shown in words, a legend names two series or
+  more, and **Show as Table** gives the values as text. A click on a
+  chart, or the slider on the keyboard, chooses a second and pauses
+  there; **Follow Live** follows the latest. No motion.
+- **A second's detail:** its sessions, what each waits on and who holds
+  its lock, and its statements' calls, time and rows read, read of the
+  backend as the second is chosen.
+- **Files:** **Save Recording…** writes a recording, format 1, each text
+  once, to the file the platform's dialog chooses (D34), its owner's
+  alone; statement texts carry the values written in them, so it is
+  written only there and only as asked. **Open Recording…** reads one of
+  at most 256 MiB back, shown in place of the connection's.
+- *Why:* an incident is seen as it happens and gone back to after,
+  without the user's own session waiting, and with the server asked for
+  little: what each second shows, and less while no one looks.
+
+#### D80. Watch a Query: a result run again every few seconds through the guards, its first page compared
+
+- **Begun:** of a query's result, by its toolbar's **Watch Query**, or
+  the command of that name in the Worksheet menu, the palette or the
+  editor's menu; run at once, then every 2, 5, 10, 30 or 60 seconds,
+  5 at first, a fixed list and no setting (R-SAFE-6); paused, resumed
+  and stopped by the toolbar or the commands, which have no keys.
+- **Only a query:** the backend's `run_watched`
+  (`core/src/connections/manager/watch.rs`) refuses, SQLSTATE TB910,
+  anything but one statement that is a `<cursor specification>` the
+  guards judge a read, a query holding a data change among the refused;
+  it then runs it as `run_statement` does, through the connection's
+  guards (D29), never confirmed, so what they ask stops the watch and
+  nothing runs.
+- **One at a time:** each worksheet's watch on a timer of the front
+  end's (`ui/state/watching.ts`), no thread of its own (R-SAFE-5); a run
+  begins only once the one before has ended, none while the window is
+  minimised or hidden (D81), and one once it is shown again. Each run is one statement on
+  the worksheet's own connection, through its worker (D24), as sorted
+  and filtered, with its parameters' values; kept in neither the
+  history nor the timings. None runs while the result's rows are edited.
+- **Compared:** the first page of 500 rows of the run before against the
+  new run's (D25, R-SAFE-1), whose page the result then shows; rows
+  matched by the key of the one base table the query reads, where the
+  result holds its columns (D42's), read of the explorer's catalog or
+  once of the server as the watch begins; else, or where the key finds
+  a row twice or holds a null, each row whole, as often as both have it.
+- **Told:** a cell changed on the colour of a change and marked `Δ`, a
+  row added marked `+` in its first cell; a line saying how often, how
+  rows are matched, when it last ran and what changed, as `1 row
+  changed, 1 added, 1 gone`, and when the result has more rows than are
+  compared; and each change as text, the rows gone among them, at most
+  100. Nothing moves or fades: the colour and the marks are static.
+  Every control is a named button or list, reached by the keyboard
+  (R-UI-1, R-UI-3), and no change is told by colour alone.
+- **Stops:** as its worksheet runs anything else or closes, its result
+  closes, its connection closes or is lost, or a run fails or is asked
+  about by the guards; told in the messages.
+- *Why:* watching a queue, a job's progress or a table being loaded
+  wanted a statement run again by hand; one statement an interval on
+  the user's own session, through every guard, costs the server no more
+  than that, and a result of any size is compared within the page the
+  grid already holds.
+
+#### D81. The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility
+
+- **Told:** as the main window is resized or its focus changes, the
+  backend reads whether it is visible and not minimised, and tells the
+  webview as it changes (`window`, `src-tauri/src/shown.rs`); a state
+  the platform cannot tell is taken as shown. The store keeps it
+  (`windowShown`).
+- **Read:** the window is shown while the backend last told it shown
+  and its page is visible (`ui/state/shown.ts`, `windowShown`). What
+  reads a server on a timer reads less while it is not.
+- *Why:* the page's visibility misses a window minimised on some
+  platforms, and the window's own state misses a page the webview hid;
+  between them, nothing is read for a window no one can see.
+
 #### D82. What the window offers follows the session's standing: read of the server at connect and after SET ROLE, never a security boundary of its own
 
 - **The boundary:** the server alone decides what a session may read or
@@ -2256,6 +2375,7 @@ The review checklist:
   manual, as each Studio file is (R-FMT-2).
 - *Why:* a team decides what its machines offer, whatever a database
   grants each person.
+
 ---
 
 ## 8. References

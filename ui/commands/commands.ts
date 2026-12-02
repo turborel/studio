@@ -6,6 +6,7 @@
 import { type KeyScheme, ZOOM } from "../ipc/preferences";
 import { SCHEME_KEYS } from "./keys";
 import { DEBUG_COMMANDS } from "./debugCommands";
+import { WATCH_COMMANDS } from "./watchCommands";
 import {
   attempt,
   cancel,
@@ -415,6 +416,7 @@ export const COMMANDS: readonly Command[] = [
     run: onActive((store, id) => endTransaction(store, id, "ROLLBACK")),
   },
   ...WORKSHEET_COMMANDS,
+  ...WATCH_COMMANDS,
   ...DEBUG_COMMANDS,
   {
     id: "palette.open",

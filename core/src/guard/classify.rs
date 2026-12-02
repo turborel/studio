@@ -120,6 +120,14 @@ pub fn classify(text: &str) -> Classified {
     Classified { class, destroys, floor, object, read_write, connects, ..unclassified }
 }
 
+/// Whether `text` is one query, a `<cursor specification>`: a SELECT,
+/// VALUES, TABLE or WITH, or a query in parentheses, whatever it reads
+/// ([DOC sql/06-queries.md Query Expressions]). EXPLAIN of one, FETCH,
+/// and every other statement are not.
+pub fn is_query(text: &str) -> bool {
+    query(&format!("{}\n", text.trim())).is_some()
+}
+
 /// Whether the statement `text` may change the session's standing
 /// (RULES.md D82), so it is read again once the statement ran: SET ROLE
 /// ([DOC sql/statements/set-role.md DESCRIPTION]); a statement of who may

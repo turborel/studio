@@ -1,7 +1,7 @@
 /**
  * What the backend tells unasked (RULES.md D24): notices, sessions changed
  * and connections lost, the assistant's turns and questions (D55), and
- * Live Sessions' events (D56), the links Studio is opened by (D66, D75), the user's asking to quit (D59), and the
+ * Live Sessions' events (D56), the links Studio is opened by (D66, D75), the user's asking to quit (D59), the window minimised or shown again (D81), and the
  * progress of a `.sql` file (D62) and an import (D63), as the event
  * `studio:event`.
  */
@@ -33,7 +33,8 @@ export type StudioEvent =
   | { readonly kind: "liveHost"; readonly event: HostEvent }
   | { readonly kind: "liveGuest"; readonly event: GuestEvent }
   | { readonly kind: "link"; readonly opened: LinkOpened }
-  | { readonly kind: "quitAsked" };
+  | { readonly kind: "quitAsked" }
+  | { readonly kind: "window"; readonly shown: boolean };
 
 /** Calls `handler` with each event the backend tells, until unlistened. */
 export function onStudioEvent(handler: (event: StudioEvent) => void): Promise<UnlistenFn> {
