@@ -11,6 +11,8 @@ import type { Plan } from "../plan/plan";
 import type { ToRun } from "./running";
 import type { Chart } from "../ipc/analyzer";
 import type { StudioState, Store } from "./store";
+import type { Watch } from "./watching";
+import { WATCH_FIRST, type WatchInterval } from "../results/watch";
 
 /** A statement run, and what it gave. */
 export interface RunResult {
@@ -116,6 +118,10 @@ export interface WorksheetState {
   readonly pieces: readonly Piece[];
   /** Its runs' times and rows, the latest last. */
   readonly timings: readonly Timing[];
+  /** The watch of one of its results, if one is watched (RULES.md D80). */
+  readonly watch: Watch | null;
+  /** The seconds its results are watched every, of a fixed list. */
+  readonly watchEvery: WatchInterval;
 }
 
 /** The parts of a worksheet's pane. */
@@ -165,6 +171,8 @@ export function freshWorksheet(
     draft: null,
     pieces: [],
     timings: [],
+    watch: null,
+    watchEvery: WATCH_FIRST,
   };
 }
 
@@ -212,7 +220,8 @@ export function closeWorksheet(store: Store, id: string): void {
       ...now,
       worksheets,
       activeWorksheet,
-      closedWorksheets: [...now.closedWorksheets, closed].slice(-MAX_RUNS),
+      // A watch ends as its worksheet closes (RULES.md D80), and is not reopened with it.
+      closedWorksheets: [...now.closedWorksheets, { ...closed, watch: null }].slice(-MAX_RUNS),
     };
   });
 }

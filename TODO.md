@@ -68,18 +68,9 @@ Code never cites this file (R-DOC-5).
 What the window offers, built in slices, each a pull request with its
 manual, tests and README (D82, D83, D84):
 
-1. The standing: read at connect and after SET ROLE, kept with the
-   session, and told the window.
 2. The monitor's tabs, the activity recorder, the cluster view and the
    administration acts disabled by the standing, each with its tip; the
    probes reading nothing the session cannot read.
-3. Workspace views: Developer, Analyst, Administrator and Custom, the
-   default and each saved connection's, switched in one click.
-
-The managed policy's lock of saving an activity recording,
-`activityRecordings` (D76), applied where that feature lands, its
-backend refusing it and its control saying "Turned off by your
-organisation" (D84). Until then the key is read and turns nothing off.
 
 ## M12 Polish and the security audit
 

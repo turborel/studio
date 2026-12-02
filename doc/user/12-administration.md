@@ -64,6 +64,7 @@ reads them each 1, 2, 5, 10 or 30 seconds, 5 at first, or never.
 
 | Tab | What it shows | Of the view |
 |---|---|---|
+| **Activity** | the server's activity second by second, recorded as asked and kept an hour: statements per second, sessions running and waiting by kind, transactions and rows per second; and the sessions and statements behind any second ([Activity](#activity)) | STATEMENT_STATISTICS, CONNECTIONS, SERVER |
 | **Sessions** | each connection the server serves: its ID, user, where it came from, whether it is secure, its state (LOGIN, IDLE or RUNNING), its application, the statement it runs and when it began, when its transaction began, and what it waits on, the lock and the session holding it; above them, each session that waits, in a line; and the attributes each client gave | CONNECTIONS, CONNECTION_ATTRIBUTES |
 | **Statements** | each statement run since the database opened, by its text, its literals written `?`, and its user, the costliest by total time first: its calls, its total, mean and longest time in microseconds, the rows it gave or changed, read and spilled, and when it last ran | STATEMENT_STATISTICS |
 | **Tables and Indexes** | each base table's engine, rows, bytes, whether they are estimated, and when it last changed and was compacted; each index's method, searches and the entries they read since the database opened, its entries, height and bytes | TABLE_STATISTICS, INDEX_STATISTICS |
@@ -88,6 +89,59 @@ Connection 8**, which ends the session that holds it, asked about first
 as every End Connection is. STATEMENTS.KEPT bounds the statements kept,
 1000 unless set otherwise; setting it to 0 in **Settings** forgets them
 all.
+
+### Activity
+
+**Record Activity**, in the **Activity** tab, records the server's
+activity: Studio opens a connection of its own beside the active one, of
+the same server and user, and reads a second each second while its
+window is shown, and each 10 seconds while it is hidden or minimised. A
+statement you run never waits on it, nor it on yours. It keeps the last
+hour in memory, at most 64 MiB, the oldest seconds let go first, until
+**Stop Recording** or until the connection closes. It goes on while
+another tab or panel is shown.
+
+Each second is five small queries of the views below, each reading only
+what the tab shows. The recording's own session is left out of what it
+counts and shows, as is any other Studio's, by the name it tells the
+server, `Turborel Studio activity`; and so are the statements it runs,
+each of which names the view it reads `STUDIO_ACTIVITY_PROBE`.
+
+| Chart | What it shows, each second | Of the view |
+|---|---|---|
+| Statements per second | the calls of every statement kept | STATEMENT_STATISTICS |
+| Sessions | the sessions running a statement, and those waiting on a lock, on I/O and for a worker | CONNECTIONS |
+| Transactions per second | the transactions committed and rolled back | SERVER |
+| Rows per second | the rows read and written | SERVER, of a server that counts them |
+
+Each chart has one scale, and says its values at the second shown in
+words; a chart of two series or more has a legend. A chart the server
+cannot give is said in its place: an embedded database has no sessions;
+only the database's owner, or a holder of MONITOR, sees SERVER; and a
+server that does not count the rows read and written says it needs a
+newer server.
+
+The second shown is the latest, followed live. A click on any chart, or
+the **Second shown** slider, which the arrow keys move, shows another,
+and pauses there while the recording goes on; **Follow Live** follows
+the latest again. **Show as Table** gives the minute about the second
+shown as a table, each value as text. Below the charts, the second's:
+
+- sessions, each running a statement or in a transaction: its ID, user
+  and state, what it waits on, the lock and the session that holds it,
+  when its statement and its transaction began, and its statement's
+  first 2000 characters; at most 100;
+- statements run in that second, the costliest first: their user, their
+  calls, time and rows read in that second, and their text, its literals
+  written `?`; at most 100.
+
+**Save Recording…** writes the recording to a file you choose
+([Appendix D](../appendix/d-files.md#an-activity-recording)). Statement
+texts carry the values written in them, so a recording is written only
+where you choose, its owner's alone, and only where your organisation's
+policy allows it ([Appendix E](../appendix/e-policy.md)). **Open Recording…** shows a
+recording of a file in place of the connection's, to go back over an
+incident; **Close** and its name return to the connection's.
 
 ### Ending and cancelling a session
 

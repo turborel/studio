@@ -201,8 +201,9 @@ impl ConnectionManager {
             .spawn(move || match worker_settings.connect() {
                 Ok(connection) => {
                     let canceller = connection.canceller();
-                    let _ = ready.send(Ok((SessionState::of(&connection), canceller))); // The opener waits for it.
-                    Worker::new(id, connection, spool, events).serve(&inbox);
+                    let mut worker = Worker::new(id, connection, spool, events);
+                    let _ = ready.send(worker.opened().map(|s| (s, canceller))); // The opener waits for it.
+                    worker.serve(&inbox);
                 }
                 Err(failure) => {
                     let _ = ready.send(Err(failure.into())); // The opener waits for it.
@@ -433,14 +434,12 @@ impl ConnectionManager {
     }
 
     /// Runs the query `sql` on connection `id` and writes its rows to `path`,
-    /// as CSV or native rows, as they come: how many. Only a query is
-    /// exported, as its guards judge it, a read (RULES.md D39), and only
-    /// as the managed policy allows (D84).
+    /// as CSV or native rows, as they come: how many. Only a query, a read
+    /// (RULES.md D39), is exported, and only as the policy allows (D84).
     ///
     /// # Errors
     ///
-    /// SQLCODE -910 for an unknown connection, a statement that is no
-    /// query, or exports locked off; the file's; the query's.
+    /// SQLCODE -910 for an unknown connection, no query, or exports locked off; the file's; the query's.
     pub fn export(
         &self,
         id: ConnectionId,
@@ -590,6 +589,7 @@ fn unexpected() -> StudioError {
     StudioError::misuse("[DESIGN] the connection's worker answered out of turn")
 }
 
+mod beside;
 pub mod ddlmodel;
 mod debugging;
 mod embedded;
@@ -597,3 +597,4 @@ mod ending;
 mod managed;
 pub mod scripts;
 pub mod sqlfile;
+pub mod watch;

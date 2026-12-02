@@ -8,6 +8,7 @@
 import type { ConnectionSpec, Environment } from "../ipc/connections";
 import type { DirectoryCheck, EmbeddedSpec, FoundServer } from "../ipc/embedded";
 import type { SavedConnection } from "../ipc/saved";
+import type { WorkspaceView } from "../ipc/preferences";
 import { FOLDER_SEPARATOR } from "./connectionForm";
 
 /** Whether the dialog opens a database or makes one. */
@@ -29,6 +30,8 @@ export interface EmbeddedForm {
   readonly checksumKey: string;
   readonly pluginDirectories: string;
   readonly favourites: SavedConnection["favourites"];
+  /** Its own workspace view; null to take the default (RULES.md D83). */
+  readonly workspaceView: WorkspaceView | null;
 }
 
 /** The last part of `path`, as a database's name is offered. */
@@ -58,6 +61,7 @@ function newEmbeddedForm(mode: EmbeddedMode, user: string): EmbeddedForm {
     checksumKey: "",
     pluginDirectories: "",
     favourites: [],
+    workspaceView: null,
   };
 }
 
@@ -82,6 +86,7 @@ export function embeddedFormOf(saved: SavedConnection | null, mode: EmbeddedMode
     checksumKey: e.checksumKey ?? "",
     pluginDirectories: e.pluginDirectories ?? "",
     favourites: saved.favourites,
+    workspaceView: saved.workspaceView ?? null,
   };
 }
 
@@ -126,6 +131,7 @@ export function savedOfEmbedded(form: EmbeddedForm): SavedConnection {
       pluginDirectories: spec.pluginDirectories,
       user: spec.user,
     },
+    ...(form.workspaceView === null ? {} : { workspaceView: form.workspaceView }),
   };
 }
 

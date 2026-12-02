@@ -52,6 +52,9 @@ pub struct Studio {
     pub managed: turborel_studio_core::policy::Managed,
     /// The assistant's conversations, settings, policies and log.
     pub assistant: Arc<turborel_studio_core::assistant::service::Service>,
+    /// Each connection's activity recorded, and a recording opened
+    /// (RULES.md D76).
+    pub activity: Arc<turborel_studio_core::activity::Activity>,
     /// Live Sessions.
     pub live: Arc<turborel_studio_core::live::service::LiveService>,
     /// When the window was last asked how to end open transactions as the
@@ -61,6 +64,8 @@ pub struct Studio {
     /// connection's, until the window takes it, as it may before its page
     /// has loaded (RULES.md D66, D75).
     pub link: std::sync::Mutex<Option<turborel_studio_core::links::LinkOpened>>,
+    /// Whether the main window was last told shown (RULES.md D81).
+    pub shown: std::sync::Mutex<bool>,
 }
 
 /// Tells the backend's events to the webview.

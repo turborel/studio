@@ -1,7 +1,8 @@
 /**
  * The dock (RULES.md D14, R-FMT-1): its panels laid out as they were left,
  * the layout saved as it changes, and laid out afresh on Reset Layout; a
- * tab of each worksheet and of each model open.
+ * tab of each worksheet and of each model open; the panels the workspace
+ * view holds alone shown, the rest kept in the layout (D83).
  */
 import {
   DockviewDefaultTab,
@@ -36,6 +37,7 @@ import { MonitorPanel } from "../admin/MonitorPanel";
 import { DebuggerPanel } from "../debugger/DebuggerPanel";
 import { useMenu } from "./ContextMenu";
 import { tabMenu } from "../worksheet/menus";
+import { keepView } from "./dockView";
 
 /** The dock's theme of each of Studio's, its colours from Studio's own. */
 const DOCK_THEMES: Readonly<Record<ThemeName, DockviewTheme>> = {
@@ -326,6 +328,7 @@ export function Dock({ theme, onApi }: { readonly theme: ThemeName; readonly onA
     void restore(event.api).then(() => {
       syncWorksheets(event.api, store);
       syncModels(event.api, store);
+      keepView(event.api, store);
     });
   };
   return (

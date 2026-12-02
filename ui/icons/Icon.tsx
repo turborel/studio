@@ -242,6 +242,9 @@ const ICONS = {
   stepOut: [ArrowLineUpIcon, "plain"],
   interrupt: [PauseIcon, "stop"],
   breakpoint: [CircleIcon, "stop"],
+  watch: [EyeIcon, "plain"],
+  pauseWatch: [PauseIcon, "plain"],
+  resumeWatch: [PlayIcon, "plain"],
 } as const satisfies Record<string, readonly [PhosphorIcon, Tone]>;
 
 /** An icon's name. */

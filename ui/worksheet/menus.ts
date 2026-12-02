@@ -17,6 +17,7 @@ export function editorMenu(entry: (id: string) => MenuEntry): MenuItem[] {
     entry("worksheet.runScript"),
     entry("worksheet.explain"),
     entry("worksheet.explainAnalyze"),
+    entry("worksheet.watch"),
     "separator",
     entry("worksheet.format"),
     entry("worksheet.comment"),

@@ -120,6 +120,28 @@ pub fn classify(text: &str) -> Classified {
     Classified { class, destroys, floor, object, read_write, connects, ..unclassified }
 }
 
+/// Whether `text` is one query, a `<cursor specification>`: a SELECT,
+/// VALUES, TABLE or WITH, or a query in parentheses, whatever it reads
+/// ([DOC sql/06-queries.md Query Expressions]). EXPLAIN of one, FETCH,
+/// and every other statement are not.
+pub fn is_query(text: &str) -> bool {
+    query(&format!("{}\n", text.trim())).is_some()
+}
+
+/// Whether the statement `text` may change the session's standing
+/// (RULES.md D82), so it is read again once the statement ran: SET ROLE
+/// ([DOC sql/statements/set-role.md DESCRIPTION]); a statement of who may
+/// do what, as SET SESSION AUTHORIZATION, CREATE ROLE, whose creator
+/// administers the role, GRANT and REVOKE; and ALTER DATABASE's owner.
+/// What runs other statements, as CALL or dynamic SQL, is not read into.
+pub fn changes_standing(text: &str) -> bool {
+    let ended = format!("{}\n", text.trim());
+    let Some(statement) = PARSERS.iter().find_map(|parser| parser(&ended).and_then(|mut p| p.sql_statement()).ok()) else {
+        return false;
+    };
+    matches!(statement, SqlStatement::SetRole(_) | SqlStatement::User(UserStatement::Owner { .. })) || of(&statement).0 == Class::Security
+}
+
 /// The class of `text` if it is a query: Read, or WriteRows if it holds a
 /// data change delta table, as FINAL TABLE (INSERT ...), which changes
 /// rows, and so is judged by its words.

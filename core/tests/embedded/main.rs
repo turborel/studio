@@ -120,6 +120,7 @@ const TESTS: &[(&str, Test)] = &[
     ("a_killed_process_is_recovered", opening::a_killed_process_is_recovered),
     ("an_in_memory_database_is_not_saved", opening::an_in_memory_database_is_not_saved),
     ("plug_ins_are_listed", opening::plug_ins_are_listed),
+    ("an_embedded_sessions_standing_is_read", opening::an_embedded_sessions_standing_is_read),
     ("the_assistant_opens_a_session_beside_the_users", opening::the_assistant_opens_a_session_beside_the_users),
     ("a_procedure_is_debugged", debugging::a_procedure_is_debugged),
     ("an_unattached_session_refuses", debugging::an_unattached_session_refuses),

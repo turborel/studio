@@ -23,6 +23,7 @@
     reason = "a test program, whose failures are panics (R-TEST-4)"
 )]
 
+mod activity;
 mod admin;
 mod analyzer;
 mod assistant;
@@ -35,7 +36,9 @@ mod guards;
 mod server;
 mod session;
 mod sessions;
+mod standing;
 mod statements;
+mod watching;
 
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
@@ -170,6 +173,13 @@ const TESTS: &[(&str, Test)] = &[
     ("no_setting_nor_secret_is_shared", sessions::no_setting_nor_secret_is_shared),
     ("the_monitors_views_are_read", admin::the_monitors_views_are_read),
     ("administration_acts_run", admin::administration_acts_run),
+    ("activity_is_recorded", activity::activity_is_recorded),
+    ("the_probes_statements_are_not_counted", activity::the_probes_statements_are_not_counted),
+    ("the_owners_standing_is_read", standing::the_owners_standing_is_read),
+    ("a_monitor_holders_standing_is_read", standing::a_monitor_holders_standing_is_read),
+    ("a_role_creators_standing_is_read", standing::a_role_creators_standing_is_read),
+    ("a_plain_users_standing_is_read", standing::a_plain_users_standing_is_read),
+    ("set_role_reads_the_standing_again", standing::set_role_reads_the_standing_again),
     ("a_running_statement_is_cancelled", session::a_running_statement_is_cancelled),
     ("a_query_failed_before_its_rows_is_its_error_alone", session::a_query_failed_before_its_rows_is_its_error_alone),
     ("a_file_runs_and_is_cancelled_on_a_server", session::a_file_runs_and_is_cancelled_on_a_server),
@@ -181,6 +191,8 @@ const TESTS: &[(&str, Test)] = &[
     ("production_asks_before_a_write", guards::production_asks_before_a_write),
     ("production_writes_locked_read_alone", guards::production_writes_locked_read_alone),
     ("a_drop_asks_first", guards::a_drop_asks_first),
+    ("a_watched_query_reads_alone", watching::a_watched_query_reads_alone),
+    ("a_watched_query_runs_read_only_where_its_connection_is", watching::a_watched_query_runs_read_only_where_its_connection_is),
     ("the_explorer_reads_a_schema", catalog::the_explorer_reads_a_schema),
     ("routines_and_users_are_read", catalog::routines_and_users_are_read),
     ("dependencies_and_search", catalog::dependencies_and_search),

@@ -25,6 +25,7 @@ import { StatusBar } from "./shell/StatusBar";
 import { Toolbar } from "./shell/Toolbar";
 import { checkAfterWake, loadAll, told } from "./state/actions";
 import { keepAsChanged, restoreWorksheets } from "./state/worksheets";
+import { watchQueries } from "./state/watching";
 import { BuilderDialog } from "./builder/BuilderDialog";
 import { DataDialog } from "./data/DataDialog";
 import { FavouriteDialog, FoldersDialog, GuardDialog, HistoryDialog, ValuesDialog } from "./worksheet/dialogs";
@@ -37,10 +38,12 @@ import { AssistantSettingsDialog } from "./assistant/AssistantSettings";
 import { JoinDialog, LiveSettingsDialog } from "./live/LiveDialogs";
 import { RecordsDialog } from "./live/RecordsDialog";
 import { takeLink } from "./shell/links";
+import { useActivityRecording } from "./activity/recording";
 import { SecurityDialog } from "./admin/SecurityDialog";
 import { ConnectLinkDialog } from "./shell/ConnectLinkDialog";
 import { useLiveSync } from "./live/sync";
-import { showPanel } from "./shell/layout";
+import { PANELS, showPanel } from "./shell/layout";
+import { holds, partOfPanel, tellHidden } from "./shell/views";
 import { useDebuggerShown } from "./debugger/debugging";
 import { CommandContextOf, ContextMenu } from "./shell/ContextMenu";
 import { applyTheme, DARK_QUERY, resolveTheme } from "./theme/theme";
@@ -70,11 +73,13 @@ function useSystemDark(): boolean {
 /** Loads the state, and runs what the backend, the menus, the keys and waking tell. */
 function useWiring(context: CommandContext): void {
   const { store } = context;
+  useActivityRecording(store);
   useEffect(() => {
     void loadAll(store);
     void takeLink(store);
     void restoreWorksheets(store);
     const keeping = keepAsChanged(store);
+    const watching = watchQueries(store);
     const events = onStudioEvent((event) => {
       told(store, event);
     });
@@ -96,6 +101,7 @@ function useWiring(context: CommandContext): void {
       document.removeEventListener("visibilitychange", woke);
       window.removeEventListener("online", woke);
       keeping();
+      watching();
     };
   }, [store, context]);
   useKeys(context);
@@ -214,6 +220,16 @@ function nativeMenuOnlyInText(event: React.MouseEvent): void {
   }
 }
 
+/** Shows panel `id` of `dock`; one the workspace view hides is not shown, and what asked is told which view shows it (D83). */
+function showIfHeld(store: Store, dock: DockviewApi | null, id: Parameters<typeof showPanel>[1]): void {
+  const part = partOfPanel(id);
+  if (part !== undefined && !holds(store.current(), part)) {
+    tellHidden(store, PANELS[id].title, part);
+  } else if (dock !== null) {
+    showPanel(dock, id);
+  }
+}
+
 /** The window's parts, within its store. */
 function Window({ store }: { readonly store: Store }) {
   const dock = useRef<DockviewApi | null>(null);
@@ -227,9 +243,7 @@ function Window({ store }: { readonly store: Store }) {
         }
       },
       showPanel: (id) => {
-        if (dock.current !== null) {
-          showPanel(dock.current, id);
-        }
+        showIfHeld(store, dock.current, id);
       },
     }),
     [store],
