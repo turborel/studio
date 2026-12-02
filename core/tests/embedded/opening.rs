@@ -38,7 +38,7 @@ pub fn a_new_database_is_made_and_opened_again(scratch: &Scratch) {
     assert_eq!(opened.told, None);
     assert_eq!(opened.session.transport, Transport::Embedded);
     assert!(opened.session.server.ends_with("(embedded)"), "{}", opened.session.server);
-    assert_eq!((opened.session.authorization.as_str(), opened.session.owner), (OWNER, true));
+    assert_eq!((opened.session.signed_in_as.as_str(), opened.session.owner), (OWNER, true));
     assert_eq!(opened.session.schema.as_deref(), Some(OWNER));
     let id = opened.connection;
     manager.set_autocommit(id, true).unwrap();
@@ -226,7 +226,7 @@ pub fn an_embedded_sessions_standing_is_read(scratch: &Scratch) {
     assert!(standing.owner, "{standing:?}");
     assert!(!opened.session.transaction.active, "the read leaves no transaction");
     let became = run(&manager, id, "SET SESSION AUTHORIZATION 'EM_BOB'").unwrap().session;
-    assert_eq!(became.authorization, "EM_BOB");
+    assert_eq!((became.user.as_str(), became.signed_in_as.as_str()), ("EM_BOB", OWNER));
     assert!(!became.standing.expect("read again").owner);
     manager.close(id).unwrap();
 }

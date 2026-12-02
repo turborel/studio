@@ -118,7 +118,7 @@ describe("the compare dialog", () => {
             },
             warnings: [],
             serverTime: null,
-            session: { authorization: "ANN" },
+            session: { signedInAs: "ANN", user: "ANN" },
           },
         };
       },

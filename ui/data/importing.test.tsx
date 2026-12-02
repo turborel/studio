@@ -112,7 +112,8 @@ describe("importing into a new table", () => {
                 warnings: [],
                 serverTime: null,
                 session: {
-                  authorization: "ANN",
+                  signedInAs: "ANN",
+                  user: "ANN",
                   schema: "ANN",
                   transaction: { active: false, autocommit: true, readOnly: false },
                 },

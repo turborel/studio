@@ -19,14 +19,15 @@ fn reader(users: Vec<Vec<Cell>>, applicable: &[&str], administrable: &[&str]) ->
 
 /// [DESIGN] D82 [DOC sql/07-information-schema.md This implementation's own views *(extension)*]:
 /// the owner's row of USERS makes it the owner; CREATE_ROLE, MONITOR and
-/// BACKUP each give their own, and the roles administered are named.
+/// BACKUP each give their own, the roles administered are named, and the
+/// current role rides on the user's row.
 #[test]
 fn each_view_gives_its_part_of_the_standing() {
     let yes = |v: &str| Some(v.to_owned());
     let owner = Standing::read(&mut reader(vec![vec![yes("YES"), yes("NO")]], &[], &["AUDITORS"])).unwrap();
     assert_eq!(owner, Standing { owner: true, administers: vec!["AUDITORS".into()], ..Standing::default() });
-    let creator = Standing::read(&mut reader(vec![vec![yes("NO "), yes("YES")]], &["MONITOR", "BACKUP"], &[])).unwrap();
-    assert_eq!(creator, Standing { create_role: true, monitor: true, backup: true, ..Standing::default() });
+    let creator = Standing::read(&mut reader(vec![vec![yes("NO "), yes("YES"), yes("CLERK")]], &["MONITOR", "BACKUP"], &[])).unwrap();
+    assert_eq!(creator, Standing { create_role: true, monitor: true, backup: true, role: Some("CLERK".into()), ..Standing::default() });
     let plain = Standing::read(&mut reader(vec![vec![None, None]], &[], &[])).unwrap();
     assert_eq!(plain, Standing::default());
     assert_eq!(Standing::read(&mut reader(Vec::new(), &[], &[])).unwrap(), Standing::default(), "no row of the user: nothing");

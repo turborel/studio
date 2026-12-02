@@ -194,7 +194,7 @@ const WORKSHEET_COMMANDS: readonly Command[] = [
           kind: "builder",
           worksheet,
           connection: open.id,
-          schema: open.session.schema ?? open.session.authorization,
+          schema: open.session.schema ?? open.session.user,
         });
       }
     },
@@ -391,7 +391,7 @@ export const COMMANDS: readonly Command[] = [
     run: onActive(async (store, id) => {
       const open = store.current().open.find((c) => c.id === id);
       if (open !== undefined) {
-        show(store, { kind: "analyzer", connection: id, schema: open.session.schema ?? open.session.authorization });
+        show(store, { kind: "analyzer", connection: id, schema: open.session.schema ?? open.session.user });
       }
       return Promise.resolve();
     }),

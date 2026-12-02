@@ -2128,6 +2128,13 @@ The review checklist:
   may have rolled back what changed it. What another session grants, or
   a CALL or dynamic SQL runs, is seen at the next of these, or a
   reconnection.
+- **Who:** CURRENT_ROLE rides on USERS's row, so the role SET ROLE set
+  costs no read of its own (`Standing.role`); the current user is the
+  status AUTHORIZATION the server sends after SET SESSION AUTHORIZATION
+  (`SessionState.user`), and the user signed in as kept apart
+  (`SessionState.signed_in_as`; of an embedded database, the user it
+  acts as). The status bar and an open connection's tooltip name them,
+  as "ANN (role CLERK), signed in as ADMIN".
 - **Kept:** with the open connection, in its worker
   (`core/src/connections/standing.rs`), and told the window in the
   session's state, `SessionState.standing`, with each statement's

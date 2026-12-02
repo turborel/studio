@@ -138,3 +138,23 @@ pub fn a_tables_privileges_tell_who_may_grant(live: &Live) {
     manager.close(clerk).unwrap();
     manager.close(owner).unwrap();
 }
+
+/// [DESIGN] D82 [DOC client/05-protocol.md Status 'T'] [DOC sql/statements/set-role.md DESCRIPTION]:
+/// after SET SESSION AUTHORIZATION the session's user is the one set, the
+/// signed-in user kept apart; after SET ROLE its role is read with the
+/// standing.
+pub fn who_the_session_is_is_shown(live: &Live) {
+    as_owner(live, &[&user("ST_WHO"), "CREATE ROLE ST_WHO_DESK", "GRANT ST_WHO_DESK TO ST_WHO"]);
+    let (manager, _) = live.manager();
+    let id = live.owner(&manager);
+    let before = manager.session(id).unwrap();
+    assert_eq!((before.user.as_str(), before.signed_in_as.as_str()), ("ANN", "ANN"));
+    assert_eq!(before.standing.unwrap().role, None);
+    let became = run(&manager, id, "SET SESSION AUTHORIZATION 'ST_WHO'").unwrap().session;
+    assert_eq!((became.user.as_str(), became.signed_in_as.as_str()), ("ST_WHO", "ANN"));
+    assert_eq!(became.standing.unwrap().role, None);
+    let set = run(&manager, id, "SET ROLE 'ST_WHO_DESK'").unwrap().session;
+    assert_eq!(set.user, "ST_WHO");
+    assert_eq!(set.standing.unwrap().role.as_deref(), Some("ST_WHO_DESK"));
+    manager.close(id).unwrap();
+}

@@ -12,7 +12,7 @@ import { TIPS, folded, grantWithheld, revokeWithheld, withheld } from "./standin
 afterEach(cleanup);
 
 /** Nothing of the standing: each test gives what it grants. */
-const NONE: Standing = { owner: false, createRole: false, monitor: false, backup: false, administers: [] };
+const NONE: Standing = { owner: false, createRole: false, monitor: false, backup: false, administers: [], role: null };
 /** The database's owner, who creates roles and administers AUDITORS. */
 const OWNER: Standing = { ...NONE, owner: true, createRole: true, administers: ["AUDITORS"] };
 /** A user granted MONITOR. */
@@ -22,7 +22,7 @@ const MAKER: Standing = { ...NONE, createRole: true, administers: ["CLERKS"] };
 
 /** A store with connection 1 open, its session of `standing`, every view read answered, and what was asked. */
 async function openedAs(standing: Standing | null, user = "ANN") {
-  const session = { ...SESSION, authorization: user, owner: standing?.owner ?? true, standing };
+  const session = { ...SESSION, signedInAs: user, user, owner: standing?.owner ?? true, standing };
   const asked = catalogBackend({
     open_saved_connection: () => ({ connection: 1, session, told: null }),
     admin_view: (args) => ({
@@ -172,7 +172,7 @@ describe("what the standing offers", () => {
     expect(grantWithheld(null, "DAN", ["DELETE"])).toBeNull();
     expect(revokeWithheld(held, "DAN", ["SELECT"], "erin")).toBeNull();
     expect(revokeWithheld(held, "DAN", ["SELECT"], "BOB")).toBe("You revoke only what you granted");
-    const session = { ...SESSION, authorization: "DAN", owner: false, standing: NONE };
+    const session = { ...SESSION, signedInAs: "DAN", user: "DAN", owner: false, standing: NONE };
     catalogBackend({
       open_saved_connection: () => ({ connection: 1, session, told: null }),
       catalog_table: () => ({ ...STAFF, privileges: held }),

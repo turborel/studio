@@ -28,7 +28,8 @@ person who works with the database one window for it:
   [link](doc/user/03-connections.md#connecting-from-a-link), shown and
   confirmed first; each session's
   [standing](doc/user/03-connections.md#what-your-standing-allows) read
-  of the server as it opens and after SET ROLE;
+  of the server as it opens and after SET ROLE, its user and role shown
+  as the server tells them;
 - a [Connections and Object Explorer](doc/user/04-explorer.md) tree of
   the catalog;
 - tabbed [SQL worksheets](doc/user/05-worksheets.md), each with its

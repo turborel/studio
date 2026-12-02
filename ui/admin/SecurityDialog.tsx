@@ -202,7 +202,8 @@ function GrantRoleForm(props: { readonly connection: number; readonly role: stri
 
 /**
  * The privileges on table `name` of `schema` the session sees, read with
- * the table's catalog as it opens (D33), and the session's user; null
+ * the table's catalog as it opens (D33), and the session's current user,
+ * who grants and revokes; null
  * until read.
  */
 function usePrivileges(connection: number, schema: string, name: string) {
@@ -211,7 +212,7 @@ function usePrivileges(connection: number, schema: string, name: string) {
     void loadTable(store, connection, schema, name);
   }, [store, connection, schema, name]);
   const held = useStudio((s) => s.catalogs[connection]?.tables[tableKey(schema, name)]?.privileges ?? null);
-  const user = useStudio((s) => s.open.find((c) => c.id === connection)?.session.authorization ?? "");
+  const user = useStudio((s) => s.open.find((c) => c.id === connection)?.session.user ?? "");
   return { held, user };
 }
 

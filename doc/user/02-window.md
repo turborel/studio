@@ -124,8 +124,11 @@ With no connection open, the status bar says **Not connected**. With
 one, it shows the active connection:
 
 - its name, and its environment: Development, Test or Production;
-- the session's user and, after a dot, its default schema, as the server
-  tells them;
+- the session's user, and its role once SET ROLE set one, as
+  **ANN (role CLERK)**; where SET SESSION AUTHORIZATION made the user
+  another, the user it signed in as after it, as **ANN, signed in as
+  ADMIN**; and, after a dot, its default schema, as the server tells
+  them;
 - its transaction: **No transaction**, **Transaction active**, or
   **Autocommit** where each statement is its own transaction, with
   ", read only" where the transaction is READ ONLY;

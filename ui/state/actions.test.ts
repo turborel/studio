@@ -88,7 +88,14 @@ describe("the actions", () => {
     const store = new Store();
     await connectSpec(store, "X", { user: "bob" }, { environment: "development", readOnly: false }, null);
     expect(store.current().open[0]?.session.standing?.owner).toBe(true);
-    const monitor = { owner: false, createRole: false, monitor: true, backup: false, administers: ["CLERK"] };
+    const monitor = {
+      owner: false,
+      createRole: false,
+      monitor: true,
+      backup: false,
+      administers: ["CLERK"],
+      role: null,
+    };
     told(store, { kind: "session", connection: 1, session: { ...SESSION, owner: false, standing: monitor } });
     expect(store.current().open[0]?.session.standing).toEqual(monitor);
     told(store, { kind: "session", connection: 1, session: { ...SESSION, standing: null } });

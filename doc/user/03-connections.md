@@ -244,6 +244,7 @@ standing of the server's own views as the connection opens:
 | whether the role MONITOR is yours, which shows every session and statement | APPLICABLE_ROLES |
 | whether a role BACKUP is yours, on a server that has one | APPLICABLE_ROLES |
 | the roles you may grant, revoke and drop | ADMINISTRABLE_ROLE_AUTHORIZATIONS |
+| the role SET ROLE set, if any | CURRENT_ROLE, read with your row of USERS |
 
 ([The Information Schema](https://github.com/turborel/turborel/blob/main/doc/sql/07-information-schema.md),
 [Monitoring](https://github.com/turborel/turborel/blob/main/doc/operator/11-monitoring.md))
@@ -262,6 +263,11 @@ monitor, the explorer's menus of users and roles and their dialogs,
 with a tip naming what grants it, as "The database's owner alone" or
 "Needs CREATE ROLE"; the tip is reached by the keyboard and read out by
 a screen reader ([Administration](12-administration.md#what-each-needs)).
+
+The status bar, and an open connection's tooltip in the explorer, name
+the session's user as the server tells it, its role, and the user you
+signed in as where SET SESSION AUTHORIZATION made it another, as "ANN
+(role CLERK), signed in as ADMIN" ([The Window](02-window.md#the-status-bar)).
 
 The standing never decides anything itself: the server still checks
 every statement, and refuses what you may not do, as any failure is

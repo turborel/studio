@@ -95,7 +95,7 @@ each as the session's user may see it.
 | S-VIEW-11 | TRIGGERS | triggers, their events, timing and actions | done |
 | S-VIEW-12 | DOMAINS, DOMAIN_CONSTRAINTS | domains and their constraints | done |
 | S-VIEW-13 | SEQUENCES | sequence generators | done |
-| S-VIEW-14 | USERS | users; the session's own row's IS_OWNER and CREATE_ROLE, of its standing (RULES.md D82) | done |
+| S-VIEW-14 | USERS | users; the session's own row's IS_OWNER and CREATE_ROLE, and its CURRENT_ROLE, of its standing (RULES.md D82) | done |
 | S-VIEW-15 | APPLICABLE_ROLES, ENABLED_ROLES, ADMINISTRABLE_ROLE_AUTHORIZATIONS | roles and their grants; of the session's standing, whether MONITOR and BACKUP are applicable and the roles it administers (RULES.md D82, [DOC operator/11-monitoring.md Who sees what]) | done |
 | S-VIEW-16 | TABLE_PRIVILEGES, COLUMN_PRIVILEGES, USAGE_PRIVILEGES, ROUTINE_PRIVILEGES | privileges | done |
 | S-VIEW-17 | SERVER, CONNECTIONS, CONNECTION_ATTRIBUTES | the server and session monitor: each session's statement, its transaction, what it waits on and who holds it ([DOC operator/11-monitoring.md What each session does]) | done |

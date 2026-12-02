@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within as inside } from "@testing-library/react";
 import type { ReactNode } from "react";
 import type { CommandContext } from "../commands/commands";
-import { connectSpec, show } from "../state/actions";
+import { connectSpec, show, told } from "../state/actions";
 import { Store, StoreContext } from "../state/store";
 import { SESSION, mockBackend } from "../test/backend";
 import { CommandPalette, matches } from "./CommandPalette";
@@ -42,6 +42,40 @@ describe("the status bar", () => {
     expect(bar).toContain("ANN · ANN");
     expect(bar).toContain("Read-only connection");
     expect(bar).toContain("TLS");
+  });
+
+  it("names the session's user, its role and the user it signed in as, before and after they change [DESIGN] D82 [STUDIO The status bar]", async () => {
+    mockBackend({
+      open_connection: () => ({
+        connection: 1,
+        session: { ...SESSION, signedInAs: "ADMIN", user: "ADMIN" },
+        told: null,
+      }),
+    });
+    const store = new Store();
+    await connectSpec(store, "Orders", { user: "admin" }, { environment: "development", readOnly: false }, null);
+    within(store, <StatusBar />);
+    within(store, <ConnectionsPanel />);
+    const bar = () => screen.getByRole("status", { name: "Status bar" }).textContent;
+    const tip = () => screen.getAllByRole("treeitem", { name: "Orders" }).map((i) => i.getAttribute("title"));
+    expect(bar()).toContain("ADMIN · ANN");
+    expect(bar()).not.toContain("signed in as");
+    expect(tip()).toContain("Orders: ADMIN");
+    const standing = SESSION.standing === null ? null : { ...SESSION.standing, role: "CLERK" };
+    act(() => {
+      told(store, { kind: "session", connection: 1, session: { ...SESSION, signedInAs: "ADMIN", user: "ANN" } });
+    });
+    expect(bar()).toContain("ANN, signed in as ADMIN · ANN");
+    expect(tip()).toContain("Orders: ANN, signed in as ADMIN");
+    act(() => {
+      told(store, {
+        kind: "session",
+        connection: 1,
+        session: { ...SESSION, signedInAs: "ADMIN", user: "ANN", standing },
+      });
+    });
+    expect(bar()).toContain("ANN (role CLERK), signed in as ADMIN · ANN");
+    expect(tip()).toContain("Orders: ANN (role CLERK), signed in as ADMIN");
   });
 
   it("shows a replica and the server's time [CLIENT What the server tells]", async () => {
