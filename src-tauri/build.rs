@@ -10,7 +10,7 @@
 /// Every command the application defines, as `src/commands.rs` registers
 /// them and `capabilities/main.json` grants them; the checks tool holds the
 /// three lists equal.
-const COMMANDS: [&str; 135] = [
+const COMMANDS: [&str; 136] = [
     "app_info",
     "activity_start",
     "activity_sample",
@@ -62,6 +62,7 @@ const COMMANDS: [&str; 135] = [
     "reconnect",
     "cancel_statement",
     "run_statement",
+    "run_watched",
     "fetch_rows",
     "close_result",
     "result_value",
