@@ -34,7 +34,7 @@ serde = { version = "=1.0.229", features = ["derive"] }
 serde_json = { version = "=1.0.154", features = ["raw_value"] }
 # Excel sheets imported (RULES.md D63): calamine, pure Rust, MIT, read
 # through its cell reader, a row at a time.
-calamine = { version = "=0.38.0", default-features = false }
+calamine = { version = "=0.39.0", default-features = false }
 # The tests' workbooks, written as the zip calamine reads them is.
 zip = { version = "=9.8.1", default-features = false, features = ["deflate"] }
 # The encryption of a result's spooled pages (RULES.md D25), the
