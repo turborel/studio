@@ -47,6 +47,7 @@ pub(crate) fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync 
         links::take_link,
         admin::admin_view,
         admin::admin_act,
+        admin::admin_statement_log,
         live::live_settings,
         live::save_live_settings,
         live::live_status,

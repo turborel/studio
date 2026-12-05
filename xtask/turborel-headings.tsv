@@ -38,6 +38,16 @@ operator/03-databases.md	Recovery after a crash
 operator/03-databases.md	Checkpoints
 operator/04-settings.md	SET DATABASE
 operator/05-users.md	How a user signs in
+operator/05-users.md	Certificates issued before a time
+operator/05-users.md	Managing users without the owner
+operator/05-users.md	Managing replication without the owner
+operator/05-users.md	Running the database without the owner
+operator/05-users.md	Protected users
+operator/05-users.md	Pinned users
+operator/05-users.md	A user's log of statements
+operator/09-replication.md	Making a running database a group
+operator/09-replication.md	Where a recovery stands
+operator/10-backups.md	Where backups may go
 operator/11-monitoring.md	Who sees what
 operator/11-monitoring.md	What each session does
 operator/11-monitoring.md	How far a statement has gone
@@ -45,6 +55,11 @@ operator/11-monitoring.md	Statement statistics
 operator/11-monitoring.md	The server's counts
 operator/11-monitoring.md	Table and index statistics
 operator/11-monitoring.md	Table activity
+operator/12-stores.md	Copies
+operator/12-stores.md	Dropping copies and sweeping
+operator/12-stores.md	Monitoring
+operator/14-cluster.md	Three kinds of node
+operator/14-cluster.md	Settings
 sql/01-lexical.md	Comments
 sql/01-lexical.md	Key words
 sql/02-data-types.md	Data Types
@@ -61,7 +76,10 @@ sql/14-vectors.md	Writing vectors
 sql/21-property-graphs.md	Functions
 sql/24-partitioning.md	Syntax
 sql/24-partitioning.md	The Information Schema
+sql/statements/alter-database.md	SYNOPSIS
 sql/statements/alter-table.md	SYNOPSIS
+sql/statements/alter-user.md	SYNOPSIS
+sql/statements/create-database-copy.md	SYNOPSIS
 sql/statements/create-function.md	SYNOPSIS
 sql/statements/create-index.md	SYNOPSIS
 sql/statements/create-index.md	DESCRIPTION
@@ -70,6 +88,7 @@ sql/statements/create-table.md	DESCRIPTION
 sql/statements/create-type.md	SYNOPSIS
 sql/statements/create-view.md	SYNOPSIS
 sql/statements/declare-local-temporary-table.md	DESCRIPTION
+sql/statements/drop-database-copy.md	SYNOPSIS
 sql/statements/drop-index.md	SYNOPSIS
 sql/statements/end-connection.md	DESCRIPTION
 sql/statements/explain.md	DESCRIPTION
@@ -78,6 +97,7 @@ sql/statements/explain.md	EXPLAIN ANALYZE
 sql/statements/explain.md	EXPLAIN ANALYZE of a data change
 sql/statements/explain.md	EXAMPLES
 sql/statements/grant.md	SYNOPSIS
+sql/statements/grant.md	Privileges on a schema's future objects
 sql/statements/insert.md	RULES
 sql/statements/prepare.md	DESCRIPTION
 sql/statements/select.md	SYNOPSIS

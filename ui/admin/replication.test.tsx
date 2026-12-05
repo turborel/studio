@@ -4,6 +4,7 @@ import { catalogBackend, opened, refused, settle, within } from "../test/catalog
 import { changes, groupOf, heard, type Member, summary } from "./replicaGroup";
 import { MAX_CHANGES } from "./Replication";
 import { MonitorPanel } from "./MonitorPanel";
+import { clusterSaid } from "./Cluster";
 
 afterEach(() => {
   cleanup();
@@ -38,6 +39,11 @@ const MOVED: ViewRows = {
 const ABSENT: ViewRows = { columns: [], rows: [], absent: true };
 
 /** Shows the monitor's Replication tab over a backend that gives `answer` of each view asked and how often it was. */
+/** SETTINGS of `settings`, each a name and its value. */
+function SETTINGS(settings: readonly (readonly [string, string])[]): ViewRows {
+  return { columns: ["SETTING_NAME", "SETTING_VALUE"], rows: settings.map(([n, v]) => [n, v]), absent: false };
+}
+
 async function replication(answer: (view: string, read: number) => unknown): Promise<string[]> {
   const asked: string[] = [];
   catalogBackend({
@@ -126,16 +132,47 @@ describe("the replica group as nodes", () => {
     expect(older.filter((v) => v.startsWith("replicas"))).toEqual(["replicasLag", "replicas", "replicas"]);
   });
 
-  it("tells a database in no replica group, a failure, and the ranges no server tells yet [DESIGN] D79", async () => {
-    await replication(() => ABSENT);
+  it("tells a database in no replica group, offers to make it one, and says its node is in no cluster [DESIGN] D79 [DESIGN] D88", async () => {
+    const asked = await replication((view) => (view === "settings" ? SETTINGS([["CLUSTER.ROLE", "NONE"]]) : ABSENT));
     expect(screen.getByText("This database is in no replica group.")).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Ranges" }).textContent).toContain(
-      "Needs a newer server: this server does not tell how its data is split into ranges, nor their leaders.",
-    );
+    expect(screen.getByRole("group", { name: "Make it a group of replicas" })).toBeTruthy();
+    expect(screen.getByRole("region", { name: "Cluster" }).textContent).toContain("This node is in no cluster");
+    expect(asked).toContain("settings");
     cleanup();
     await replication(() => refused({ sqlcode: -1, sqlstate: "42000", message: "unreadable" }));
-    expect(screen.getByText("unreadable")).toBeTruthy();
-    expect(screen.getByRole("region", { name: "Ranges" })).toBeTruthy();
+    expect(screen.getAllByText("unreadable").length).toBeGreaterThan(0);
+    expect(screen.getByRole("region", { name: "Cluster" })).toBeTruthy();
+  });
+
+  it("says the node's place in its cluster, its log and page nodes and its range, and an owner recovery staged [DESIGN] D88 [DOC operator/14-cluster.md Three kinds of node]", async () => {
+    const cluster = SETTINGS([
+      ["CLUSTER.ROLE", "COMPUTE"],
+      ["CLUSTER.LOG_NODES", "1=log1:7430, 2=log2:7430,3=log3:7430"],
+      ["CLUSTER.PAGE_NODES", "pages1:7440"],
+      ["CLUSTER.RANGES", "3"],
+      ["CLUSTER.ADDRESS", "c3.example:7422"],
+    ]);
+    const recovery: ViewRows = {
+      columns: ["STATE", "STAGED_AT", "ENDED_AT", "RECOVERED_LSN"],
+      rows: [["RECOVERED", "2026-12-01 10:00:00", "2026-12-01 10:00:05", "4096"]],
+      absent: false,
+    };
+    await replication((view) => (view === "settings" ? cluster : view === "ownerRecovery" ? recovery : THREE));
+    const said = screen.getByRole("list", { name: "This node in its cluster" }).textContent;
+    expect(said).toContain("a compute node");
+    expect(said).toContain("Log nodes: 1=log1:7430, 2=log2:7430, 3=log3:7430.");
+    expect(said).toContain("Page nodes: pages1:7440.");
+    expect(said).toContain("It writes range 3.");
+    expect(said).toContain("Its clients reach it at c3.example:7422.");
+    expect(screen.getByRole("table", { name: "Owner recovery" }).textContent).toContain("RECOVERED");
+    expect(
+      clusterSaid(
+        SETTINGS([
+          ["CLUSTER.ROLE", "pages"],
+          ["CLUSTER.RANGES", "1,2"],
+        ]),
+      ),
+    ).toEqual(["This node is a page node, keeping the pages of its ranges in a store.", "It keeps ranges 1, 2."]);
   });
 
   it("tells members joined and left, an epoch begun, and keeps the latest changes [DESIGN] D79", () => {

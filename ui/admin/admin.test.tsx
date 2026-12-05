@@ -285,10 +285,22 @@ describe("the menus of users, roles and privileges", () => {
           1: {
             ...(now.catalogs[1] ?? EMPTY_CATALOG),
             security: {
-              users: [{ name: "BOB", owner: false, createRole: true }],
+              users: [
+                {
+                  name: "BOB",
+                  owner: false,
+                  createRole: true,
+                  signIn: "PASSWORD",
+                  certificateCutoff: null,
+                  protected: false,
+                  statementLog: false,
+                  pinned: false,
+                },
+              ],
               roles: [],
               enabled: [],
               administrable: [],
+              future: [],
             },
           },
         },

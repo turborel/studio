@@ -19,7 +19,15 @@ export type ActOutcome =
 
 /** Whether `act` changes users, roles or privileges, so they are read again. */
 function security(act: Act): boolean {
-  return !["endConnection", "cancelConnection", "setSession", "setDatabase"].includes(act.kind);
+  return ![
+    "endConnection",
+    "cancelConnection",
+    "setSession",
+    "setDatabase",
+    "createCopy",
+    "dropCopy",
+    "replicationMembers",
+  ].includes(act.kind);
 }
 
 /** Runs `act` on `connection`, asking first what the guards ask. */

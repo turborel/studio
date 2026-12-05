@@ -8,8 +8,12 @@
 //! user, IS_OWNER and CREATE_ROLE, which a user sees of itself, and with
 //! them the session's CURRENT_ROLE
 //! (`[DOC sql/07-information-schema.md This implementation's own views *(extension)*]`);
-//! APPLICABLE_ROLES, whether the roles MONITOR and BACKUP are applicable
-//! (`[DOC operator/11-monitoring.md Who sees what]`); and
+//! APPLICABLE_ROLES, whether the roles of every database, MONITOR,
+//! BACKUP, USER_ADMIN, OPERATOR and REPLICATION_ADMIN, are applicable
+//! (`[DOC operator/11-monitoring.md Who sees what]`,
+//! `[DOC operator/05-users.md Managing users without the owner]`,
+//! `[DOC operator/05-users.md Running the database without the owner]`,
+//! `[DOC operator/05-users.md Managing replication without the owner]`); and
 //! ADMINISTRABLE_ROLE_AUTHORIZATIONS, the roles the session may grant,
 //! revoke and drop (`[DOC sql/07-information-schema.md The views]`).
 
@@ -28,10 +32,11 @@ pub mod sql {
     /// (`[DOC sql/statements/set-role.md DESCRIPTION]`).
     /// CURRENT_ROLE, the role SET ROLE set, or null, rides on the same row.
     pub const USERS: &str = "SELECT IS_OWNER, CREATE_ROLE, CURRENT_ROLE FROM INFORMATION_SCHEMA.USERS WHERE USER_NAME = CURRENT_USER";
-    /// Which of the roles the standing names by name are applicable to the
-    /// session: MONITOR, and BACKUP, which a server may define.
-    pub const APPLICABLE: &str =
-        "SELECT DISTINCT ROLE_NAME FROM INFORMATION_SCHEMA.APPLICABLE_ROLES WHERE ROLE_NAME IN ('MONITOR', 'BACKUP')";
+    /// Which of the roles of every database are applicable to the
+    /// session: MONITOR, BACKUP, USER_ADMIN, OPERATOR and
+    /// REPLICATION_ADMIN.
+    pub const APPLICABLE: &str = "SELECT DISTINCT ROLE_NAME FROM INFORMATION_SCHEMA.APPLICABLE_ROLES \
+         WHERE ROLE_NAME IN ('MONITOR', 'BACKUP', 'USER_ADMIN', 'OPERATOR', 'REPLICATION_ADMIN')";
     /// The roles the session may grant, revoke and drop, at most
     /// `MAX_ROLES` of them.
     pub const ADMINISTRABLE: &str = "SELECT DISTINCT ROLE_NAME FROM INFORMATION_SCHEMA.ADMINISTRABLE_ROLE_AUTHORIZATIONS ORDER BY ROLE_NAME FETCH FIRST 20000 ROWS ONLY";
@@ -43,9 +48,17 @@ pub const MAX_ROLES: u32 = crate::catalog::MAX_ROWS;
 /// The role that shows every session and statement, if the owner created
 /// it (`[DOC operator/11-monitoring.md Who sees what]`).
 pub const MONITOR: &str = "MONITOR";
-/// The role of backups a server may define, found by name as MONITOR is
-/// (RULES.md D82).
+/// The role of backups, of every database.
 pub const BACKUP: &str = "BACKUP";
+/// The role that manages users but the owner, the holders and those
+/// beyond its reach (RULES.md D87).
+pub const USER_ADMIN: &str = "USER_ADMIN";
+/// The role that runs the database for its owner: the operator's
+/// settings, the primary moved, copies made and dropped (RULES.md D87).
+pub const OPERATOR: &str = "OPERATOR";
+/// The role that changes the replica group's members and moves its
+/// primary (RULES.md D87).
+pub const REPLICATION_ADMIN: &str = "REPLICATION_ADMIN";
 /// The value of a column of USERS that is true.
 const YES: &str = "YES";
 
@@ -62,8 +75,14 @@ pub struct Standing {
     /// created gives nothing on the server, which a non-owner cannot
     /// tell, so the window offers what MONITOR would show.
     pub monitor: bool,
-    /// Whether a role BACKUP is applicable to it, on a server that has one.
+    /// Whether the role BACKUP is applicable to it.
     pub backup: bool,
+    /// Whether the role USER_ADMIN is applicable to it.
+    pub user_admin: bool,
+    /// Whether the role OPERATOR is applicable to it.
+    pub operator: bool,
+    /// Whether the role REPLICATION_ADMIN is applicable to it.
+    pub replication_admin: bool,
     /// The roles it may grant, revoke and drop, by name, in order.
     pub administers: Vec<String>,
     /// The session's current role, the one SET ROLE set, if any
@@ -89,6 +108,9 @@ impl Standing {
             create_role: yes(1),
             monitor: applicable.iter().any(|r| r == MONITOR),
             backup: applicable.iter().any(|r| r == BACKUP),
+            user_admin: applicable.iter().any(|r| r == USER_ADMIN),
+            operator: applicable.iter().any(|r| r == OPERATOR),
+            replication_admin: applicable.iter().any(|r| r == REPLICATION_ADMIN),
             administers,
             role: user.and_then(|row| row.get(2)).cloned().flatten(),
         })

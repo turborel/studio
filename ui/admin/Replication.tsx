@@ -2,9 +2,12 @@
  * The monitor's Replication tab (RULES.md D79): the database's replica
  * group, read of REPLICAS at the monitor's interval on the user's own
  * connection, each member a node card or, as chosen, a row of the table;
- * what changed since the last read told in words; and the ranges a
- * database spread over many nodes would have, which no server tells yet.
+ * what changed since the last read told in words; where a recovery of
+ * the owner's password stands; the cluster the node is of, its log, page
+ * and compute nodes and its ranges (D88); and, of a database served
+ * alone, its making a group in place (D88).
  */
+import { Cluster, MakeGroup, OwnerRecovery } from "./Cluster";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { adminView, type ViewName, type ViewRows } from "../ipc/admin";
 import { isStudioError } from "../state/actions";
@@ -168,18 +171,6 @@ function Nodes({ rows }: { readonly rows: ViewRows }) {
   );
 }
 
-/** What servers do not tell yet: the ranges of a database spread over many nodes. */
-function Ranges() {
-  return (
-    <section aria-label="Ranges">
-      <h4>Ranges</h4>
-      <p className="hint">
-        Needs a newer server: this server does not tell how its data is split into ranges, nor their leaders.
-      </p>
-    </section>
-  );
-}
-
 /** The replica group of `connection`, as nodes or, as chosen, as `table` draws it. */
 export function Replication(props: {
   readonly connection: number;
@@ -192,7 +183,8 @@ export function Replication(props: {
     return (
       <>
         <p className="hint">This database is in no replica group.</p>
-        <Ranges />
+        <MakeGroup connection={props.connection} />
+        <Cluster connection={props.connection} tick={props.tick} />
       </>
     );
   }
@@ -215,7 +207,8 @@ export function Replication(props: {
       </div>
       {shown === null || asTable ? props.table(read) : <Nodes rows={shown} />}
       <Changes latest={latest} log={log} />
-      <Ranges />
+      <OwnerRecovery connection={props.connection} tick={props.tick} />
+      <Cluster connection={props.connection} tick={props.tick} />
     </>
   );
 }

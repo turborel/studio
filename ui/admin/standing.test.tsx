@@ -12,7 +12,17 @@ import { TIPS, folded, grantWithheld, revokeWithheld, withheld } from "./standin
 afterEach(cleanup);
 
 /** Nothing of the standing: each test gives what it grants. */
-const NONE: Standing = { owner: false, createRole: false, monitor: false, backup: false, administers: [], role: null };
+const NONE: Standing = {
+  owner: false,
+  createRole: false,
+  monitor: false,
+  backup: false,
+  userAdmin: false,
+  operator: false,
+  replicationAdmin: false,
+  administers: [],
+  role: null,
+};
 /** The database's owner, who creates roles and administers AUDITORS. */
 const OWNER: Standing = { ...NONE, owner: true, createRole: true, administers: ["AUDITORS"] };
 /** A user granted MONITOR. */
@@ -80,7 +90,7 @@ describe("what the standing offers", () => {
     within(store, <MonitorPanel />);
     await settle();
     expect(screen.queryByText(/You see your own sessions/u)).toBeNull();
-    expect(screen.getByText("Cancel Statement and End Connection: the database's owner alone.")).toBeTruthy();
+    expect(screen.getByText("Cancel Statement and End Connection: needs the role USER_ADMIN.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "End Connection" })).toBeNull();
     const server = screen.getByRole("tab", { name: "Server" });
     expect(server.getAttribute("aria-disabled")).toBe("true");
@@ -100,17 +110,18 @@ describe("what the standing offers", () => {
     expect(viewsRead(asked)).not.toContain("server");
     expect(viewsRead(asked)).not.toContain("backups");
     expect(viewsRead(asked)).not.toContain("connectionAttributes");
-    expect(entry(securityMenu(store, 1), "New User…").why).toBe("The database's owner alone");
+    expect(entry(securityMenu(store, 1), "New User…").why).toBe(TIPS.userAdmin);
   });
 
   it("gives a CREATE ROLE holder New Role and the roles it administers alone [DESIGN] D82 [STUDIO Users, roles and privileges]", async () => {
     const { store } = await openedAs(MAKER, "CAROL");
     const menu = securityMenu(store, 1);
     expect(entry(menu, "New Role…").why).toBeUndefined();
-    expect(entry(menu, "New User…").why).toBe("The database's owner alone");
+    expect(entry(menu, "New User…").why).toBe(TIPS.userAdmin);
     const user = accountMenu(store, 1, { kind: "user", name: "BOB" });
-    expect(entry(user, "Drop User").why).toBe("The database's owner alone");
-    expect(entry(user, "Change Password…").why).toBe("The database's owner alone");
+    expect(entry(user, "Drop User").why).toBe(TIPS.userAdmin);
+    expect(entry(user, "Change Password…").why).toBe(TIPS.userAdmin);
+    expect(entry(user, "Protect from USER_ADMIN").why).toBe("The database's owner alone");
     expect(entry(user, "Grant a Role…").why).toBeUndefined();
     expect(entry(accountMenu(store, 1, { kind: "role", name: "CLERKS" }), "Grant or Revoke…").why).toBeUndefined();
     expect(entry(accountMenu(store, 1, { kind: "role", name: "AUDITORS" }), "Drop Role").why).toBe(
@@ -207,8 +218,13 @@ describe("what the standing offers", () => {
     expect(screen.queryByText(/You see your own sessions alone/u)).toBeNull();
   });
 
-  it("marks the cluster view the owner's alone, and reads no REPLICAS of a session that is not [DESIGN] D82 [DESIGN] D79", async () => {
-    const { store, asked } = await openedAs(WATCHER, "BOB");
+  it("marks the cluster view withheld but of the owner and the roles that see it, and reads no REPLICAS of a session of none [DESIGN] D82 [DESIGN] D79 [DESIGN] D87", async () => {
+    expect(withheld(WATCHER, "replicas")).toBeNull();
+    expect(withheld({ ...NONE, operator: true }, "replicas")).toBeNull();
+    expect(withheld({ ...NONE, replicationAdmin: true }, "replicas")).toBeNull();
+    expect(withheld({ ...NONE, userAdmin: true }, "userAdmin")).toBeNull();
+    expect(withheld({ ...NONE, operator: true }, "operator")).toBeNull();
+    const { store, asked } = await openedAs(MAKER, "CAROL");
     within(store, <MonitorPanel />);
     const replication = screen.getByRole("tab", { name: "Replication" });
     expect(replication.getAttribute("aria-disabled")).toBe("true");

@@ -118,3 +118,89 @@ fn the_lag_is_read_after_replicas_columns() {
     assert_eq!(lag[..8], View::Replicas.columns()[..]);
     assert_eq!(lag[8..], ["LAG_LSN", "LAG_MS"]);
 }
+
+/// [DESIGN] D87 [DOC sql/statements/alter-user.md SYNOPSIS] [DOC
+/// sql/statements/grant.md Privileges on a schema's future objects]: a
+/// user protected or not, its log of statements on or off, its
+/// certificates refused by when they were issued, and privileges on all or
+/// future objects of a schema, every schema or a user's, each written as
+/// Turborel's statement; a grant of no privilege, or a scope of no name,
+/// refused.
+#[test]
+fn the_rights_acts_are_written() {
+    use super::rights::{Cutoff, ObjectPrivilege, Objects, OnObjects, Protect, Scope, StatementLog};
+    let on = |future, objects, scope, option| OnObjects {
+        privileges: vec![ObjectPrivilege::Select, ObjectPrivilege::Insert],
+        future,
+        objects,
+        scope,
+        grantee: "BOB".into(),
+        option,
+    };
+    let cases = [
+        (Act::ProtectUser(Protect { name: "ERIN".into(), protected: true }), "ALTER USER ERIN PROTECTED"),
+        (Act::ProtectUser(Protect { name: "ERIN".into(), protected: false }), "ALTER USER ERIN NOT PROTECTED"),
+        (Act::StatementLog(StatementLog { name: "CAROL".into(), on: true }), "ALTER USER CAROL SET STATEMENT LOG ON"),
+        (Act::StatementLog(StatementLog { name: "CAROL".into(), on: false }), "ALTER USER CAROL SET STATEMENT LOG OFF"),
+        (
+            Act::CertificateCutoff(Cutoff { name: "SVC".into(), refuse: true }),
+            "ALTER USER SVC REFUSE CERTIFICATES ISSUED BEFORE CURRENT_TIMESTAMP",
+        ),
+        (Act::CertificateCutoff(Cutoff { name: "SVC".into(), refuse: false }), "ALTER USER SVC REFUSE NO CERTIFICATES"),
+        (
+            Act::GrantOnObjects(on(true, Objects::Tables, Scope::Schema { name: "ANN".into() }, true)),
+            "GRANT SELECT, INSERT ON FUTURE TABLES IN SCHEMA ANN TO BOB WITH GRANT OPTION",
+        ),
+        (
+            Act::GrantOnObjects(on(false, Objects::Views, Scope::AllSchemas, false)),
+            "GRANT SELECT, INSERT ON ALL VIEWS IN ALL SCHEMAS TO BOB",
+        ),
+        (
+            Act::RevokeOnObjects(on(true, Objects::Sequences, Scope::OwnedBy { user: "ANN".into() }, true)),
+            "REVOKE SELECT, INSERT ON FUTURE SEQUENCES IN SCHEMAS OWNED BY ANN FROM BOB CASCADE",
+        ),
+    ];
+    for (act, want) in cases {
+        assert_eq!(sql(&act), want);
+    }
+    let none = OnObjects { privileges: Vec::new(), ..on(true, Objects::Tables, Scope::AllSchemas, false) };
+    assert!(Act::GrantOnObjects(none).statement().is_err());
+    assert!(Act::GrantOnObjects(on(true, Objects::Tables, Scope::Schema { name: "1bad".into() }, false)).statement().is_err());
+    assert!(Act::ProtectUser(Protect { name: "a b".into(), protected: true }).statement().is_err());
+    let usage: ObjectPrivilege = serde_json::from_str("\"usage\"").unwrap();
+    assert_eq!(usage, ObjectPrivilege::Usage);
+}
+
+/// [DESIGN] D88
+/// [DOC sql/statements/create-database-copy.md SYNOPSIS]
+/// [DOC sql/statements/drop-database-copy.md SYNOPSIS]
+/// [DOC sql/statements/alter-database.md SYNOPSIS]: a copy made as of each
+/// point, one dropped, which destroys and asks first, and a group's members
+/// named, which ends every session and asks first; a location of a control
+/// character, or no members, refused.
+#[test]
+fn the_store_acts_are_written() {
+    use super::stores::{CopyPoint, CreateCopy};
+    let copy = |point| Act::CreateCopy(CreateCopy { location: "copies/it's".into(), point });
+    assert_eq!(sql(&copy(CopyPoint::End)), "CREATE DATABASE COPY 'copies/it''s'");
+    assert_eq!(
+        sql(&copy(CopyPoint::RestorePoint { name: "BEFORE_SALE".into() })),
+        "CREATE DATABASE COPY 'copies/it''s' AS OF RESTORE POINT BEFORE_SALE"
+    );
+    assert_eq!(sql(&copy(CopyPoint::Position { position: 4096 })), "CREATE DATABASE COPY 'copies/it''s' AS OF POSITION 4096");
+    assert_eq!(
+        sql(&copy(CopyPoint::Timestamp { timestamp: "2026-12-01 10:00:00+00:00".into() })),
+        "CREATE DATABASE COPY 'copies/it''s' AS OF TIMESTAMP '2026-12-01 10:00:00+00:00'"
+    );
+    let drop = Act::DropCopy { location: "copies/a".into() };
+    assert_eq!(sql(&drop), "DROP DATABASE COPY 'copies/a'");
+    assert!(drop.destroys().is_some());
+    let members = Act::ReplicationMembers { members: " 1=db1:7423,2=db2:7423 ".into() };
+    assert_eq!(sql(&members), "ALTER DATABASE REPLICATION MEMBERS '1=db1:7423,2=db2:7423'");
+    assert!(members.destroys().is_some());
+    assert!(Act::DropCopy { location: "a\nb".into() }.statement().is_err());
+    assert!(Act::ReplicationMembers { members: " ".into() }.statement().is_err());
+    assert!(Act::CreateCopy(CreateCopy { location: String::new(), point: CopyPoint::End }).statement().is_err());
+    assert_eq!(View::OwnerRecovery.columns(), ["STATE", "STAGED_AT", "ENDED_AT", "RECOVERED_LSN"]);
+    assert_eq!(View::DatabaseCopies.columns().len(), 7);
+}

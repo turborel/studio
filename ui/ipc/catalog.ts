@@ -226,10 +226,43 @@ export interface RoutineDetail {
 
 /** The users, the roles granted and those enabled. */
 export interface Security {
-  readonly users: readonly { readonly name: string; readonly owner: boolean; readonly createRole: boolean }[];
+  readonly users: readonly User[];
   readonly roles: readonly { readonly grantee: string; readonly role: string; readonly grantable: boolean }[];
   readonly enabled: readonly string[];
   readonly administrable: readonly string[];
+  /** The privileges on future objects granted to or by the session (RULES.md D87). */
+  readonly future: readonly FuturePrivilege[];
+}
+
+/** A user, as USERS shows it to the session (RULES.md D87). */
+export interface User {
+  readonly name: string;
+  readonly owner: boolean;
+  readonly createRole: boolean;
+  /** PASSWORD, CERTIFICATE or PASSWORD OR CERTIFICATE. */
+  readonly signIn: string | null;
+  /** The instant before which its certificates were issued that sign it in no more, if set. */
+  readonly certificateCutoff: string | null;
+  /** Whether the owner protects it from every holder of USER_ADMIN. */
+  readonly protected: boolean;
+  /** Whether the log of its statements is on. */
+  readonly statementLog: boolean;
+  /** Whether the node pins it, by USERS.PINNED. */
+  readonly pinned: boolean;
+}
+
+/** A privilege on future objects, as FUTURE_PRIVILEGES shows it. */
+export interface FuturePrivilege {
+  readonly grantor: string;
+  readonly grantee: string;
+  readonly schema: string | null;
+  /** SCHEMA, ALL SCHEMAS or SCHEMAS OWNED BY. */
+  readonly scope: string;
+  readonly owner: string | null;
+  /** TABLE, VIEW or SEQUENCE. */
+  readonly objectType: string;
+  readonly privilege: string;
+  readonly grantable: boolean;
 }
 
 /** An object, by kind, schema and name. */

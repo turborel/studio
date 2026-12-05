@@ -90,7 +90,7 @@ function SettingEditor(props: {
           }}
         />
       </label>
-      <SetButtons sessionSettable={sessionSettable === "YES"} database={withheld(standing, "owner")} set={set} />
+      <SetButtons sessionSettable={sessionSettable === "YES"} database={withheld(standing, "operator")} set={set} />
       {told !== "" && <p role="status">{told}</p>}
     </fieldset>
   );

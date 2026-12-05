@@ -381,6 +381,7 @@ pub struct UserType {
 /// A user, as the Information Schema shows them.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
+#[expect(clippy::struct_excessive_bools, reason = "each a YES or NO of USERS, or of the node's pin, apart from the others")]
 pub struct User {
     /// Its name.
     pub name: String,
@@ -388,6 +389,41 @@ pub struct User {
     pub owner: bool,
     /// Whether it may create a role.
     pub create_role: bool,
+    /// How it signs in: PASSWORD, CERTIFICATE or PASSWORD OR CERTIFICATE.
+    pub sign_in: Option<String>,
+    /// The instant before which its certificates were issued that sign it
+    /// in no more, if one is set.
+    pub certificate_cutoff: Option<String>,
+    /// Whether the owner protects it from every holder of USER_ADMIN.
+    pub protected: bool,
+    /// Whether the log of its statements is on.
+    pub statement_log: bool,
+    /// Whether the node pins it, by USERS.PINNED, so no statement changes
+    /// how it signs in nor takes its protection away.
+    pub pinned: bool,
+}
+
+/// A privilege on future objects, as FUTURE_PRIVILEGES shows it (RULES.md
+/// D87).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct FuturePrivilege {
+    /// Who granted it.
+    pub grantor: String,
+    /// To whom.
+    pub grantee: String,
+    /// The schema, of a grant IN SCHEMA.
+    pub schema: Option<String>,
+    /// SCHEMA, ALL SCHEMAS or SCHEMAS OWNED BY.
+    pub scope: String,
+    /// The owner, of a grant IN SCHEMAS OWNED BY.
+    pub owner: Option<String>,
+    /// TABLE, VIEW or SEQUENCE.
+    pub object_type: String,
+    /// The privilege.
+    pub privilege: String,
+    /// Whether it is held WITH GRANT OPTION.
+    pub grantable: bool,
 }
 
 /// A role granted, as APPLICABLE_ROLES shows it.
@@ -414,6 +450,8 @@ pub struct Security {
     pub enabled: Vec<String>,
     /// The roles the user may grant, revoke and drop.
     pub administrable: Vec<String>,
+    /// The privileges on future objects granted to or by it.
+    pub future: Vec<FuturePrivilege>,
 }
 
 /// An object, by kind, schema and name, as a dependency or a search finds

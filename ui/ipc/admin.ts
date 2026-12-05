@@ -24,7 +24,9 @@ export type ViewName =
   | "extensions"
   | "statementStatistics"
   | "tableStatistics"
-  | "indexStatistics";
+  | "indexStatistics"
+  | "ownerRecovery"
+  | "databaseCopies";
 
 /** A view's rows, each cell as text, a null null. */
 export interface ViewRows {
@@ -36,6 +38,32 @@ export interface ViewRows {
 
 /** A privilege on a table. */
 export type Privilege = "select" | "insert" | "update" | "delete" | "references" | "trigger";
+
+/** A privilege on objects of a kind, of a grant on many (RULES.md D87). */
+export type ObjectPrivilege = Privilege | "usage";
+
+/** The schemas a grant on many objects is of. */
+export type Scope =
+  | { readonly of: "schema"; readonly name: string }
+  | { readonly of: "allSchemas" }
+  | { readonly of: "ownedBy"; readonly user: string };
+
+/** Privileges on all, or the future, tables, views or sequences of some schemas; `option` WITH GRANT OPTION of a grant, CASCADE of a revoke. */
+export interface OnObjects {
+  readonly privileges: readonly ObjectPrivilege[];
+  readonly future: boolean;
+  readonly objects: "tables" | "views" | "sequences";
+  readonly scope: Scope;
+  readonly grantee: string;
+  readonly option: boolean;
+}
+
+/** The point a copy of the database is made as of (RULES.md D88). */
+export type CopyPoint =
+  | { readonly at: "end" }
+  | { readonly at: "restorePoint"; readonly name: string }
+  | { readonly at: "position"; readonly position: number }
+  | { readonly at: "timestamp"; readonly timestamp: string };
 
 /** A setting's value. */
 export type SettingValue =
@@ -68,11 +96,24 @@ export type Act =
       readonly table: string;
       readonly grantee: string;
       readonly cascade: boolean;
-    };
+    }
+  | { readonly kind: "protectUser"; readonly name: string; readonly protected: boolean }
+  | { readonly kind: "statementLog"; readonly name: string; readonly on: boolean }
+  | { readonly kind: "certificateCutoff"; readonly name: string; readonly refuse: boolean }
+  | ({ readonly kind: "grantOnObjects" } & OnObjects)
+  | ({ readonly kind: "revokeOnObjects" } & OnObjects)
+  | { readonly kind: "createCopy"; readonly location: string; readonly point: CopyPoint }
+  | { readonly kind: "dropCopy"; readonly location: string }
+  | { readonly kind: "replicationMembers"; readonly members: string };
 
 /** The rows of `view` on `connection`. */
 export function adminView(connection: number, view: ViewName): Promise<ViewRows> {
   return invoke<ViewRows>("admin_view", { connection, view });
+}
+
+/** The entries of `user`'s log of statements on `connection`, the latest first, as the session may see them (RULES.md D87). */
+export function adminStatementLog(connection: number, user: string): Promise<ViewRows> {
+  return invoke<ViewRows>("admin_statement_log", { connection, user });
 }
 
 /** Runs `act` on `connection` through its guards: what it gave, or what to confirm, unless `confirmed`. */
