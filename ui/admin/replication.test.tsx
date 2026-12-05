@@ -79,7 +79,6 @@ describe("the replica group as nodes", () => {
     expect(two).toContain("Linkup");
     expect(two).toContain("18 ms ago");
     expect(screen.getByRole("status").textContent).toBe("Changes are told once read twice.");
-    expect(screen.getByText(/Needs a newer server: this server does not tell how far each member lags/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Table" }));
     expect(screen.getByRole("button", { name: "Table" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("table", { name: "Replica group" }).textContent).toContain("db3.example.com:7423");
@@ -88,7 +87,7 @@ describe("the replica group as nodes", () => {
   });
 
   it("tells a role changed and a link gone down between reads in words [DESIGN] D79", async () => {
-    await replication((view, read) => (view === "replicasLag" ? ABSENT : read <= 2 ? THREE : MOVED));
+    await replication((view, read) => (view === "replicas" ? (read <= 2 ? THREE : MOVED) : ABSENT));
     await refresh();
     expect(screen.getByRole("status").textContent).toBe("No change since the last read.");
     await refresh();
@@ -104,7 +103,7 @@ describe("the replica group as nodes", () => {
     expect(kept).toContain("view 1 began");
   });
 
-  it("reads the lag a newer server tells, and REPLICAS alone once a server refuses it [DESIGN] D79", async () => {
+  it("reads each member's lag with REPLICAS [DESIGN] D79", async () => {
     const newer: ViewRows = {
       columns: [...COLUMNS, "LAG_LSN", "LAG_MS"],
       rows: [
@@ -115,7 +114,7 @@ describe("the replica group as nodes", () => {
       ],
       absent: false,
     };
-    const asked = await replication((view) => (view === "replicasLag" ? newer : ABSENT));
+    const asked = await replication((view) => (view === "replicas" ? newer : ABSENT));
     expect(screen.getByRole("listitem", { name: "Member 2" }).textContent).toContain("12 log positions, 30 ms");
     expect(screen.getByRole("listitem", { name: "Member 3" }).textContent).toContain("not told on this node");
     const four = screen.getByRole("listitem", { name: "Member 4" }).textContent;
@@ -125,11 +124,7 @@ describe("the replica group as nodes", () => {
     expect(four).toContain("Linknot told");
     expect(four).toContain("5 log positions");
     expect(screen.queryByText(/how far each member lags/u)).toBeNull();
-    expect(asked.filter((v) => v.startsWith("replicas"))).toEqual(["replicasLag"]);
-    cleanup();
-    const older = await replication((view) => (view === "replicas" ? THREE : ABSENT));
-    await refresh();
-    expect(older.filter((v) => v.startsWith("replicas"))).toEqual(["replicasLag", "replicas", "replicas"]);
+    expect(asked.filter((v) => v.startsWith("replicas"))).toEqual(["replicas"]);
   });
 
   it("tells a database in no replica group, offers to make it one, and says its node is in no cluster [DESIGN] D79 [DESIGN] D88", async () => {

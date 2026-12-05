@@ -54,15 +54,16 @@ export type MonitorTab = (typeof TABS)[number][0];
 /**
  * What grants each tab's views, of those the server shows to some sessions
  * alone ([DOC sql/07-information-schema.md This implementation's own views *(extension)*]):
- * the owner's alone, the backups' to the owner or a role BACKUP, and the
+ * the server's, its jobs', files' and memory's to the owner and MONITOR,
+ * the backups' to the owner or a role BACKUP, and the
  * replica group's to the owner and the roles that see it (RULES.md D87); the
  * others every session reads, each showing what the server shows it.
  */
 export const TAB_NEEDS: Readonly<Partial<Record<MonitorTab, Need>>> = {
-  server: "owner",
-  jobs: "owner",
-  files: "owner",
-  memory: "owner",
+  server: "monitor",
+  jobs: "monitor",
+  files: "monitor",
+  memory: "monitor",
   backups: "backup",
   replication: "replicas",
 };

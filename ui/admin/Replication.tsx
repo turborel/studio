@@ -41,29 +41,13 @@ async function attempt(connection: number, view: ViewName): Promise<ViewRows | s
   }
 }
 
-/**
- * REPLICAS on `connection` as `view` names it: with the lag a newer server
- * tells, else without it once a server refuses those columns (SQLCODE
- * -103, as of no replica group), `view` then naming REPLICAS alone so
- * each later read is one.
- */
-async function readReplicas(connection: number, view: { current: ViewName }): Promise<ViewRows | string> {
-  const read = await attempt(connection, view.current);
-  if (typeof read === "object" && read.absent && view.current === "replicasLag") {
-    view.current = "replicas";
-    return attempt(connection, view.current);
-  }
-  return read;
-}
-
 /** REPLICAS on `connection`, read again as `tick` changes, and what changed from one read to the next. */
 function useReplicas(connection: number, tick: number): Replicas {
   const [state, setState] = useState<Replicas>({ read: null, latest: null, log: [] });
-  const view = useRef<ViewName>("replicasLag");
   const before = useRef<readonly Member[] | null>(null);
   useEffect(() => {
     let current = true;
-    void readReplicas(connection, view).then((read) => {
+    void attempt(connection, "replicas").then((read) => {
       if (!current) {
         return;
       }
@@ -164,9 +148,6 @@ function Nodes({ rows }: { readonly rows: ViewRows }) {
           <NodeCard key={m.member} member={m} lag={group.lag} />
         ))}
       </ul>
-      {!group.lag && (
-        <p className="hint">Needs a newer server: this server does not tell how far each member lags the primary.</p>
-      )}
     </>
   );
 }

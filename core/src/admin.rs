@@ -45,11 +45,9 @@ pub enum View {
     ArchivedSegments,
     /// The restore points.
     RestorePoints,
-    /// The members of the replica group.
-    Replicas,
     /// The members of the replica group, with how far each lags the
-    /// primary, which newer servers tell (D79).
-    ReplicasLag,
+    /// primary (D79).
+    Replicas,
     /// The settings, as the session sees them.
     Settings,
     /// The extensions created, and their plug-ins' processes and calls.
@@ -92,12 +90,6 @@ impl View {
             }
             View::RestorePoints => "SELECT POINT_NAME, \"POSITION\", CREATED FROM INFORMATION_SCHEMA.RESTORE_POINTS ORDER BY CREATED DESC",
             View::Replicas => {
-                "SELECT MEMBER, ADDRESS, IS_SELF, ROLE, EPOCH, VIEW_NUMBER, IS_CONNECTED, LAST_HEARD_MS FROM INFORMATION_SCHEMA.REPLICAS ORDER BY MEMBER"
-            }
-            // A server without the lag refuses these columns as SQLCODE -103,
-            // as it refuses REPLICAS of no replica group: the window then
-            // reads `Replicas` (D79).
-            View::ReplicasLag => {
                 "SELECT MEMBER, ADDRESS, IS_SELF, ROLE, EPOCH, VIEW_NUMBER, IS_CONNECTED, LAST_HEARD_MS, LAG_LSN, LAG_MS FROM INFORMATION_SCHEMA.REPLICAS ORDER BY MEMBER"
             }
             View::Settings => {

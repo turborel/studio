@@ -1,7 +1,7 @@
 /**
  * The replica group read of REPLICAS (RULES.md D79): each member as the
- * view gives it, each column found by its name, so the lag a newer server
- * tells is shown where it is read; and what changed between two reads,
+ * view gives it, each column found by its name, its lag among them; and
+ * what changed between two reads,
  * told in words.
  */
 import type { ViewRows } from "../ipc/admin";

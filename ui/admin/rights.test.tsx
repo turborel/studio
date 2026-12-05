@@ -181,7 +181,7 @@ describe("a user's statement log", () => {
     catalogBackend({ admin_statement_log: () => ({ ...rows, absent: true }) });
     render(<StatementLogView connection={1} user="CAROL" />);
     await settle();
-    expect(screen.getByText(/Needs a newer server/u)).toBeTruthy();
+    expect(screen.getByText(/No statement of CAROL is logged/u)).toBeTruthy();
   });
 });
 
@@ -279,9 +279,12 @@ describe("stores, copies and groups", () => {
     await settle();
     expect(acts(asked)).toEqual([{ kind: "replicationMembers", members: "1=db1:7423,2=db2:7423" }]);
     cleanup();
-    const plain = await as(NONE);
-    within(plain.store, <MakeGroup connection={1} />);
-    expect(screen.getByText(TIPS.replicas)).toBeTruthy();
+    for (const standing of [NONE, { ...NONE, monitor: true }, { ...NONE, operator: true }]) {
+      cleanup();
+      const other = await as(standing);
+      within(other.store, <MakeGroup connection={1} />);
+      expect(screen.getByText(TIPS.replicationAdmin)).toBeTruthy();
+    }
   });
 });
 

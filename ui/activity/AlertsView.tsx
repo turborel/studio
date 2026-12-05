@@ -9,7 +9,7 @@
 import { useEffect, useState } from "react";
 import { activityAlerts, type Alert, type Source } from "../ipc/activity";
 import { isStudioError } from "../state/actions";
-import { asOf, MIN_CALLS, PLANS_NEEDED, RECENT_MINUTES, SLOWER, told } from "./alerts";
+import { asOf, MIN_CALLS, RECENT_MINUTES, SLOWER, told } from "./alerts";
 import { clock } from "./Timeline";
 
 /** An alert: what got slower, who ran it, what no server tells yet, and the seconds to go to. */
@@ -17,9 +17,7 @@ function Told({ alert, onChoose }: { readonly alert: Alert; readonly onChoose: (
   return (
     <li className="activity-alert">
       <p className="activity-text">{told(alert)}</p>
-      <p className="hint">
-        Run by {alert.user}. {PLANS_NEEDED}
-      </p>
+      <p className="hint">Run by {alert.user}.</p>
       <div className="activity-controls">
         <button
           type="button"

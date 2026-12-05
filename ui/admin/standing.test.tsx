@@ -85,29 +85,28 @@ describe("what the standing offers", () => {
     expect(entry(accountMenu(store, 1, { kind: "role", name: "AUDITORS" }), "Drop Role").why).toBeUndefined();
   });
 
-  it("gives a MONITOR holder every session but not the owner's views nor acts, read of nothing withheld [DESIGN] D82 [DOC operator/11-monitoring.md Who sees what]", async () => {
+  it("gives a MONITOR holder every session and the server's views, but not the owner's acts nor the backups, read of nothing withheld [DESIGN] D82 [DOC operator/11-monitoring.md Who sees what]", async () => {
     const { store, asked } = await openedAs(WATCHER, "BOB");
     within(store, <MonitorPanel />);
     await settle();
     expect(screen.queryByText(/You see your own sessions/u)).toBeNull();
     expect(screen.getByText("Cancel Statement and End Connection: needs the role USER_ADMIN.")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "End Connection" })).toBeNull();
-    const server = screen.getByRole("tab", { name: "Server" });
-    expect(server.getAttribute("aria-disabled")).toBe("true");
-    expect(server.getAttribute("title")).toBe("The database's owner alone");
-    expect(document.getElementById(server.getAttribute("aria-describedby") ?? "")?.textContent).toBe(
-      "The database's owner alone",
-    );
-    fireEvent.click(server);
+    for (const name of ["Server", "Jobs", "Files", "Memory"]) {
+      expect(screen.getByRole("tab", { name }).getAttribute("aria-disabled")).toBeNull();
+    }
+    fireEvent.click(screen.getByRole("tab", { name: "Server" }));
     await settle();
-    expect(screen.getByText(/so Studio does not read them/u)).toBeTruthy();
-    fireEvent.click(screen.getByRole("tab", { name: "Backups" }));
+    expect(viewsRead(asked)).toContain("server");
+    const backups = screen.getByRole("tab", { name: "Backups" });
+    expect(backups.getAttribute("aria-disabled")).toBe("true");
+    expect(backups.getAttribute("title")).toBe(TIPS.backup);
+    fireEvent.click(backups);
     await settle();
-    expect(screen.getByText(/^Needs the role BACKUP, which newer servers have: /u)).toBeTruthy();
+    expect(screen.getByText(/^Needs the role BACKUP: /u)).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Statements" }));
     await settle();
     expect(screen.queryByText(/every one, needs the role MONITOR/u)).toBeNull();
-    expect(viewsRead(asked)).not.toContain("server");
     expect(viewsRead(asked)).not.toContain("backups");
     expect(viewsRead(asked)).not.toContain("connectionAttributes");
     expect(entry(securityMenu(store, 1), "New User…").why).toBe(TIPS.userAdmin);

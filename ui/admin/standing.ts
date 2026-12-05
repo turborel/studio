@@ -18,19 +18,21 @@ export type Need =
   | "administerAny"
   | "userAdmin"
   | "operator"
-  | "replicas";
+  | "replicas"
+  | "replicationAdmin";
 
 /** The tip of each need, naming what grants it. */
 export const TIPS: Readonly<Record<Need, string>> = {
   owner: "The database's owner alone",
   monitor: "Needs the role MONITOR",
   createRole: "Needs CREATE ROLE",
-  backup: "Needs the role BACKUP, which newer servers have",
+  backup: "Needs the role BACKUP",
   administer: "Needs the role WITH ADMIN OPTION",
   administerAny: "Needs a role WITH ADMIN OPTION",
   userAdmin: "Needs the role USER_ADMIN",
   operator: "Needs the role OPERATOR",
   replicas: "Needs the role MONITOR, OPERATOR or REPLICATION_ADMIN",
+  replicationAdmin: "Needs the role REPLICATION_ADMIN",
 };
 
 /** What grants each need, of the session's standing, and of role `role` where it names one. */
@@ -44,6 +46,7 @@ const GRANTS: Readonly<Record<Need, (standing: Standing, role: string) => boolea
   userAdmin: (s) => s.owner || s.userAdmin,
   operator: (s) => s.owner || s.operator,
   replicas: (s) => s.owner || s.monitor || s.operator || s.replicationAdmin,
+  replicationAdmin: (s) => s.owner || s.replicationAdmin,
 };
 
 /** Whether `standing` grants `need`, of role `role` where it names one. */

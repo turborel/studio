@@ -131,9 +131,7 @@ each of which names the view it reads `STUDIO_ACTIVITY_PROBE`.
 Each chart has one scale, and says its values at the second shown in
 words; a chart of two series or more has a legend. A chart the server
 cannot give is said in its place: an embedded database has no sessions;
-only the database's owner, or a holder of MONITOR, sees SERVER; and a
-server that does not count the rows read and written says it needs a
-newer server.
+and only the database's owner, or a holder of MONITOR, sees SERVER.
 
 The second shown is the latest, followed live. A click on any chart, or
 the **Second shown** slider, which the arrow keys move, shows another,
@@ -201,8 +199,7 @@ counts each table's own work, in TABLE_ACTIVITY, read with the indexes,
 each table also says its own scans, rows read and rows written per
 second, as "1 scans/s, 1K rows read/s, 10 rows written/s", and the
 tables are ordered, and their heat stepped, by all the rows they read
-and wrote; a table no index was searched of is among them. A server
-that does not count them says so, as needing a newer server.
+and wrote; a table no index was searched of is among them.
 
 ![Activity's hot tables of the demo server by table: DEMO.ORDERS and DEMO.CUSTOMERS, each its own scans, rows read and rows written per second, beside its reads through its indexes](../images/activity-hot-tables-light.png#gh-light-mode-only)
 ![Activity's hot tables of the demo server by table: DEMO.ORDERS and DEMO.CUSTOMERS, each its own scans, rows read and rows written per second, beside its reads through its indexes](../images/activity-hot-tables-dark.png#gh-dark-mode-only)
@@ -265,8 +262,7 @@ EXPLAIN orders them, with the rows done against the planner's estimate:
 
 A query spread over a replica group's members has a line for each
 member's part beside the node's own. The counts move in steps of about
-2,048 rows, and an estimate may be passed. A server that does not tell
-it says it needs a newer server. Studio never explains another
+2,048 rows, and an estimate may be passed. Studio never explains another
 session's statement to guess at it.
 
 ![Activity's statements running long: a join of DEMO.ORDERS with itself running, its steps' rows counted against the plan's estimates as it goes, then cancelled](../images/activity-progress-light.gif#gh-light-mode-only)
@@ -281,10 +277,9 @@ A sentence first says how many members there are, which is the
 primary, and which links are down. Each node then gives the member's
 number and address, whether it is this node, its role, PRIMARY, BACKUP
 or UNKNOWN, its epoch and view, whether this node's link to it is up,
-and how long since this node last heard from it. Of a server that tells
-how far each member lags the primary, the node gives that too, in
-positions of the log and in milliseconds, as the primary alone tells
-it; another server's tab says that needs a newer server. The primary's
+and how long since this node last heard from it, and how far the member
+lags the primary, in positions of the log and in milliseconds, as the
+primary alone tells it. The primary's
 node has a heavier edge, and the node of a link down a dashed one, but
 each is said in words on the node.
 
@@ -468,17 +463,17 @@ The tips name what grants each tab and act, as the server decides it
 
 | Tab or act | Needs | Tip |
 |---|---|---|
-| **Activity** | nothing: every session's rows and other users' statement texts need the role MONITOR, else you see your own; the server's counts, the transactions and rows per second, the database's owner, and Studio reads no SERVER for anyone else | "You see your own sessions alone, and other users' statements without their text: every one, needs the role MONITOR." |
+| **Activity** | nothing: every session's rows and other users' statement texts need the role MONITOR, else you see your own; the server's counts, the transactions and rows per second, the database's owner or MONITOR, and Studio reads no SERVER for anyone else | "You see your own sessions alone, and other users' statements without their text: every one, needs the role MONITOR." |
 | **Sessions** | nothing: every session's rows need the role MONITOR, else you see your own | "You see your own sessions: every session's, needs the role MONITOR." |
 | **Cancel Statement**, **End Connection** | the database's owner, or USER_ADMIN, of the users it manages | "Cancel Statement and End Connection: needs the role USER_ADMIN." |
 | The clients' attributes | the database's owner | |
 | **Statements** | nothing: other users' texts need the role MONITOR, else they are empty | "Other users' statement texts are empty: every one, needs the role MONITOR." |
 | **Tables and Indexes** | nothing: every table needs the role MONITOR, else you see those you hold a privilege on | "You see the tables you hold a privilege on, and their indexes: every one, needs the role MONITOR." |
-| **Server**, **Jobs**, **Files**, **Memory** | the database's owner | "The database's owner alone" |
+| **Server**, **Jobs**, **Files**, **Memory** | the database's owner, or MONITOR | "Needs the role MONITOR" |
 | **Replication** | the database's owner, or MONITOR, OPERATOR or REPLICATION_ADMIN | "Needs the role MONITOR, OPERATOR or REPLICATION_ADMIN" |
-| **Make Group** | the database's owner, or REPLICATION_ADMIN; Studio marks it as **Replication** | "Needs the role MONITOR, OPERATOR or REPLICATION_ADMIN" |
+| **Make Group** | the database's owner, or REPLICATION_ADMIN | "Needs the role REPLICATION_ADMIN" |
 | **Make Copy**, **Drop Copy** | the database's owner, or OPERATOR | "Needs the role OPERATOR" |
-| **Backups** | the database's owner, or BACKUP | "Needs the role BACKUP, which newer servers have" |
+| **Backups** | the database's owner, or BACKUP | "Needs the role BACKUP" |
 | **Settings**, **Set for Session**, **Session Default** | nothing | |
 | **Set for Database**, **Database Default** | the database's owner, or OPERATOR, of its node's settings | "Set for Database and Database Default: needs the role OPERATOR" |
 | **Plug-ins** | nothing | |

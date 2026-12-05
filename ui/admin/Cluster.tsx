@@ -101,7 +101,7 @@ export function OwnerRecovery({ connection, tick }: { readonly connection: numbe
 /** A database served alone made a group of replicas in place, on `connection`. */
 export function MakeGroup({ connection }: { readonly connection: number }) {
   const store = useStore();
-  const why = withheld(useStanding(connection), "replicas");
+  const why = withheld(useStanding(connection), "replicationAdmin");
   const [members, setMembers] = useState("");
   const [told, setTold] = useState("");
   return (

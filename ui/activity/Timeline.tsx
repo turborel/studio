@@ -66,11 +66,7 @@ export function panels(sources: Sources): readonly Panel[] {
         { name: "Read", value: rate((p) => p.rowsRead) },
         { name: "Written", value: rate((p) => p.rowsWritten) },
       ],
-      missing: !sources.server
-        ? owner
-        : sources.rows
-          ? null
-          : "Needs a newer server: this one does not count the rows read and written.",
+      missing: sources.server ? null : owner,
     },
   ];
 }

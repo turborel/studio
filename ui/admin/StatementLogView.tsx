@@ -43,10 +43,7 @@ export function StatementLogView({ connection, user }: { readonly connection: nu
   if (typeof read === "string") {
     return <p className="hint">{read}</p>;
   }
-  if (read.absent) {
-    return <p className="hint">Needs a newer server: this server keeps no log of a user's statements.</p>;
-  }
-  if (read.rows.length === 0) {
+  if (read.absent || read.rows.length === 0) {
     return <p className="hint">No statement of {user} is logged, or its log is off: turn it on by Log Statements.</p>;
   }
   return <LogTable rows={read} user={user} />;

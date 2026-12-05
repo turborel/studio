@@ -4,7 +4,7 @@ import { catalogBackend, opened, settle, within } from "../test/catalog";
 import { treeRows } from "./BlockingTree";
 import { DetailView } from "./DetailView";
 import { LongStatements } from "./LongStatements";
-import { doing, duration, longRunning, NEEDS_NEWER_SERVER, NO_STATEMENT_IDLE, statementOf, stepSaid } from "./sessions";
+import { doing, duration, longRunning, NO_STATEMENT_IDLE, statementOf, stepSaid } from "./sessions";
 
 afterEach(() => {
   cleanup();
@@ -198,17 +198,14 @@ describe("who blocks whom", () => {
 });
 
 describe("statements running long", () => {
-  it("shows each running 2 s or longer, how long by the database's clock, and that its progress needs a newer server [DESIGN] D77", async () => {
+  it("shows each running 2 s or longer, how long by the database's clock [DESIGN] D77", async () => {
     const { asked } = await shown(SECOND);
     const table = screen.getByRole("table", { name: "Statements running long" });
     expect(table.textContent).toContain("2 min 5 s");
     expect(table.textContent).toContain("SELECT COUNT(*) FROM BIG");
     expect(table.textContent).toContain("12 s");
     expect(table.textContent).not.toContain("DELETE FROM T WHERE K = 2");
-    expect(screen.getByText(NEEDS_NEWER_SERVER)).toBeTruthy();
-    expect(NEEDS_NEWER_SERVER).toMatch(
-      /^Needs a newer server: this server does not tell a running statement's progress/,
-    );
+    expect(screen.queryByText(/newer server/u)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Cancel Statement of Session 5" }));
     await settle();
     expect(asked.filter((a) => a.command === "admin_act").at(-1)?.args).toMatchObject({
@@ -248,7 +245,6 @@ describe("statements running long", () => {
       "#3 Sort: 250 rows of about 200 (100%)",
     ]);
     expect(screen.getByText("No step that counts its rows yet.")).toBeTruthy();
-    expect(screen.queryByText(NEEDS_NEWER_SERVER)).toBeNull();
     expect(stepSaid({ node: 1, kind: "LOAD", member: null, rowsDone: 5, rowsEstimated: 0 })).toBe(
       "#1 LOAD: 5 rows of about 0",
     );

@@ -19,7 +19,6 @@ export type ViewName =
   | "archivedSegments"
   | "restorePoints"
   | "replicas"
-  | "replicasLag"
   | "settings"
   | "extensions"
   | "statementStatistics"

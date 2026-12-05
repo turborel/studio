@@ -13,9 +13,6 @@ import { isStudioError } from "../state/actions";
 import { cells, HEAT_SECONDS, HEAT_STEPS, type HeatBy, type HeatCell, MAX_INDEXES_READ, more } from "./heat";
 import { clock } from "./Timeline";
 
-/** What no server counts yet, said beside the tables. */
-export const TABLES_NEEDED = "Needs a newer server: this server does not count each table's reads and writes.";
-
 /** The ramp's legend: its steps, the coolest first. */
 function Legend() {
   return (
@@ -174,7 +171,7 @@ function Reading({ heat }: { readonly heat: Heat }) {
         <p className="hint">
           {heat.tablesCounted
             ? "Each table's own scans, rows read and rows written per second, beside its reads through its indexes, the busiest first."
-            : `A table's reads are those made through its indexes. Its own reads and writes per second: ${TABLES_NEEDED}`}
+            : "A table's reads are those made through its indexes."}
         </p>
       )}
       {shown.length === 0 ? (

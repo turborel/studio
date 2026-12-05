@@ -118,7 +118,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D76 | Activity: a server read each second on a connection of its own, kept an hour by a flight recorder in memory, drawn as a timeline, each second's sessions and statements behind it |
 | D77 | Who blocks whom and statements running long: drawn of the recorder's second, no query of their own, timed by the database's clock, acted on through the acts |
 | D78 | Activity's hot indexes and slower statements: INDEX_STATISTICS read each 5 seconds while recording, a heatmap of text and one hue; statements slowed 3 times told of what the recorder kept |
-| D79 | The replica group live: each member a node card, what changed between reads told in words, ranges said to need a newer server |
+| D79 | The replica group live: each member a node card, what changed between reads told in words, a node's ranges of its settings |
 | D80 | Watch a Query: a result run again every few seconds through the guards, its first page compared |
 | D81 | The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility |
 | D82 | What the window offers follows the session's standing: read of the server at connect and after SET ROLE, never a security boundary of its own |
@@ -848,7 +848,8 @@ The review checklist:
   that may write; a read-only one refuses one that may write, or that
   makes a transaction READ WRITE (SQLSTATE 25006), and begins each
   transaction by SET TRANSACTION READ ONLY, so the server refuses what
-  the guards might miss.
+  the guards might miss, with its own SQLSTATE 25000 (SQLCODE -917), or
+  25006 of TRUNCATE TABLE and MERGE, given as it gives it.
 - **Where:** in the connection manager, so every path a statement takes,
   typed, made by a dialog, or proposed by the assistant, goes through
   them; the front end only shows what to confirm.
@@ -2269,9 +2270,8 @@ The review checklist:
   begin. An index made again counts from what it shows; one not read
   before counts whole, but after a reading cut at 1000, when where it
   stood is not known. A table's heat is its indexes' summed, said as
-  through its indexes, and, of a server that counts them, its own scans,
-  rows read and rows written beside it (D86); of one that does not, its
-  own is said to need a newer server.
+  through its indexes, and its own scans, rows read and rows written
+  beside it, of TABLE_ACTIVITY (D86).
 - **When:** on the recording's monitoring connection (D76), with the
   second read when 5 seconds have passed since the last reading, so with
   each second read while the window is hidden or minimised (D81); while recording, whether
@@ -2307,21 +2307,17 @@ The review checklist:
   query each 5 seconds beside the timeline's five each second, the other
   no query at all.
 
-#### D79. The replica group live: each member a node card, what changed between reads told in words, ranges said to need a newer server
+#### D79. The replica group live: each member a node card, what changed between reads told in words, a node's ranges of its settings
 
 - **Its read:** the Replication tab reads REPLICAS as D57's other tabs
   read their views, on the user's own connection, at the monitor's
   interval and only while the tab is shown: one small read, its rows the
-  group's members. It reads LAG_LSN and LAG_MS too, which newer servers
-  tell (`View::ReplicasLag`); a server without them refuses the columns
-  as SQLCODE -103, as it refuses REPLICAS of no replica group, and the
-  tab then reads REPLICAS's columns alone while it stays shown, so each
-  read but its first is one query. Both refused is no replica group, told
-  as D57 tells it.
+  group's members, LAG_LSN and LAG_MS with them. REPLICAS refused, as
+  SQLCODE -103, is no replica group, told as D57 tells it.
 - **Nodes:** each member a card (`ui/admin/Replication.tsx`): its
   number and address, whether it is this node, its role (PRIMARY,
   BACKUP or UNKNOWN), its epoch and view, whether this node's link to it
-  is up, how long since it was last heard, and its lag where the server
+  is up, how long since it was last heard, and its lag as the primary
   tells it; a sentence above them says how many members there are,
   which is the primary, and which links are down. Each is said in
   words; a card's edges, heavier of the primary and dashed of a link
@@ -2333,10 +2329,11 @@ The review checklist:
   the time of its read. No motion.
 - **The table:** **Table** shows the rows as D57's table, each column of
   the view as the server gives it; **Nodes** the cards again.
-- **Ranges:** no server's Information Schema tells how a database
+- **Ranges:** no view of the Information Schema tells how a database
   spread over many nodes splits its data into ranges, their leaders, or
-  page masters, so the tab says it needs a newer server, naming no
-  column a server has not.
+  page masters, so the tab says only the ranges the node it is connected
+  to keeps or writes, of its CLUSTER settings (D88), naming no column a
+  server has not.
 - *Why:* an operator sees the group as it is and as it moves, a primary
   lost or a link down said in words that a screen reader reads too,
   with no more asked of the server than the table asked before.
@@ -2652,8 +2649,11 @@ The review checklist:
   database without the owner]`, `[DOC operator/05-users.md Managing
   replication without the owner]`). A holder of USER_ADMIN is offered the
   acts of users, a holder of OPERATOR Set for Database, and the owner,
-  MONITOR, OPERATOR and REPLICATION_ADMIN the replica group; the server
-  decides each act, of the users a holder reaches.
+  MONITOR, OPERATOR and REPLICATION_ADMIN the replica group's view, of
+  which the owner and REPLICATION_ADMIN alone are offered Make Group, and
+  the owner and MONITOR the Server, Jobs, Files and Memory tabs, which
+  MONITOR reads whole (`[DOC operator/11-monitoring.md Who sees what]`);
+  the server decides each act, of the users a holder reaches.
 - **A user's standing:** USERS's SIGN_IN, CERTIFICATE_CUTOFF, PROTECTED
   and STATEMENT_LOG are read with the users, and USERS.PINNED of
   SETTINGS, its names folded as SQL folds them, so a pinned user's

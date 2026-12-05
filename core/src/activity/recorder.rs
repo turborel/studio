@@ -59,9 +59,9 @@ pub struct Point {
     pub committed: Option<u64>,
     /// Transactions rolled back since the point before.
     pub rolled_back: Option<u64>,
-    /// Rows read since the point before, of a newer server.
+    /// Rows read since the point before, where counted.
     pub rows_read: Option<u64>,
-    /// Rows written since the point before, of a newer server.
+    /// Rows written since the point before, where counted.
     pub rows_written: Option<u64>,
 }
 

@@ -289,9 +289,10 @@ first if it is a DELETE or UPDATE without WHERE. A statement of dynamic paramete
 the server reads it prepared.
 
 A connection set **Read-only** begins each transaction READ ONLY, so the
-server refuses a change; and Studio refuses, before sending it, a
+server refuses a change, as it says (SQLSTATE 25000, or 25006 of
+TRUNCATE TABLE and MERGE); and Studio refuses, before sending it, a
 statement that may change the database, or that makes a transaction
-READ WRITE (SQLSTATE 25006).
+READ WRITE (SQLSTATE 25006, SQLCODE -910).
 
 A machine's managed policy may turn production writes off
 ([Appendix E](../appendix/e-policy.md)): every production connection

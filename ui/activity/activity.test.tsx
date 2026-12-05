@@ -99,7 +99,7 @@ describe("activity", () => {
     });
     expect(screen.getByRole("img", { name: /Statements per second: Statements 30/ })).toBeTruthy();
     expect(screen.getByRole("img", { name: /Sessions: Running 2, Waiting on a lock 1/ })).toBeTruthy();
-    expect(screen.getByText(/Needs a newer server/)).toBeTruthy();
+    expect(screen.queryByText(/newer server/u)).toBeNull();
     const sessions = screen.getByRole("table", { name: "Sessions in that second" }).textContent;
     expect(sessions).toContain("UPDATE T SET V = 3 WHERE K = 1");
     expect(sessions).toContain("ANN.T");
@@ -210,9 +210,6 @@ describe("activity", () => {
     expect(
       missing({ server: false, rows: false, sessions: true, indexes: true, progress: false, tables: false })[3],
     ).toContain("owner");
-    expect(
-      missing({ server: true, rows: false, sessions: true, indexes: true, progress: false, tables: false })[3],
-    ).toContain("Needs a newer server");
     expect(
       missing({ server: true, rows: true, sessions: true, indexes: true, progress: false, tables: false }),
     ).toEqual([null, null, null, null]);
