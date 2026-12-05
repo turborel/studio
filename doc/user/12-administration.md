@@ -198,6 +198,9 @@ tables are ordered, and their heat stepped, by all the rows they read
 and wrote; a table no index was searched of is among them. A server
 that does not count them says so, as needing a newer server.
 
+![Activity's hot tables of the demo server by table: DEMO.ORDERS and DEMO.CUSTOMERS, each its own scans, rows read and rows written per second, beside its reads through its indexes](../images/activity-hot-tables-light.png#gh-light-mode-only)
+![Activity's hot tables of the demo server by table: DEMO.ORDERS and DEMO.CUSTOMERS, each its own scans, rows read and rows written per second, beside its reads through its indexes](../images/activity-hot-tables-dark.png#gh-dark-mode-only)
+
 At most 50 indexes and 50 tables are shown, the hottest, and how many
 more were searched is said, as "and 7 more". Of the indexes searched
 since the database opened, the 1000 searched most are followed. A user
