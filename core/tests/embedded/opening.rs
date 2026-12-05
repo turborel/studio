@@ -232,3 +232,23 @@ pub fn an_embedded_sessions_standing_is_read(scratch: &Scratch) {
     assert!(!became.standing.expect("read again").owner);
     manager.close(id).unwrap();
 }
+
+/// [DESIGN] D89: an act of roles on an embedded database runs on a second
+/// session of it, so the user's session, a transaction open on it, keeps
+/// that transaction, and the role is made.
+pub fn an_act_runs_beside_the_users_transaction(scratch: &Scratch) {
+    use turborel_studio_core::admin::{self, Act};
+    use turborel_studio_core::connections::manager::RunAnswer;
+    let (manager, _) = scratch.manager();
+    let users = open(&manager, &spec(&scratch.path("apart"), true)).unwrap().connection;
+    manager.set_autocommit(users, false).unwrap();
+    run(&manager, users, "VALUES (1)").unwrap();
+    assert!(manager.session(users).unwrap().transaction.active);
+    let answer = admin::run(&manager, users, &Act::CreateRole { name: "APART".into() }, true).unwrap();
+    let RunAnswer::Ran(ran) = answer else { panic!("CREATE ROLE asked to confirm") };
+    assert!(ran.session.transaction.active, "the answer's session is the user's, its transaction kept");
+    run(&manager, users, "ROLLBACK").unwrap();
+    manager.set_autocommit(users, true).unwrap();
+    run(&manager, users, "DROP ROLE APART RESTRICT").expect("the role was made, and is dropped");
+    manager.close(users).unwrap();
+}

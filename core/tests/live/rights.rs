@@ -37,7 +37,8 @@ fn connect_as(live: &Live, manager: &ConnectionManager, name: &str) -> Connectio
 /// protects a user and turns its log on, and USERS says so; a holder of
 /// USER_ADMIN reads its standing so, and sees the protected user no more;
 /// the user's statements are logged and read back one user's alone; its
-/// certificates are refused by when they were issued, and then none.
+/// certificates are refused by when they were issued, and then none,
+/// those undone while a transaction is open on the owner's session.
 pub fn a_users_standing_is_changed(live: &Live) {
     let (manager, _) = live.manager();
     let owner = live.owner(&manager);
@@ -63,9 +64,17 @@ pub fn a_users_standing_is_changed(live: &Live) {
     let seen = Catalog::of(&manager, holder).security().unwrap();
     assert!(!seen.users.iter().any(|u| u.name == "RT_ERIN"), "a protected user is beyond the holder's reach");
     manager.close(holder).unwrap();
+    // [DESIGN] D89: with a transaction open on the user's session, as the
+    // explorer's reads leave one, the acts run apart and it stays open.
+    manager.set_autocommit(owner, false).unwrap();
+    run(&manager, owner, "VALUES (1)").unwrap();
+    assert!(manager.session(owner).unwrap().transaction.active);
     act(&manager, owner, &Act::CertificateCutoff(Cutoff { name: "RT_ERIN".into(), refuse: false }));
     act(&manager, owner, &Act::ProtectUser(Protect { name: "RT_ERIN".into(), protected: false }));
     act(&manager, owner, &Act::StatementLog(StatementLog { name: "RT_ERIN".into(), on: false }));
+    assert!(manager.session(owner).unwrap().transaction.active, "the user's transaction is its own");
+    run(&manager, owner, "ROLLBACK").unwrap();
+    manager.set_autocommit(owner, true).unwrap();
     let erin = Catalog::of(&manager, owner).security().unwrap().users.into_iter().find(|u| u.name == "RT_ERIN").unwrap();
     assert!(!erin.protected && !erin.statement_log && erin.certificate_cutoff.is_none(), "{erin:?}");
     for sql in ["REVOKE USER_ADMIN FROM RT_ADMIN RESTRICT", "DROP USER RT_ADMIN", "DROP USER RT_ERIN"] {

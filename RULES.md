@@ -128,6 +128,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D86 | How far each running statement has gone, and each table's own work: STATEMENT_PROGRESS each second and TABLE_ACTIVITY with the indexes, of a server that tells them |
 | D87 | The roles of every database, and a user's standing: USER_ADMIN's reach, protected and pinned users, the log of statements, certificates cut off, and privileges on all or future objects |
 | D88 | Where backups go, copies in a store, the cluster's nodes and a group made in place, each read of the server's own views and settings |
+| D89 | The acts of users, roles and privileges run on a session of their own |
 
 ---
 
@@ -156,7 +157,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `core/src/live/` | Live Sessions in the backend: their settings, the workspace filtered, the log and the sessions (D56) |
 | `core/src/activity.rs`, `activity/` | activity: its probes of the server, the flight recorder, and its files (D76); who blocks whom, and the database's clock read (D77); how far each running statement has gone, and each table's own work (D86) |
 | `core/src/activity/heat.rs`, `alerts.rs` | activity's hot indexes and tables, and its slower statements (D78) |
-| `core/src/admin.rs`, `admin/` | administration: the monitor's views and the acts' statements (D57); a user's standing and privileges on many objects (D87); copies and a group made in place (D88) |
+| `core/src/admin.rs`, `admin/` | administration: the monitor's views and the acts' statements (D57); a user's standing and privileges on many objects (D87); copies and a group made in place (D88); the acts of users, roles and privileges run on a session of their own (D89) |
 | `core/src/debugging.rs`, `debugging/` | the routine debugger: its calls on a server and embedded, what it tells, and the routine's text and line numbering (D73) |
 | `live/` | `turborel-studio-live`: invitations, the transport over QUIC, the host, the guest, and the relay, `studio-relay` (D56) |
 | `xtask/smoke/earlier/` | an earlier build's app data, for the smoke test of the real window (D49) |
@@ -2701,6 +2702,31 @@ The review checklist:
 - *Why:* an operator sees where a database's backups, copies and nodes
   are from the window it watches the database in, by the server's own
   account of them.
+
+#### D89. The acts of users, roles and privileges run on a session of their own
+
+- **Where:** an act of users, roles or privileges, of a menu or a
+  dialog, runs on a connection opened beside the user's for it (D76), of
+  the same server and user, or a second session of the same embedded
+  database, telling the server `turborel-studio administration` as its
+  application; each statement its own transaction; closed once it has
+  answered (`core/src/admin.rs`). The answer's session is the user's own.
+  Acts of the session or the connection, SET, END and CANCEL
+  CONNECTION, SET DATABASE, copies and a group made in place, run on the
+  user's session as before.
+- **Guards:** the beside connection's guards are the user's as they
+  are, so a read-only or locked connection refuses the act as before,
+  and what production asks is asked of the user's connection first.
+- **Refusals:** the server's refusal of an act is shown, of a menu as
+  the window shows an error, of a dialog in the dialog.
+- *Why:* the server runs a user statement only outside a transaction
+  (`[DOC operator/09-replication.md Serving]`), and the explorer's reads
+  leave one open on a connection without Autocommit; run on the user's
+  session, every act of a menu would be refused until the user committed
+  or rolled back work that has nothing to do with it.
+- **Checked:** a live test, the user's connection in a transaction of
+  its own, a protect, a log and a cutoff made, its transaction still
+  open after.
 
 ---
 

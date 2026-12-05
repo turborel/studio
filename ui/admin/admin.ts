@@ -59,8 +59,7 @@ export async function runAct(store: Store, connection: number, act: Act): Promis
 
 /**
  * Runs `act` as a menu's item does, which has no place of its own to say
- * a failure: the server's refusal shown as the window shows an error, as
- * a user statement refused inside a transaction.
+ * a failure: the server's refusal shown as the window shows an error.
  */
 export async function runFromMenu(store: Store, connection: number, act: Act): Promise<void> {
   const outcome = await runAct(store, connection, act);
