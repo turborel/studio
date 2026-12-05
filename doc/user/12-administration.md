@@ -69,8 +69,8 @@ server is not asked for what no one sees.
 ![The monitor's Tables and Indexes: each table's engine, rows and bytes, and each index's searches and size](../images/monitor-tables-light.png#gh-light-mode-only)
 ![The monitor's Tables and Indexes: each table's engine, rows and bytes, and each index's searches and size](../images/monitor-tables-dark.png#gh-dark-mode-only)
 
-![The monitor's Replication of the demo server, which is in no replica group](../images/monitor-replication-light.png#gh-light-mode-only)
-![The monitor's Replication of the demo server, which is in no replica group](../images/monitor-replication-dark.png#gh-dark-mode-only)
+![The monitor's Replication of the demo server, which is in no replica group, with Make it a group of replicas, and its node in no cluster](../images/monitor-replication-light.png#gh-light-mode-only)
+![The monitor's Replication of the demo server, which is in no replica group, with Make it a group of replicas, and its node in no cluster](../images/monitor-replication-dark.png#gh-dark-mode-only)
 
 ![The monitor's Plug-ins of the demo shop: each plug-in Studio gave it and whether it is loaded](../images/monitor-plugins-light.png#gh-light-mode-only)
 ![The monitor's Plug-ins of the demo shop: each plug-in Studio gave it and whether it is loaded](../images/monitor-plugins-dark.png#gh-dark-mode-only)
@@ -324,6 +324,7 @@ and reconnect once it serves, a login meanwhile refused with SQLSTATE
 
 ### Where backups may go, and copies
 
+
 Below the backups, **Where backups may go** says the node's
 BACKUP.TARGETS, the targets every backup is bound to, which only the
 node's operator sets, or that the node sets none
@@ -403,8 +404,8 @@ menus act on them:
 | | **Drop Role** | `DROP ROLE AUDITORS RESTRICT` |
 | A table or view | **Privileges…** | `GRANT SELECT, INSERT ON TABLE ANN.STAFF TO BOB`, or `REVOKE … FROM BOB RESTRICT` |
 
-![Users and Roles in the explorer, the user ANN's menu open: Change Password, Let Create Roles, Grant a Role and Drop User](../images/users-roles-light.png#gh-light-mode-only)
-![Users and Roles in the explorer, the user ANN's menu open: Change Password, Let Create Roles, Grant a Role and Drop User](../images/users-roles-dark.png#gh-dark-mode-only)
+![Users and Roles in the explorer, the user ANN's menu open: Change Password, Let Create Roles, Grant a Role, its protection, its log of statements, its certificates refused, and Drop User](../images/users-roles-light.png#gh-light-mode-only)
+![Users and Roles in the explorer, the user ANN's menu open: Change Password, Let Create Roles, Grant a Role, its protection, its log of statements, its certificates refused, and Drop User](../images/users-roles-dark.png#gh-dark-mode-only)
 
 ![The privileges on DEMO.ORDERS: SELECT ticked, to the role AUDITORS, with Grant and Revoke](../images/privileges-light.png#gh-light-mode-only)
 ![The privileges on DEMO.ORDERS: SELECT ticked, to the role AUDITORS, with Grant and Revoke](../images/privileges-dark.png#gh-dark-mode-only)
