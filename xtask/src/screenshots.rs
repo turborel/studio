@@ -20,6 +20,8 @@ mod desktop;
 mod editing;
 mod explorer;
 mod film;
+#[cfg(unix)]
+mod identity;
 mod live;
 mod modeling;
 mod results;
@@ -195,7 +197,8 @@ const ASSISTANT: Group = &[
 
 /// Administration: users, and the monitor where a demo server may run.
 #[cfg(unix)]
-const ADMINISTRATION: Group = &[("users", admin::users_scene), ("monitor", admin::monitor_scene)];
+const ADMINISTRATION: Group =
+    &[("users", admin::users_scene), ("client certificate", identity::identity_scene), ("monitor", admin::monitor_scene)];
 /// Administration: users.
 #[cfg(not(unix))]
 const ADMINISTRATION: Group = &[("users", admin::users_scene)];
