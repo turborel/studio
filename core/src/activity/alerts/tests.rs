@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use super::{MAX_ALERTS, RECENT_MS, alerts};
+use super::{MAX_ALERTS, Percentiles, RECENT_MS, alerts, percentiles};
 use crate::activity::recorder::{Detail, StatementAt};
 
 /// A statement of ANN's, `id`, of `calls` in a second, each taking `micros`.
@@ -14,6 +14,7 @@ fn ran(id: &str, calls: u64, micros: u64) -> StatementAt {
         calls,
         micros: calls.saturating_mul(micros),
         rows_read: 0,
+        latency: Vec::new(),
     }
 }
 
@@ -38,6 +39,32 @@ fn a_statement_that_got_slower_is_told() {
     assert_eq!((a.earlier_calls, a.earlier_micros), (1_202, 1_202 * 1_100), "the seconds up to 600 s, it among them");
     assert_eq!((a.recent_calls, a.slowed_at, a.slowest_at), (2 * 299 + 1, 700_000, 900_000));
     assert_eq!(alerts(all.iter(), 700_000), [], "before it slowed");
+    assert_eq!((a.recent_percentiles, a.earlier_percentiles), (None, None), "of a recording with no buckets");
+}
+
+/// [DESIGN] D78 [DOC operator/11-monitoring.md Statement statistics]: of a
+/// recording of STATEMENT_LATENCY's buckets, an alert gives each side's
+/// median, 95th and 99th percentiles as the upper bound of the bucket each
+/// falls in, the last bucket's none.
+#[test]
+fn an_alert_gives_the_percentiles_of_each_side() {
+    let with = |s: StatementAt, latency: &[(u8, u64)]| StatementAt { latency: latency.to_vec(), ..s };
+    let mut all = seconds(0, 100, &[with(ran("A", 2, 1_100), &[(11, 2)])]);
+    all.extend(seconds(100, 400, &[with(ran("A", 2, 12_100), &[(14, 2)])]));
+    let found = alerts(all.iter(), 399_000);
+    assert_eq!(found.len(), 1, "{found:?}");
+    let all_in = |b: u64| Some(Percentiles { median: Some(b), p95: Some(b), p99: Some(b) });
+    assert_eq!((found[0].earlier_percentiles, found[0].recent_percentiles), (all_in(2_048), all_in(16_384)));
+    let mut buckets = [0_u64; 27];
+    buckets[10] = 94;
+    buckets[14] = 5;
+    buckets[26] = 1;
+    assert_eq!(percentiles(&buckets), Some(Percentiles { median: Some(1_024), p95: Some(16_384), p99: Some(16_384) }));
+    buckets[26] = 2;
+    assert_eq!(percentiles(&buckets).and_then(|p| p.p99), None, "the last bucket has no upper bound");
+    buckets = [0; 27];
+    buckets[0] = 19;
+    assert_eq!(percentiles(&buckets), None, "fewer calls than an alert needs");
 }
 
 /// [DESIGN] D78: no alert of too few calls on either side, of a statement

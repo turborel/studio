@@ -162,6 +162,21 @@ export interface Alert {
   readonly slowedAt: number;
   /** The recent second whose calls took the longest each. */
   readonly slowestAt: number;
+  /** The percentiles of its calls over the recent part, of a recording of their buckets of time. */
+  readonly recentPercentiles: Percentiles | null;
+  /** Those of its calls before. */
+  readonly earlierPercentiles: Percentiles | null;
+}
+
+/**
+ * A side's percentiles, each the upper bound in microseconds of the bucket
+ * of STATEMENT_LATENCY it falls in, null of the last bucket, of calls of
+ * 2^25 microseconds or more.
+ */
+export interface Percentiles {
+  readonly median: number | null;
+  readonly p95: number | null;
+  readonly p99: number | null;
 }
 
 /** Which recording is read: a connection's, or the one opened of a file. */

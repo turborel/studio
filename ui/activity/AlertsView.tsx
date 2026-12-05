@@ -9,14 +9,16 @@
 import { useEffect, useState } from "react";
 import { activityAlerts, type Alert, type Source } from "../ipc/activity";
 import { isStudioError } from "../state/actions";
-import { asOf, MIN_CALLS, RECENT_MINUTES, SLOWER, told } from "./alerts";
+import { asOf, MIN_CALLS, percentilesSaid, RECENT_MINUTES, SLOWER, told } from "./alerts";
 import { clock } from "./Timeline";
 
-/** An alert: what got slower, who ran it, what no server tells yet, and the seconds to go to. */
+/** An alert: what got slower, the percentiles of its calls, who ran it, and the seconds to go to. */
 function Told({ alert, onChoose }: { readonly alert: Alert; readonly onChoose: (at: number) => void }) {
+  const percentiles = percentilesSaid(alert);
   return (
     <li className="activity-alert">
       <p className="activity-text">{told(alert)}</p>
+      {percentiles !== null && <p>{percentiles}</p>}
       <p className="hint">Run by {alert.user}.</p>
       <div className="activity-controls">
         <button

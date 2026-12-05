@@ -2298,11 +2298,18 @@ The review checklist:
   first. Said in words, with the first second it slowed and its slowest,
   each chosen on the timeline by a button. Found again each 5 seconds
   while followed live, of the 5 seconds' start.
-- **What waits on servers:** no server tells a statement's plan or a
-  histogram of its times, so an alert says the plans cannot be shown side
-  by side, and gives means, not percentiles. Studio never runs EXPLAIN
-  of a statement by itself, which would put work on the server no one
-  asked for.
+- **Percentiles:** each second's statements are read with their calls
+  in each bucket of STATEMENT_LATENCY, the buckets' bounds doubling, kept
+  as the calls of the second in each bucket
+  (`[DOC operator/11-monitoring.md Statement statistics]`). An alert of
+  20 calls or more in buckets on each side gives each side's median,
+  95th and 99th percentiles, each as the upper bound of the bucket it
+  falls in, or of the last bucket as its lower bound or more; never a
+  time between bounds. The mean still decides what is slower.
+- **Plans:** Studio never runs EXPLAIN of a statement by itself, which
+  would put work on the server no one asked for; the plan each alert ran
+  before and after waits on Studio keeping STATEMENT_STATISTICS's
+  PLAN_ID.
 - *Why:* the indexes and tables a workload leans on, and a statement
   that went slow, are what an incident is asked first; the one is a
   query each 5 seconds beside the timeline's five each second, the other

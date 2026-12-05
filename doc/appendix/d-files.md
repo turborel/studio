@@ -431,7 +431,10 @@ its point, of what happened since the second before, and its detail, the
 sessions and statements behind it, each text named by its number in
 `texts`; a session's `statementMs` and `transactionMs` are the
 milliseconds since its statement and its transaction began, by the
-database's clock of that second. A count is null where the server gave
+database's clock of that second. A statement's `latency` pairs a bucket
+of STATEMENT_LATENCY, by its number, with the calls of the second whose
+time fell in it, each bucket that has some; a statement of a database
+that tells none has no `latency`. A count is null where the server gave
 none, as of the first second. `heat` holds the readings of the hot
 indexes, the oldest first, each of its time, the milliseconds since the
 reading before, the indexes and tables searched in them with their
@@ -461,7 +464,8 @@ a file of at most 256 MiB.
         ],
         "sessionsCut": false,
         "statements": [
-          { "id": "6A0F33C2B1D0E9F4", "user": "ANN", "text": 1, "calls": 12, "micros": 3400, "rowsRead": 12 }
+          { "id": "6A0F33C2B1D0E9F4", "user": "ANN", "text": 1, "calls": 12, "micros": 3400, "rowsRead": 12,
+            "latency": [[8, 10], [9, 2]] }
         ],
         "statementsCut": false }
     ]

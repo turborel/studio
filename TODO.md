@@ -66,10 +66,6 @@ Code never cites this file (R-DOC-5).
   runs now side by side: the recording keeps STATEMENT_STATISTICS's
   PLAN_ID with each statement's counts, and a changed identifier is told,
   each plan made by EXPLAIN as a holder of MONITOR may make it.
-- Waiting on Turborel: a histogram of each statement's calls' times, in
-  STATEMENT_STATISTICS or a view beside it. With it, a slower statement's
-  alert gives its calls' percentiles before and after in place of their
-  means.
 
 ## M12 Polish and the security audit
 

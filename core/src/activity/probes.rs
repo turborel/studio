@@ -100,6 +100,38 @@ const STATEMENTS_SINCE: &str = concat!(
     not_a_probe!(),
     " ORDER BY TOTAL_MICROS DESC"
 );
+/// The buckets of the calls' times of the statements run since the time
+/// given but the probes' own: each statement's bucket that has calls, and
+/// its calls (`[DOC operator/11-monitoring.md Statement statistics]`).
+const LATENCY_SINCE: &str = concat!(
+    "SELECT L.STATEMENT_ID, L.USER_NAME, L.BUCKET, L.CALLS FROM INFORMATION_SCHEMA.STATEMENT_LATENCY AS L ",
+    "JOIN INFORMATION_SCHEMA.STATEMENT_STATISTICS AS ",
+    probe_name!(),
+    " ON ",
+    probe_name!(),
+    ".STATEMENT_ID = L.STATEMENT_ID AND ",
+    probe_name!(),
+    ".USER_NAME = L.USER_NAME WHERE LAST_RUN >= CAST(? AS TIMESTAMP WITH TIME ZONE) AND ",
+    not_a_probe!()
+);
+/// The buckets of every statement kept but the probes' own, as the
+/// recording begins.
+const LATENCY: &str = concat!(
+    "SELECT L.STATEMENT_ID, L.USER_NAME, L.BUCKET, L.CALLS FROM INFORMATION_SCHEMA.STATEMENT_LATENCY AS L ",
+    "JOIN INFORMATION_SCHEMA.STATEMENT_STATISTICS AS ",
+    probe_name!(),
+    " ON ",
+    probe_name!(),
+    ".STATEMENT_ID = L.STATEMENT_ID AND ",
+    probe_name!(),
+    ".USER_NAME = L.USER_NAME WHERE ",
+    not_a_probe!()
+);
+/// How many buckets STATEMENT_LATENCY counts a statement's calls in, their
+/// bounds doubling: bucket 0 of calls under a microsecond, bucket `b` of
+/// those from 2^(b-1) to under 2^b, the last of every call from 2^25 on.
+pub const LATENCY_BUCKETS: usize = 27;
+
 /// Every statement kept but the probes' own, as the recording begins.
 const STATEMENTS: &str = concat!(
     "SELECT STATEMENT_ID, USER_NAME, SUBSTRING(STATEMENT_TEXT FROM 1 FOR 2000), CALLS, TOTAL_MICROS, ROWS_READ ",
@@ -168,6 +200,9 @@ pub struct StatementRow {
     pub text: Option<String>,
     /// CALLS, TOTAL_MICROS and ROWS_READ so far.
     pub counts: (u64, u64, u64),
+    /// Its calls so far in each bucket of STATEMENT_LATENCY that has some,
+    /// by the bucket's number; none of a database without the view.
+    pub buckets: Vec<(u8, u64)>,
 }
 
 /// What one second's probes read.
@@ -268,8 +303,40 @@ fn statements(found: Vec<Vec<Cell>>) -> Vec<StatementRow> {
             user: r.get(1).cloned().flatten().unwrap_or_default(),
             text: r.get(2).cloned().flatten(),
             counts: (count(&r, 3), count(&r, 4), count(&r, 5)),
+            buckets: Vec::new(),
         })
         .collect()
+}
+
+/// `statements` given their buckets of STATEMENT_LATENCY, as `sql` reads
+/// them, with `params`; none of a database without the view.
+fn with_latency(
+    manager: &ConnectionManager,
+    monitor: ConnectionId,
+    (sql, params): (&str, &[String]),
+    mut statements: Vec<StatementRow>,
+) -> Result<Vec<StatementRow>> {
+    if statements.is_empty() {
+        return Ok(statements);
+    }
+    // Every statement the view keeps may have run since: as many buckets
+    // each as there are, at most, of the most kept.
+    let cap = MAX_BASELINE.saturating_mul(u32::try_from(LATENCY_BUCKETS).unwrap_or(u32::MAX));
+    let Some(found) = rows(manager, monitor, sql, (params, cap))? else { return Ok(statements) };
+    let mut of: std::collections::HashMap<(String, String), Vec<(u8, u64)>> = std::collections::HashMap::new();
+    for r in found {
+        let bucket = u8::try_from(count(&r, 2)).ok().filter(|b| usize::from(*b) < LATENCY_BUCKETS);
+        if let (Some(id), Some(user), Some(bucket)) = (r.first().cloned().flatten(), r.get(1).cloned().flatten(), bucket) {
+            of.entry((id, user)).or_default().push((bucket, count(&r, 3)));
+        }
+    }
+    for s in &mut statements {
+        if let Some(mut buckets) = of.remove(&(s.id.clone(), s.user.clone())) {
+            buckets.sort_unstable();
+            s.buckets = buckets;
+        }
+    }
+    Ok(statements)
 }
 
 /// Every statement kept, as the recording begins, so each later second's
@@ -279,7 +346,8 @@ fn statements(found: Vec<Vec<Cell>>) -> Vec<StatementRow> {
 ///
 /// The server's failure.
 pub fn baseline(manager: &ConnectionManager, monitor: ConnectionId) -> Result<Vec<StatementRow>> {
-    Ok(statements(rows(manager, monitor, STATEMENTS, (&[], MAX_BASELINE))?.unwrap_or_default()))
+    let kept = statements(rows(manager, monitor, STATEMENTS, (&[], MAX_BASELINE))?.unwrap_or_default());
+    with_latency(manager, monitor, (LATENCY, &[]), kept)
 }
 
 /// One second's probes on `monitor`, of what `sources` say it sees; the
@@ -308,8 +376,10 @@ pub fn read(manager: &ConnectionManager, monitor: ConnectionId, sources: Sources
     let (sessions, sessions_cut) = sessions;
     let (statements, statements_cut) = match since {
         Some(since) => {
-            let found = rows(manager, monitor, STATEMENTS_SINCE, (&[since.to_owned()], MAX_STATEMENTS.saturating_add(1)))?;
-            cut(statements(found.unwrap_or_default()), MAX_STATEMENTS)
+            let params = [since.to_owned()];
+            let found = rows(manager, monitor, STATEMENTS_SINCE, (&params, MAX_STATEMENTS.saturating_add(1)))?;
+            let (kept, more) = cut(statements(found.unwrap_or_default()), MAX_STATEMENTS);
+            (with_latency(manager, monitor, (LATENCY_SINCE, &params), kept)?, more)
         }
         None => (Vec::new(), false),
     };

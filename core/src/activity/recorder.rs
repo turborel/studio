@@ -27,6 +27,8 @@ const MAX_FOLLOWED: usize = 100_000;
 const POINT_BYTES: usize = 256;
 /// The bytes a session or a statement of a second takes beside its text.
 const ROW_BYTES: usize = 192;
+/// The bytes a statement's bucket of a second takes.
+const BUCKET_BYTES: usize = 16;
 
 /// A second of the timeline: what happened in it, each count since the
 /// point before.
@@ -116,6 +118,11 @@ pub struct StatementAt<T = Arc<str>> {
     pub micros: u64,
     /// The rows they read.
     pub rows_read: u64,
+    /// Its calls in the second by STATEMENT_LATENCY's bucket of their
+    /// time, each bucket that has some by its number, of a database that
+    /// tells them (RULES.md D78).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub latency: Vec<(u8, u64)>,
 }
 
 /// The sessions and statements behind a second.
@@ -152,7 +159,27 @@ struct Before {
     rows_read: Option<u64>,
     rows_written: Option<u64>,
     at: Option<u64>,
-    statements: HashMap<(String, String), (u64, u64, u64)>,
+    statements: HashMap<(String, String), Followed>,
+}
+
+/// Where a statement's counts stood: CALLS, TOTAL_MICROS and ROWS_READ,
+/// and its calls in each bucket of their time.
+#[derive(Debug, Clone, Default)]
+struct Followed {
+    counts: (u64, u64, u64),
+    buckets: Vec<(u8, u64)>,
+}
+
+/// The calls in each bucket of `now` since `before`, both by bucket; of a
+/// count that went back, as after a restart, `now`'s whole.
+fn buckets_since(now: &[(u8, u64)], before: &[(u8, u64)], restarted: bool) -> Vec<(u8, u64)> {
+    now.iter()
+        .filter_map(|&(bucket, calls)| {
+            let was = if restarted { 0 } else { before.iter().find(|(b, _)| *b == bucket).map_or(0, |(_, c)| *c) };
+            let new = calls.checked_sub(was).unwrap_or(calls);
+            (new > 0).then_some((bucket, new))
+        })
+        .collect()
 }
 
 /// A recording: its seconds, the oldest first, and where the counts stood.
@@ -180,7 +207,7 @@ impl Recorder {
     /// Begins counting each statement of `baseline` from where it stands.
     pub fn baseline(&mut self, baseline: Vec<StatementRow>) {
         for s in baseline.into_iter().take(MAX_FOLLOWED) {
-            self.before.statements.insert((s.id, s.user), s.counts);
+            self.before.statements.insert((s.id, s.user), Followed { counts: s.counts, buckets: s.buckets });
         }
     }
 
@@ -297,8 +324,11 @@ impl Recorder {
         for row in rows {
             let (calls, micros, read) = row.counts;
             let key = (row.id, row.user);
-            let (c0, m0, r0) = self.before.statements.insert(key.clone(), row.counts).unwrap_or_default();
-            let (calls, micros, rows_read) = if calls < c0 {
+            let before = self.before.statements.insert(key.clone(), Followed { counts: row.counts, buckets: row.buckets.clone() });
+            let before = before.unwrap_or_default();
+            let (c0, m0, r0) = before.counts;
+            let restarted = calls < c0;
+            let (calls, micros, rows_read) = if restarted {
                 (calls, micros, read)
             } else {
                 (calls.saturating_sub(c0), micros.saturating_sub(m0), read.saturating_sub(r0))
@@ -306,9 +336,10 @@ impl Recorder {
             if calls == 0 {
                 continue;
             }
+            let latency = buckets_since(&row.buckets, &before.buckets, restarted);
             let (text, text_bytes) = self.intern(row.text);
-            *bytes = bytes.saturating_add(ROW_BYTES).saturating_add(text_bytes);
-            found.push(StatementAt { id: key.0, user: key.1, text, calls, micros, rows_read });
+            *bytes = bytes.saturating_add(ROW_BYTES).saturating_add(text_bytes).saturating_add(latency.len().saturating_mul(BUCKET_BYTES));
+            found.push(StatementAt { id: key.0, user: key.1, text, calls, micros, rows_read, latency });
         }
         found
     }
@@ -448,6 +479,7 @@ impl<T> StatementAt<T> {
             calls: self.calls,
             micros: self.micros,
             rows_read: self.rows_read,
+            latency: self.latency.clone(),
         }
     }
 }
