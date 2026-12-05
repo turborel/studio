@@ -46,8 +46,8 @@ are in groups:
 | | Load balance | `disable`, or `random` to try the hosts in an order drawn for each connection |
 | | Connect timeout | whole seconds each step of connecting waits; 0 for no limit |
 
-![The New Connection dialog: its name, folder, environment and colour, and a server's URI, hosts, port, user and password](../images/connection-dialog-light.png#gh-light-mode-only)
-![The New Connection dialog: its name, folder, environment and colour, and a server's URI, hosts, port, user and password](../images/connection-dialog-dark.png#gh-dark-mode-only)
+![The New Connection dialog: its name, folder, environment and colour, and a server's URI, hosts, port, user, database, role and password](../images/connection-dialog-light.png#gh-light-mode-only)
+![The New Connection dialog: its name, folder, environment and colour, and a server's URI, hosts, port, user, database, role and password](../images/connection-dialog-dark.png#gh-dark-mode-only)
 
 ![The New Connection dialog: the database SALES and the role AUDITORS typed into Database and Role](../images/connection-database-role-light.gif#gh-light-mode-only)
 ![The New Connection dialog: the database SALES and the role AUDITORS typed into Database and Role](../images/connection-database-role-dark.gif#gh-dark-mode-only)
@@ -112,8 +112,8 @@ trusted. A connection to a host that is a path, a Unix socket, or a
 named pipe on Windows, uses no TLS, as only its machine reaches it, and
 settings that name such hosts alone need no authorities.
 
-![The New Connection dialog with its TLS part open: the TLS mode verify-full, the authorities, client certificate and key, and the server name db.example](../images/connection-tls-light.png#gh-light-mode-only)
-![The New Connection dialog with its TLS part open: the TLS mode verify-full, the authorities, client certificate and key, and the server name db.example](../images/connection-tls-dark.png#gh-dark-mode-only)
+![The New Connection dialog with its TLS part open: the TLS mode verify-full, the authorities, client certificate and key, where the client certificate comes from, and the server name db.example](../images/connection-tls-light.png#gh-light-mode-only)
+![The New Connection dialog with its TLS part open: the TLS mode verify-full, the authorities, client certificate and key, where the client certificate comes from, and the server name db.example](../images/connection-tls-dark.png#gh-dark-mode-only)
 
 A mode of `prefer` or `disable` may connect over plain TCP. A password
 is never sent so: such a connection is refused before anything is sent
