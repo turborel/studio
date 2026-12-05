@@ -201,6 +201,9 @@ that does not count them says so, as needing a newer server.
 ![Activity's hot tables of the demo server by table: DEMO.ORDERS and DEMO.CUSTOMERS, each its own scans, rows read and rows written per second, beside its reads through its indexes](../images/activity-hot-tables-light.png#gh-light-mode-only)
 ![Activity's hot tables of the demo server by table: DEMO.ORDERS and DEMO.CUSTOMERS, each its own scans, rows read and rows written per second, beside its reads through its indexes](../images/activity-hot-tables-dark.png#gh-dark-mode-only)
 
+![Activity's hot tables of the demo server switched to By Table, DEMO.ORDERS counted as it is scanned, its scans, rows read and rows written per second beside its reads through its indexes](../images/activity-hot-tables-light.gif#gh-light-mode-only)
+![Activity's hot tables of the demo server switched to By Table, DEMO.ORDERS counted as it is scanned, its scans, rows read and rows written per second beside its reads through its indexes](../images/activity-hot-tables-dark.gif#gh-dark-mode-only)
+
 At most 50 indexes and 50 tables are shown, the hottest, and how many
 more were searched is said, as "and 7 more". Of the indexes searched
 since the database opened, the 1000 searched most are followed. A user
@@ -259,6 +262,9 @@ member's part beside the node's own. The counts move in steps of about
 2,048 rows, and an estimate may be passed. A server that does not tell
 it says it needs a newer server. Studio never explains another
 session's statement to guess at it.
+
+![Activity's statements running long: a join of DEMO.ORDERS with itself running, its steps' rows counted against the plan's estimates as it goes, then cancelled](../images/activity-progress-light.gif#gh-light-mode-only)
+![Activity's statements running long: a join of DEMO.ORDERS with itself running, its steps' rows counted against the plan's estimates as it goes, then cancelled](../images/activity-progress-dark.gif#gh-dark-mode-only)
 
 ### Replication
 
