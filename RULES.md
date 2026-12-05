@@ -283,7 +283,7 @@ The tools named by "the formatter", "the linters", "the type checker" and
 |---|---|---|
 | R-DEP-1 | No dependency, Rust or npm, of the product or of its tools, **shall** be added without a decision here, saying its use, version, license and readiness. | review |
 | R-DEP-2 | A dependency **shall** be production-grade by its makers' own claims, read in its current documentation: a stable release they support. Licenses are MIT or Apache-2.0, or as `deny.toml` allows with its reason. | review; cargo deny |
-| R-DEP-3 | Versions **shall** be pinned exactly, with Cargo.lock and package-lock.json under version control; a change of a version is a commit of its own. A version taken **shall** have been published two weeks before; a patch release of a crate's own maintainers that fixes a published advisory may be taken before, each so taken named here: RUSTSEC-2026-0592, url 2.5.8 → 2.5.9, with the form_urlencoded 1.2.2 → 1.2.3 it requires, of the same rust-url project, on 2026-11-22; RUSTSEC-2026-0594, cookie 0.18.2 → 0.18.3, which Tauri takes, of the same cookie-rs project, on 2026-11-23; RUSTSEC-2026-0628, calamine 0.38.0 → 0.39.0, the release that fixes it, with no patch release of 0.38, on 2026-12-04. A version the lock file holds that its maintainers yanked may be replaced before then by the first release after it they have not yanked, and by no other; each so taken is named here, with the version yanked and the notice of its yank: pin-project-lite 0.2.18 → 0.2.19, 0.2.18 and every release before it yanked on crates.io, which Tokio takes, on 2026-12-04. | review |
+| R-DEP-3 | Versions **shall** be pinned exactly, with Cargo.lock and package-lock.json under version control; a change of a version is a commit of its own. A version taken **shall** have been published two weeks before; a patch release of a crate's own maintainers that fixes a published advisory may be taken before, each so taken named here: RUSTSEC-2026-0592, url 2.5.8 → 2.5.9, with the form_urlencoded 1.2.2 → 1.2.3 it requires, of the same rust-url project, on 2026-11-22; RUSTSEC-2026-0594, cookie 0.18.2 → 0.18.3, which Tauri takes, of the same cookie-rs project, on 2026-11-23; RUSTSEC-2026-0628, calamine 0.38.0 → 0.39.0, the release that fixes it, with no patch release of 0.38, on 2026-12-04; GHSA-3924-r96c-gp9w, minimatch 11.0.9 → 11.0.10 under Glide Data Grid's build tool, of the same minimatch project, on 2026-12-04. A version the lock file holds that its maintainers yanked may be replaced before then by the first release after it they have not yanked, and by no other; each so taken is named here, with the version yanked and the notice of its yank: pin-project-lite 0.2.18 → 0.2.19, 0.2.18 and every release before it yanked on crates.io, which Tokio takes, on 2026-12-04. | review |
 
 ### R-SAFE: what a server sends, and what lasts
 
@@ -585,12 +585,12 @@ The review checklist:
 
 - **Chosen:** `@glideapps/glide-data-grid` 6.0.3, MIT, with its peer
   packages `lodash` 4.18.1, `marked` 4.3.0 and
-  `react-responsive-carousel` 3.2.23, from M5; `minimatch` 11.0.9 put
+  `react-responsive-carousel` 3.2.23, from M5; `minimatch` 11.0.10 put
   under its build tool's packages, whose own was found vulnerable, as
-  11.0.4 later was (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4,
-  GHSA-hqmv-qgp3-jx75, fixed in 11.0.8; 11.0.9 its makers' newest
-  published two weeks before, BlueOak-1.0.0, the one the tree's other
-  packages already take), and Studio's React given it (D11); `marked`
+  11.0.4 and 11.0.9 later were (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4,
+  GHSA-hqmv-qgp3-jx75, fixed in 11.0.8; GHSA-3924-r96c-gp9w, fixed in
+  11.0.10, BlueOak-1.0.0, taken as R-DEP-3 names it), and Studio's React
+  given it (D11); `marked`
   stays at 4, the grid's peer.
 - **Readiness:** 6.0.3 is its makers' latest stable release.
 - **Use:** a canvas grid that asks for the cells it draws, so the
