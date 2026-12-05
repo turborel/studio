@@ -73,7 +73,12 @@ function change(store: Store, debuggerId: number, change: (d: DebugState) => Deb
 export function said(event: DebugEvent): string {
   switch (event.kind) {
     case "paused":
-      return event.breakpoint === null ? "Paused." : `Paused at breakpoint ${String(event.breakpoint)}.`;
+      if (event.breakpoint === null) {
+        return "Paused.";
+      }
+      return event.failed === null
+        ? `Paused at breakpoint ${String(event.breakpoint)}.`
+        : `Paused at breakpoint ${String(event.breakpoint)}: its condition could not be judged here: ${event.failed}`;
     case "timedOut":
       return "The pause timed out: past DEBUGGER.PAUSE_TIMEOUT_MS the session went on by itself.";
     case "cancelled":
@@ -88,7 +93,10 @@ export function heard(store: Store, debuggerId: number, event: DebugEvent): void
   change(store, debuggerId, (d) => ({
     ...d,
     status: event.kind === "paused" ? "paused" : event.kind === "ended" ? "ended" : "running",
-    pause: event.kind === "paused" ? { breakpoint: event.breakpoint, frames: event.frames } : null,
+    pause:
+      event.kind === "paused"
+        ? { number: event.number, breakpoint: event.breakpoint, failed: event.failed, frames: event.frames }
+        : null,
     frame: 0,
     told: said(event),
   }));
@@ -145,7 +153,7 @@ export async function startDebug(store: Store, connection: number, routine: Debu
   if (debuggerId === undefined) {
     return;
   }
-  const text = (await attempt(store, () => debugText(connection, routine))) ?? null;
+  const text = (await attempt(store, () => debugText(connection, debuggerId, routine))) ?? null;
   store.update((now) => ({
     ...now,
     debug: {
@@ -197,14 +205,14 @@ export async function toggleBreakpoint(store: Store, line: number, condition: st
   }
 }
 
-/** Lets the paused session go on as `step` says. */
+/** Lets the paused session go on from the pause shown as `step` says: a pause that has ended refuses it. */
 export async function resume(store: Store, step: Step): Promise<void> {
   const d = store.current().debug;
-  if (d?.status !== "paused") {
+  if (d?.status !== "paused" || d.pause === null) {
     return;
   }
   try {
-    await debugAsk(d.debuggerId, { ask: "resume", step });
+    await debugAsk(d.debuggerId, { ask: "resume", pause: d.pause.number, step });
     change(store, d.debuggerId, (x) => ({ ...x, status: "running", pause: null, told: "Going on." }));
   } catch (thrown: unknown) {
     change(store, d.debuggerId, (x) => ({ ...x, told: refusal(thrown, x.routine) }));

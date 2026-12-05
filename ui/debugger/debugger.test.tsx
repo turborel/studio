@@ -59,7 +59,9 @@ function frame(line: number, column = 3): FrameView {
 /** A pause at breakpoint 1, line 4, in a frame called by an unseen one. */
 const PAUSED: DebugEvent = {
   kind: "paused",
+  number: 1,
   breakpoint: 1,
+  failed: null,
   frames: [
     frame(4),
     { ...frame(9), kind: "procedure", specific: "OUTER_1", name: "OUTER", visible: false, parameters: [] },
@@ -152,7 +154,8 @@ describe("the routine debugger", () => {
     const resumed = asked.filter(
       (a) => a.command === "debug_ask" && (a.args["ask"] as { ask: string }).ask === "resume",
     );
-    expect(resumed.map((a) => a.args["ask"])).toEqual([{ ask: "resume", step: "over" }]);
+    expect(resumed.map((a) => a.args["ask"])).toEqual([{ ask: "resume", pause: 1, step: "over" }]);
+    expect(asked.some((a) => a.command === "debug_text" && a.args["debugger"] === 7)).toBe(true);
     fireEvent.click(screen.getByRole("button", { name: "Interrupt" }));
     await told(store, "Pausing at the next statement.");
     fireEvent.click(screen.getByRole("button", { name: "Stop Debugging" }));
@@ -199,7 +202,13 @@ describe("the routine debugger", () => {
   });
 
   it("says each event plainly, names each frame, and marks no line where the pause is not where the text says [DESIGN] D73", async () => {
-    expect(said({ kind: "paused", breakpoint: null, frames: [] })).toBe("Paused.");
+    expect(said({ kind: "paused", number: 1, breakpoint: null, failed: null, frames: [] })).toBe("Paused.");
+    expect(said({ kind: "paused", number: 2, breakpoint: 3, failed: null, frames: [] })).toBe(
+      "Paused at breakpoint 3.",
+    );
+    expect(said({ kind: "paused", number: 2, breakpoint: 3, failed: "NOPE is not in scope", frames: [] })).toBe(
+      "Paused at breakpoint 3: its condition could not be judged here: NOPE is not in scope",
+    );
     expect(said({ kind: "timedOut" })).toContain("DEBUGGER.PAUSE_TIMEOUT_MS");
     expect(said({ kind: "cancelled" })).toBe("The paused statement was cancelled, and the session went on.");
     expect(frameName({ ...frame(4), kind: null })).toBe("a statement run directly");
@@ -209,7 +218,7 @@ describe("the routine debugger", () => {
     const store = await opened();
     within(store, <DebuggerPanel />);
     await act(() => startDebug(store, 1, RAISE));
-    const pause = (f: FrameView): PauseView => ({ breakpoint: null, frames: [f] });
+    const pause = (f: FrameView): PauseView => ({ number: 1, breakpoint: null, failed: null, frames: [f] });
     const at = (f: FrameView, exact = false) => {
       const d = must(store.current().debug);
       return { ...d, pause: pause(f), text: { text: TEXT, exact } };
@@ -224,7 +233,7 @@ describe("the routine debugger", () => {
     expect(aligned(at({ ...frame(2, 1), at: 85 }, true))).toBe(false);
     expect(aligned(at({ ...frame(2, 1), at: null }, true))).toBe(false);
     act(() => {
-      heard(store, 7, { kind: "paused", breakpoint: null, frames: [frame(4, 1)] });
+      heard(store, 7, { kind: "paused", number: 2, breakpoint: null, failed: null, frames: [frame(4, 1)] });
     });
     expect(screen.getByRole("note").textContent).toContain("no line is marked");
     expect(screen.getAllByRole("listitem").some((l) => l.getAttribute("aria-current") === "true")).toBe(false);

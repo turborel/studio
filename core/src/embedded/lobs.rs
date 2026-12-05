@@ -42,5 +42,5 @@ fn placed(session: &Session, l: Lob) -> Result<Lob> {
         });
     }
     let (kind, totals) = (l.kind(), (l.octets(), l.chars()));
-    Ok(Lob::of_locator(kind, session.locator_of(l), totals))
+    Ok(Lob::of_locator(kind, session.locator_of(l)?, totals))
 }

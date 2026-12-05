@@ -7,15 +7,6 @@ become decisions in [RULES.md](RULES.md).
 
 Code never cites this file (R-DOC-5).
 
-## M4 SQL worksheet
-
-- Waiting on Turborel: the text of a routine or trigger as it was
-  written, which a breakpoint's line and a frame's place count in, shown
-  to those who may debug it, as a column of ROUTINES and TRIGGERS or a
-  Debug request. Until then the debugger numbers the lines of Studio's
-  own CREATE, and marks no line where a pause does not fall where it
-  says; with it, `routine_text` gives it in place of the CREATE.
-
 ## M5 Results
 
 - Waiting on Glide Data Grid: a stable release whose peers name React

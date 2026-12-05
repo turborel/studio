@@ -30,6 +30,8 @@ export const SPEC_FIELDS = [
   "host",
   "port",
   "user",
+  "database",
+  "role",
   "tlsMode",
   "tlsRoots",
   "tlsSystemRoots",

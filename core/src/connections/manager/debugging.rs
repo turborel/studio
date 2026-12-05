@@ -50,7 +50,8 @@ impl ConnectionManager {
                 | DebugAnswer::Breakpoint(_)
                 | DebugAnswer::Breakpoints { .. }
                 | DebugAnswer::Stack { .. }
-                | DebugAnswer::Event { .. } => Err(unexpected()),
+                | DebugAnswer::Event { .. }
+                | DebugAnswer::Text { .. } => Err(unexpected()),
             },
         }
     }

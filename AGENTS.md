@@ -120,8 +120,8 @@ RULES.md §3 and §4 have the full list.
 Every test cites what it verifies (R-TRACE-1, D6): a Rust test in its
 doc comment, a TypeScript test in its title.
 
-- `[CLIENT <heading>]`, a section of Turborel's `02-library.md` or
-  `02-library-connections.md`;
+- `[CLIENT <heading>]`, a section of Turborel's `03-library.md` or
+  `04-library-connections.md`;
 - `[DOC <page> <heading>]`, a section of another page of Turborel's
   manual;
 - `[STUDIO <heading>]`, a section of this repository's manual;

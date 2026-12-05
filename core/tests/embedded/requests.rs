@@ -1,7 +1,7 @@
 //! Every request a connection takes, answered by an embedded database's
 //! worker as a server connection's answers it (`[DOC
-//! client/03-embedding.md Cursors]`, `[DOC client/03-embedding.md
-//! Prepared statements]`, `[DOC client/03-embedding.md Large objects]`).
+//! client/06-embedding.md Cursors]`, `[DOC client/06-embedding.md
+//! Prepared statements]`, `[DOC client/06-embedding.md Large objects]`).
 
 use turborel_client::export::ExportFormat;
 use turborel_studio_core::admin::{self, View};
@@ -37,7 +37,7 @@ fn column(manager: &ConnectionManager, id: ConnectionId, sql: &str) -> Vec<Optio
     cells
 }
 
-/// [DESIGN] D59 [RULE] R-SAFE-1 [DOC client/03-embedding.md Cursors] A
+/// [DESIGN] D59 [RULE] R-SAFE-1 [DOC client/06-embedding.md Cursors] A
 /// query's rows are read a page at a time through its cursor, earlier
 /// ones read back, and the result closed; a statement that cannot be
 /// prepared runs directly; a failure is kept whole.
@@ -163,10 +163,12 @@ pub fn a_calls_parameters_have_their_modes(scratch: &Scratch) {
     manager.close(id).unwrap();
 }
 
-/// [DESIGN] D59 [DOC client/03-embedding.md Parameters] [DOC
-/// client/03-embedding.md Large objects] Parameters are given values as
-/// text, cast to their types; a large object longer than a row holds is
-/// written by its locator and read back whole.
+/// [DESIGN] D59 [DOC client/06-embedding.md Parameters] [DOC
+/// client/06-embedding.md Large objects] Parameters are given values as
+/// text, cast to their types; a parameter compared with a string is
+/// compared whole, and one past the longest string is refused, 07006; a
+/// large object longer than a row holds is written by its locator and
+/// read back whole.
 pub fn parameters_and_large_objects(scratch: &Scratch) {
     let (manager, _) = scratch.manager();
     let id = connected(scratch, &manager);
@@ -178,6 +180,7 @@ pub fn parameters_and_large_objects(scratch: &Scratch) {
     let query = "SELECT S FROM BOUND WHERE I = ?";
     assert_eq!(manager.run_with(id, (query, &[Some("x".to_owned())]), false).unwrap_err().sqlstate, "22018");
     assert_eq!(manager.run_with(id, (query, &[]), false).unwrap_err().sqlstate, "TB910");
+    compared_whole(&manager, id);
     manager.set_autocommit(id, false).unwrap();
     let text = "abc".repeat(30_000);
     let values = [Some(text.clone()), Some("78".repeat(70_000))];
@@ -197,7 +200,22 @@ pub fn parameters_and_large_objects(scratch: &Scratch) {
     manager.close(id).unwrap();
 }
 
-/// [DESIGN] D59 [DOC client/03-embedding.md Sessions] The session's
+/// A parameter compared with BOUND's VARCHAR(10) column is compared whole,
+/// never cut to the column's length, so a value one longer finds no row;
+/// one past 32767 characters is refused, SQLSTATE 07006, never cut.
+fn compared_whole(manager: &ConnectionManager, id: ConnectionId) {
+    run(manager, id, "UPDATE BOUND SET S = 'abcdefghij' WHERE I = 42").unwrap();
+    let query = "SELECT I FROM BOUND WHERE S = ?";
+    for (value, rows) in [("abcdefghij", 1), ("abcdefghijK", 0)] {
+        let RunAnswer::Ran(ran) = manager.run_with(id, (query, &[Some(value.to_owned())]), false).unwrap() else { panic!("asked") };
+        let Outcome::Rows { page, .. } = ran.outcome else { panic!("no rows") };
+        assert_eq!(page.rows.len(), rows, "{value}");
+    }
+    let longest = "a".repeat(32_768);
+    assert_eq!(manager.run_with(id, (query, &[Some(longest)]), false).unwrap_err().sqlstate, "07006");
+}
+
+/// [DESIGN] D59 [DOC client/06-embedding.md Sessions] The session's
 /// transaction is followed, autocommit committing each statement, a
 /// query's once its cursor is read through; a read-only run makes its
 /// transaction READ ONLY.
@@ -274,7 +292,7 @@ pub fn large_objects_are_exported_as_their_values(scratch: &Scratch) {
     manager.close(id).unwrap();
 }
 
-/// [DESIGN] D59 [DOC client/03-embedding.md Reading rows] A query's rows
+/// [DESIGN] D59 [DOC client/06-embedding.md Reading rows] A query's rows
 /// are exported as CSV and as native frames; a file's rows are imported a
 /// batch at a time, a row refused skipped where asked, else the import
 /// stopped with what was kept told.
@@ -317,7 +335,7 @@ pub fn rows_are_exported_and_imported(scratch: &Scratch) {
     manager.close(id).unwrap();
 }
 
-/// [DESIGN] D59 [DOC client/03-embedding.md Prepared statements] The
+/// [DESIGN] D59 [DOC client/06-embedding.md Prepared statements] The
 /// catalog's queries, a statement's columns and its plan, explained and
 /// analyzed, are read as of a server.
 pub fn the_catalog_and_plans_are_read(scratch: &Scratch) {
@@ -376,7 +394,7 @@ pub fn each_database_has_a_named_worker(scratch: &Scratch) {
     assert_eq!(manager.threads(), []);
 }
 
-/// [DESIGN] D59 [DOC client/03-embedding.md Prepared statements] A
+/// [DESIGN] D59 [DOC client/06-embedding.md Prepared statements] A
 /// read-only connection's transactions begin READ ONLY, and it explains a
 /// data change, which runs nothing (D70); a procedure's output
 /// parameters come as a row; a statement's columns and parameters are

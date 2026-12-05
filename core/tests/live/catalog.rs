@@ -161,7 +161,7 @@ pub fn the_manuals_definition_is_written(live: &Live) {
     manager.close(id).unwrap();
 }
 
-/// [DOC sql/23-partitioning.md The Information Schema] [DOC sql/statements/create-index.md SYNOPSIS] [DESIGN] D33:
+/// [DOC sql/24-partitioning.md The Information Schema] [DOC sql/statements/create-index.md SYNOPSIS] [DESIGN] D33:
 /// a partitioned table is read with its strategy, key and partitions, each
 /// partition with its table and bound, its template's indexes not its own;
 /// an index with the options WITH gave it; and each is made again of the
@@ -286,7 +286,7 @@ pub fn privileges_and_roles_are_read(live: &Live) {
     manager.close(id).unwrap();
 }
 
-/// [DOC sql/07-information-schema.md The views] [DOC sql/20-property-graphs.md Functions]
+/// [DOC sql/07-information-schema.md The views] [DOC sql/21-property-graphs.md Functions]
 /// [DESIGN] D46: a schema's property graphs are read for their diagrams:
 /// each vertex and edge table, its labels, and the columns joining each
 /// edge table's ends to its vertex tables.

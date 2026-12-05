@@ -123,16 +123,26 @@ pub fn connect_by_password_file(live: &Live) {
     manager.close(opened.connection).unwrap();
 }
 
-/// [CLIENT Connecting] A user with no password is proved by the client
-/// certificate the settings name.
+/// [CLIENT Connecting] [DOC operator/05-users.md How a user signs in]: a
+/// user who signs in by password alone is refused the client certificate
+/// the settings name, SQLSTATE 28000; once it signs in by password or
+/// certificate, the certificate proves it with no password.
 pub fn connect_by_certificate(live: &Live) {
     let (manager, _) = live.manager();
     let (chain, key) = &live.server.certs.client;
     let spec =
         ConnectionSpec { tls_certificate: Some(chain.display().to_string()), tls_key: Some(key.display().to_string()), ..live.spec() };
-    let opened = manager.open((&spec, Guards::default()), None, no_environment).unwrap();
+    let refused = manager.open((&spec, Guards::default()), None, no_environment).unwrap_err();
+    assert_eq!(refused.sqlstate, "28000", "{refused:?}");
+    let owner = live.owner(&manager);
+    manager.set_autocommit(owner, true).unwrap();
+    crate::run(&manager, owner, &format!("ALTER USER {OWNER} SIGN IN BY PASSWORD OR CERTIFICATE")).unwrap();
+    let opened = manager.open((&spec, Guards::default()), None, no_environment);
+    crate::run(&manager, owner, &format!("ALTER USER {OWNER} SIGN IN BY PASSWORD")).unwrap();
+    let opened = opened.unwrap();
     assert_eq!(opened.session.signed_in_as, OWNER);
     manager.close(opened.connection).unwrap();
+    manager.close(owner).unwrap();
 }
 
 /// [CLIENT Several servers] A server that cannot be reached is passed for

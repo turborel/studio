@@ -195,7 +195,7 @@ describe("vectors for their viewer", () => {
 });
 
 describe("a result as a graph", () => {
-  it("reads a path as PATH_TO_JSON writes it, its vertices nodes and its edges between them [DOC sql/20-property-graphs.md Functions]", () => {
+  it("reads a path as PATH_TO_JSON writes it, its vertices nodes and its edges between them [DOC sql/21-property-graphs.md Functions]", () => {
     expect(pathOf(PATH)).toHaveLength(5);
     for (const text of [null, "[]", "[1]", "{", '[{"table":"T"}]']) {
       expect(pathOf(text), String(text)).toBeNull();

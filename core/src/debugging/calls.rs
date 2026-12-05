@@ -9,12 +9,18 @@ use turborel::catalog::QualifiedName;
 use turborel::db::{Debugger, Session};
 use turborel_client::agent::Connected;
 
-use crate::debugging::{BreakAt, BreakpointView, DebugAnswer, DebugCall, DebugEvent, MAX_WAIT_MS, PauseView, Target};
+use crate::debugging::{BreakAt, BreakpointView, DebugAnswer, DebugCall, DebugEvent, MAX_WAIT_MS, PauseView, RoutineOf, Target};
 use crate::error::{Result, StudioError};
 
 /// The routine `b` names.
 fn routine(b: &BreakAt) -> QualifiedName {
     QualifiedName { auth: b.schema.clone(), ident: b.name.clone() }
+}
+
+/// The routine or trigger `of` names, by its schema and specific name,
+/// or the trigger's name, as a breakpoint names it.
+fn named(of: &RoutineOf) -> QualifiedName {
+    QualifiedName { auth: of.schema.clone(), ident: of.name.clone() }
 }
 
 /// At most `ms` milliseconds, at most `MAX_WAIT_MS`.
@@ -55,12 +61,33 @@ pub(crate) fn server_call(connection: &mut Connected, call: DebugCall) -> Result
                 .map(|b| BreakpointView::of(b.number, &b.routine, b.line, b.condition))
                 .collect(),
         },
-        DebugCall::Resume(step) => connection.debug_resume(step.into()).map(|()| DebugAnswer::Done)?,
+        DebugCall::Resume(pause, step) => connection.debug_resume(pause, step.into()).map(|()| DebugAnswer::Done)?,
         DebugCall::Interrupt => connection.debug_interrupt().map(|()| DebugAnswer::Done)?,
         DebugCall::Stack => DebugAnswer::Stack { paused: connection.debug_stack()?.as_ref().map(PauseView::from) },
         DebugCall::Wait(ms) => DebugAnswer::Event { event: connection.debug_wait(Some(within(ms)))?.as_ref().map(DebugEvent::from) },
+        DebugCall::Text(of) => {
+            let (name, text) = connection.debug_text((of.kind.into(), &named(&of)))?;
+            DebugAnswer::Text { specific: name.ident, text }
+        }
     };
     Ok(answer)
+}
+
+/// `debugger` attached by `session` to the embedded session `target`.
+///
+/// # Errors
+///
+/// The database's refusal; of a debugger attached already, or a target
+/// of a server.
+fn attach(session: &Session, debugger: &mut Option<Debugger>, target: Target) -> Result<DebugAnswer> {
+    let Target::Embedded(target) = target else {
+        return Err(StudioError::misuse("[DESIGN] an embedded debugger attaches to an embedded session"));
+    };
+    if debugger.is_some() {
+        return Err(StudioError::misuse("[DESIGN] the debugger is attached already"));
+    }
+    *debugger = Some(session.attach(&target)?);
+    Ok(DebugAnswer::Done)
 }
 
 /// `call` made by `session`, an embedded database's, `debugger` its
@@ -75,16 +102,7 @@ pub(crate) fn embedded_call(session: &Session, debugger: &mut Option<Debugger>, 
     let attached = |d: &Option<Debugger>| -> Result<()> { if d.is_some() { Ok(()) } else { Err(not_attached()) } };
     let answer = match call {
         DebugCall::Id => return Err(StudioError::misuse("[DESIGN] an embedded session is attached to by its handle, not an ID")),
-        DebugCall::Attach(Target::Embedded(target)) => {
-            if debugger.is_some() {
-                return Err(StudioError::misuse("[DESIGN] the debugger is attached already"));
-            }
-            *debugger = Some(session.attach(&target)?);
-            DebugAnswer::Done
-        }
-        DebugCall::Attach(Target::Server(_)) => {
-            return Err(StudioError::misuse("[DESIGN] an embedded debugger attaches to an embedded session"));
-        }
+        DebugCall::Attach(target) => attach(session, debugger, target)?,
         DebugCall::Detach => {
             attached(debugger)?;
             if let Some(d) = debugger.take() {
@@ -107,14 +125,20 @@ pub(crate) fn embedded_call(session: &Session, debugger: &mut Option<Debugger>, 
                 .map(|b| BreakpointView::of(b.number, &b.routine, b.line, b.condition))
                 .collect(),
         },
-        DebugCall::Resume(step) => debugger.as_ref().ok_or_else(not_attached)?.resume(step.into()).map(|()| DebugAnswer::Done)?,
+        DebugCall::Resume(pause, step) => {
+            debugger.as_ref().ok_or_else(not_attached)?.resume(pause, step.into()).map(|()| DebugAnswer::Done)?
+        }
         DebugCall::Interrupt => debugger.as_ref().ok_or_else(not_attached)?.interrupt().map(|()| DebugAnswer::Done)?,
         DebugCall::Stack => {
             DebugAnswer::Stack { paused: debugger.as_ref().ok_or_else(not_attached)?.paused()?.as_ref().map(PauseView::from) }
         }
         DebugCall::Wait(ms) => {
-            let event = debugger.as_ref().ok_or_else(not_attached)?.wait(session, within(ms))?;
+            let event = debugger.as_ref().ok_or_else(not_attached)?.wait(within(ms))?;
             DebugAnswer::Event { event: event.as_ref().map(DebugEvent::from) }
+        }
+        DebugCall::Text(of) => {
+            let (name, text) = debugger.as_ref().ok_or_else(not_attached)?.text(session, (of.kind.into(), &named(&of)))?;
+            DebugAnswer::Text { specific: name.ident, text }
         }
     };
     Ok(answer)

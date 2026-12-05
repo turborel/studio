@@ -79,10 +79,14 @@ pub fn octets_of_hex(hex: &str) -> Result<Vec<u8>> {
         .collect()
 }
 
-/// The value of a parameter of type `data_type` written `text`: a binary
-/// string's as hexadecimal digits; a large object's longer than
-/// `INLINE_BYTES` written to the server first by `create_lob`, `write`
-/// writing its octets; any other cast from text, as CAST would.
+/// The value of a parameter of type `data_type` written `text`: a
+/// character string's as it is, and a binary string's as hexadecimal
+/// digits, each never cast here, as the database casts a string to where
+/// its parameter stands, compares it whole and refuses one past the
+/// longest string, SQLSTATE 07006, where a cast would cut it
+/// (`[DOC client/06-embedding.md Parameters]`); a large object's longer
+/// than `INLINE_BYTES` written to the server first by `create_lob`,
+/// `write` writing its octets; any other cast from text, as CAST would.
 ///
 /// # Errors
 ///
@@ -90,7 +94,8 @@ pub fn octets_of_hex(hex: &str) -> Result<Vec<u8>> {
 /// large object's writing.
 pub fn parameter_value(data_type: &DataType, text: &str, write: &mut dyn FnMut(LobKind, &[u8]) -> Result<Lob>) -> Result<Value> {
     let value = match data_type {
-        DataType::Binary { .. } | DataType::VarBinary { .. } => Value::Binary(Binary::new(octets_of_hex(text)?)),
+        DataType::Character { .. } | DataType::Varying { .. } => return Ok(Value::Char(text.into())),
+        DataType::Binary { .. } | DataType::VarBinary { .. } => return Ok(Value::Binary(Binary::new(octets_of_hex(text)?))),
         DataType::Lob { kind, .. } => {
             let octets = match kind {
                 LobKind::Character => text.as_bytes().to_vec(),
@@ -213,6 +218,19 @@ mod tests {
         assert!(matches!(parameter_value(&clob, &"x".repeat(INLINE_BYTES + 1), &mut write).unwrap(), Value::Lob(_)));
         assert!(matches!(parameter_value(&DataType::Boolean, "TRUE", &mut write).unwrap(), Value::Bool(true)));
         assert_eq!(written, [INLINE_BYTES + 1]);
+    }
+
+    /// [DOC client/06-embedding.md Parameters] [RULE] R-TEST-6: a string
+    /// given a parameter is sent whole, never cut to its parameter's
+    /// length here, so the database compares it whole and refuses one past
+    /// the longest string; a regression test, as a cast cut it before.
+    #[test]
+    fn a_string_parameter_is_never_cut() {
+        let mut write = |_: LobKind, _: &[u8]| -> crate::error::Result<Lob> { panic!("no large object is written") };
+        let given = parameter_value(&DataType::varying(3), "abcdef", &mut write).unwrap();
+        assert!(matches!(given, Value::Char(t) if t.as_ref() == "abcdef"), "cut");
+        let octets = parameter_value(&DataType::VarBinary { length: 1 }, "0aff", &mut write).unwrap();
+        assert!(matches!(octets, Value::Binary(b) if b.to_string() == "0AFF"), "cut");
     }
 
     /// [DESIGN] D46: Base64 is read back as written, and text that is not

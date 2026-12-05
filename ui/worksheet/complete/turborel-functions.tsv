@@ -1,4 +1,4 @@
-# The built-in functions of Turborel's manual at 5863fe6521d3a2fc89fce6159295fabfca053c00, copied by `cargo xtask headings` (RULES.md D40).
+# The built-in functions of Turborel's manual at 28d0f65bcc5999d726f88ae52864a72da19ddbd4, copied by `cargo xtask headings` (RULES.md D40).
 sql/04-expressions.md	Numeric expressions	CHAR_LENGTH(s)	the characters of a character string
 sql/04-expressions.md	Numeric expressions	CHARACTER_LENGTH(s)	the characters of a character string
 sql/04-expressions.md	Numeric expressions	OCTET_LENGTH(s)	the octets of a string, as UTF-8, or of a binary string
@@ -27,8 +27,8 @@ sql/04-expressions.md	Numeric expressions	ATAN(x)	the angle in radians whose sin
 sql/04-expressions.md	Numeric expressions	LOG(b, x)	the logarithm of x to the base b, and to the base 10
 sql/04-expressions.md	Numeric expressions	LOG10(x)	the logarithm of x to the base b, and to the base 10
 sql/04-expressions.md	String expressions	SUBSTRING(s FROM start [FOR length] [USING units])	the characters of s from start, counting from 1, length of them or the rest; of a binary string, its octets
-sql/04-expressions.md	String expressions	UPPER(s)	s in upper or lower case
-sql/04-expressions.md	String expressions	LOWER(s)	s in upper or lower case
+sql/04-expressions.md	String expressions	UPPER(s)	s with every character that has a case in upper or lower case
+sql/04-expressions.md	String expressions	LOWER(s)	s with every character that has a case in upper or lower case
 sql/04-expressions.md	String expressions	TRIM([[LEADING | TRAILING | BOTH] [c] FROM] s)	s without the character c, a space if not written, at its start, end or both, the default
 sql/04-expressions.md	String expressions	LTRIM(s [, set])	s without any of the characters of set, a space if not written, at its start, its end or both
 sql/04-expressions.md	String expressions	RTRIM(s [, set])	s without any of the characters of set, a space if not written, at its start, its end or both
@@ -99,15 +99,15 @@ sql/14-vectors.md	Functions	VECTOR_TO_ARRAY(v)	the elements as an ARRAY, and bac
 sql/14-vectors.md	Functions	ARRAY_TO_VECTOR(a)	the elements as an ARRAY, and back
 sql/14-vectors.md	Functions	VECTOR_QUANTIZE(v, format [, scale [, zero]])	v in INT8, by scale and zero point; in BINARY, a bit set of each element above the threshold scale, 0 by default; or in FLOAT16
 sql/14-vectors.md	Functions	VECTOR_DEQUANTIZE(v, scale, zero)	an INT8 vector back in FLOAT32
-sql/20-property-graphs.md	Functions	ELEMENT_ID(v)	the element's identity, the JSON text of its table and key
-sql/20-property-graphs.md	Functions	VERTEX_ID(v)	the same as a JSON value
-sql/20-property-graphs.md	Functions	EDGE_ID(e)	the same as a JSON value
-sql/20-property-graphs.md	Functions	LABELS(v)	an array of its labels
-sql/20-property-graphs.md	Functions	PROPERTY_EXISTS(v, name)	whether one of its labels gives it the property
-sql/20-property-graphs.md	Functions	PATH_LENGTH(p)	the edges of path variable p
-sql/20-property-graphs.md	Functions	VERTICES(p)	arrays of their identities, in path order
-sql/20-property-graphs.md	Functions	EDGES(p)	arrays of their identities, in path order
-sql/20-property-graphs.md	Functions	IS_ACYCLIC(p)	whether the path is so
-sql/20-property-graphs.md	Functions	IS_TRAIL(p)	whether the path is so
-sql/20-property-graphs.md	Functions	IS_SIMPLE(p)	whether the path is so
-sql/20-property-graphs.md	Functions	PATH_TO_JSON(p)	a JSON array of the identities of its elements
+sql/21-property-graphs.md	Functions	ELEMENT_ID(v)	the element's identity, the JSON text of its table and key
+sql/21-property-graphs.md	Functions	VERTEX_ID(v)	the same as a JSON value, as [Graph Compatibility Syntax](23-graph-compatibility.md) has them
+sql/21-property-graphs.md	Functions	EDGE_ID(e) *(extension)*	the same as a JSON value, as [Graph Compatibility Syntax](23-graph-compatibility.md) has them
+sql/21-property-graphs.md	Functions	LABELS(v)	an array of its labels
+sql/21-property-graphs.md	Functions	PROPERTY_EXISTS(v, name)	whether one of its labels gives it the property
+sql/21-property-graphs.md	Functions	PATH_LENGTH(p)	the edges of path variable p
+sql/21-property-graphs.md	Functions	VERTICES(p)	arrays of their identities, in path order
+sql/21-property-graphs.md	Functions	EDGES(p)	arrays of their identities, in path order
+sql/21-property-graphs.md	Functions	IS_ACYCLIC(p)	whether the path is so
+sql/21-property-graphs.md	Functions	IS_TRAIL(p)	whether the path is so
+sql/21-property-graphs.md	Functions	IS_SIMPLE(p)	whether the path is so
+sql/21-property-graphs.md	Functions	PATH_TO_JSON(p)	a JSON array of the identities of its elements

@@ -85,6 +85,8 @@ export function uriOf(spec: ConnectionSpec): string {
     ["tls_certificate", spec.tlsCertificate],
     ["tls_key", spec.tlsKey],
     ["server_name", spec.serverName],
+    ["database", spec.database],
+    ["role", spec.role],
   ];
   const query = settings
     .filter(([, v]) => v !== undefined && v !== "")

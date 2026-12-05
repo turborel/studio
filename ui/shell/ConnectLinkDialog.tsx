@@ -27,6 +27,7 @@ const VERIFIED = "verify-full";
 
 /** The settings beside the servers, user and TLS mode a link may give, as the confirmation names them. */
 const OTHER_SETTINGS = [
+  ["database", "Database"],
   ["serverName", "Server name"],
   ["tlsSystemRoots", "Trust the platform's authorities"],
   ["channelBinding", "Channel binding"],

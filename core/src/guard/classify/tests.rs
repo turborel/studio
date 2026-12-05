@@ -74,6 +74,15 @@ const CLASSES: &[(&str, Class)] = &[
     ("SELECT NAME FROM STAFF WHERE ID = ?", Class::Read),
     ("INSERT INTO STAFF (ID, NAME) VALUES (?, ?)", Class::WriteRows),
     ("DELETE FROM STAFF WHERE ID = ?", Class::WriteRows),
+    ("GRANT SELECT ON FUTURE TABLES IN SCHEMA ANN TO BOB", Class::Security),
+    ("REVOKE SELECT ON ALL TABLES IN SCHEMA ANN FROM BOB CASCADE", Class::Security),
+    ("ALTER USER BOB PROTECTED", Class::Security),
+    ("ALTER USER BOB SIGN IN BY CERTIFICATE", Class::Security),
+    ("ALTER USER BOB REFUSE CERTIFICATES ISSUED BEFORE CURRENT_TIMESTAMP", Class::Security),
+    ("ALTER USER BOB SET STATEMENT LOG ON", Class::Administration),
+    ("ALTER DATABASE REPLICATION PRIMARY TO 2", Class::Administration),
+    ("CREATE DATABASE COPY 'nightly'", Class::Administration),
+    ("DROP DATABASE COPY 'nightly'", Class::Administration),
 ];
 
 /// [RULE] R-SEC-8 [DESIGN] D29 [DOC sql/statements/explain.md EXPLAIN ANALYZE]: each
@@ -104,6 +113,7 @@ const DESTROYS: &[(&str, &str)] = &[
     ("DROP EXTENSION EXAMPLE", "DROP EXTENSION"),
     ("EXPLAIN ANALYZE DELETE FROM STAFF", "DELETE of every row of STAFF, with no WHERE"),
     ("explain analyze update staff set name = 'x'", "UPDATE of every row of STAFF, with no WHERE"),
+    ("DROP DATABASE COPY 'nightly'", "DROP DATABASE COPY"),
 ];
 
 /// [RULE] R-SEC-8: every DROP, TRUNCATE, and DELETE or UPDATE without WHERE
@@ -139,6 +149,11 @@ const FLOOR: &[&str] = &[
     "CREATE EXTENSION EXAMPLE",
     "DROP EXTENSION EXAMPLE",
     "CANCEL CONNECTION 2",
+    "GRANT SELECT ON FUTURE TABLES IN SCHEMA ANN TO BOB",
+    "ALTER USER BOB NOT PROTECTED",
+    "ALTER USER BOB SET STATEMENT LOG ON",
+    "CREATE DATABASE COPY 'nightly'",
+    "DROP DATABASE COPY 'nightly'",
 ];
 
 /// [DESIGN] D29: each statement of the hard floor is held by it.

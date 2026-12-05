@@ -1,5 +1,5 @@
 //! Opening, making and closing embedded databases (`[DOC
-//! client/03-embedding.md The database]`, `[DOC operator/03-databases.md
+//! client/06-embedding.md The database]`, `[DOC operator/03-databases.md
 //! Opening and closing]`).
 
 use std::io::Write;
@@ -27,7 +27,7 @@ fn opened_as(dir: &std::path::Path) -> Opened {
     opened
 }
 
-/// [DESIGN] D59 [DOC client/03-embedding.md The database] New Database
+/// [DESIGN] D59 [DOC client/06-embedding.md The database] New Database
 /// makes a database in a new directory, owned by the identifier given,
 /// with its schema; the session says it is embedded; what it keeps is
 /// there when it is opened again.
@@ -138,7 +138,7 @@ pub fn a_killed_process_is_recovered(scratch: &Scratch) {
     manager.close(opened.connection).unwrap();
 }
 
-/// [DESIGN] D59 [DOC client/03-embedding.md The database] An in-memory
+/// [DESIGN] D59 [DOC client/06-embedding.md The database] An in-memory
 /// database is told as not saved and shown as in memory; nothing of it is
 /// left once it is closed.
 pub fn an_in_memory_database_is_not_saved(scratch: &Scratch) {
@@ -158,7 +158,7 @@ pub fn an_in_memory_database_is_not_saved(scratch: &Scratch) {
     manager.close(again.connection).unwrap();
 }
 
-/// [DESIGN] D59 [DOC client/03-embedding.md Engines and other plug-ins]
+/// [DESIGN] D59 [DOC client/06-embedding.md Storage engines and other plug-ins]
 /// The plug-ins an embedded database is given are listed, and those it is
 /// not given are explained: no checksum key, no plug-in directories, no
 /// host plug-in started.

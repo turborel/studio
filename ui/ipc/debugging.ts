@@ -51,7 +51,11 @@ export interface FrameView {
 
 /** A pause: its breakpoint, if at one, and its frames, the innermost first. */
 export interface PauseView {
+  /** Its number, from 1, which a resume names. */
+  readonly number: number;
   readonly breakpoint: number | null;
+  /** Of a breakpoint whose condition could not be judged where it was hit, the error judging it raised. */
+  readonly failed: string | null;
   readonly frames: readonly FrameView[];
 }
 
@@ -74,7 +78,7 @@ export type DebugAsk =
     }
   | { readonly ask: "clear"; readonly number: number }
   | { readonly ask: "breakpoints" }
-  | { readonly ask: "resume"; readonly step: Step }
+  | { readonly ask: "resume"; readonly pause: number; readonly step: Step }
   | { readonly ask: "interrupt" }
   | { readonly ask: "stack" }
   | { readonly ask: "wait"; readonly ms: number };
@@ -109,9 +113,13 @@ export async function debugStop(debuggerId: number): Promise<void> {
   await invoke("debug_stop", { debugger: debuggerId });
 }
 
-/** The text the debugger shows of a routine, by its specific name, or of a trigger on `table`. */
+/**
+ * The text debugging connection `debuggerId`, attached to `connection`'s session, shows of a routine, by its specific
+ * name, or of a trigger on `table`: its whole text as written, else Studio's CREATE of it where that is refused.
+ */
 export function debugText(
   connection: number,
+  debuggerId: number,
   routine: {
     readonly kind: RoutineKind;
     readonly schema: string;
@@ -120,5 +128,9 @@ export function debugText(
   },
 ): Promise<RoutineText> {
   const { kind, schema, name, table } = routine;
-  return invoke<RoutineText>("debug_text", { connection, routine: { kind, schema, name, table } });
+  return invoke<RoutineText>("debug_text", {
+    connection,
+    debugger: debuggerId,
+    routine: { kind, schema, name, table },
+  });
 }

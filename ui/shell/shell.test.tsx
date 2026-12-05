@@ -317,7 +317,7 @@ describe("the rest of the window", () => {
     const store = new Store();
     within(store, <AboutDialog />);
     await settle();
-    expect(screen.getByText("5863fe6521d3a2fc89fce6159295fabfca053c00")).toBeTruthy();
+    expect(screen.getByText("28d0f65bcc5999d726f88ae52864a72da19ddbd4")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Close" }));
     within(store, <ShortcutsDialog />);
     expect(screen.getByText("View: Command Palette…")).toBeTruthy();

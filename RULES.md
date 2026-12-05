@@ -483,8 +483,8 @@ The review checklist:
 #### D6. Tests and code cite Turborel's documents by their headings
 
 - **`[CLIENT <heading>]`:** a heading of The Client Library,
-  `doc/client/02-library.md`, or of Settings, Pipelines and Pools,
-  `doc/client/02-library-connections.md`, in Turborel's repository.
+  `doc/client/03-library.md`, or of Connection Settings, Pipelines and Pools,
+  `doc/client/04-library-connections.md`, in Turborel's repository.
 - **`[DOC <page> <heading>]`:** a heading of any other page of
   Turborel's manual, by its path under `doc/`, as
   `[DOC sql/07-information-schema.md TABLES]`.
@@ -548,7 +548,7 @@ The review checklist:
   an embedded database is given (D59), `turborel-aes`, `turborel-lz4`
   and `turborel-simd`, from
   github.com/turborel/turborel at commit
-  `5863fe6521d3a2fc89fce6159295fabfca053c00` of `main`; BSD-2-Clause
+  `28d0f65bcc5999d726f88ae52864a72da19ddbd4` of `main`; BSD-2-Clause
   Plus Patent.
 - **Not crates.io:** the 0.0.0 crates published there are frozen and
   never used.
@@ -776,9 +776,15 @@ The review checklist:
 
 - **TLS:** `verify-full` where no layer names a mode: given as the
   environment's layer, below the program's settings and a service, so
-  each of those still names its own.
+  each of those still names its own; turborel-client's own default is
+  the same (`[CLIENT TLS by mode]`).
 - **Authorities:** the platform's are trusted where the settings name
-  none, so `verify-full` has authorities to verify by.
+  none and reach a host over TCP, so `verify-full` has authorities to
+  verify by; settings of local sockets alone use no TLS, and trust none.
+- **Where:** the database, of those the server serves, and the role the
+  session sets as it signs in, each a field of the dialog, as
+  turborel-client's `database` and `role`; none, the server's default
+  database and the user's default role.
 - **Name:** the attribute `application` is `Turborel Studio`, unless the
   settings name one.
 - **Layers:** otherwise every setting is turborel-client's, read as it
@@ -2039,16 +2045,26 @@ The review checklist:
   are each told plainly, and the end stops the waiting.
 - **Breakpoints:** by line of the routine's text, set or cleared by a
   click of the gutter, one of a condition by Shift and a click. The
-  text Turborel counts lines of, the routine's definition as written,
-  no view shows: ROUTINE_DEFINITION and ACTION_STATEMENT hold the body
-  alone. So the text is Studio's CREATE of the routine, its head on line
-  1, made in one place (`core/src/debugging/text.rs`, `routine_text`),
-  and each pause is checked against it: the paused line is marked only
-  where a statement may begin there; else the panel says so and marks
-  none (`ui/debugger/lines.ts`).
+  text Turborel counts lines of is the routine's or trigger's whole
+  definition as written, which the debugger reads by its own request,
+  Text (turborel-client's `debug_text`, the embedded `Debugger::text`),
+  shown to a user who may debug it (`core/src/debugging/text.rs`,
+  `debugged_text`): the panel numbers that text, exact. Where it is
+  refused, as to a user who holds no DEBUG, the text is Studio's CREATE
+  of the routine, its head on line 1 (`routine_text`), and each pause is
+  checked against it: the paused line is marked only where a statement
+  may begin there; else the panel says so and marks none
+  (`ui/debugger/lines.ts`).
+- **Conditions:** judged by the target where the breakpoint is hit, so
+  one not true makes no pause. One that cannot be judged there, as of a
+  name not in scope, pauses all the same, and the panel says so with
+  the error the pause carries.
 - **Shown:** the call stack, the innermost frame first, a frame its user
   may not debug by its name alone; the chosen frame's parameters,
   variables and cursors, values as the grid writes them.
+- **Numbered pauses:** each pause carries its number, and each step or
+  continue names the pause shown, so one sent as a pause ends by itself
+  is refused, TBD01, and never lets a later pause go.
 - **Steps:** Continue, Step Into, Step Over, Step Out and Interrupt, the
   panel's tools, the **Debug** menu's items and keys of both schemes:
   F8, F11, F10, Shift+F11, Shift+F8 and Shift+F5 to stop by default; F7
@@ -2102,8 +2118,9 @@ The review checklist:
   plug-ins, and kept and told the window as D66's are.
 - **What it carries:** of turborel-client's settings, `host`, `port`,
   `user`, `tls_mode`, `tls_system_roots`, `server_name`,
-  `channel_binding`, `target`, `load_balance` and `connect_timeout`
-  (`LINK_SETTINGS`), and a user, always. Refused, each saying why: a
+  `channel_binding`, `target`, `load_balance`, `connect_timeout` and
+  `database`, as the URI's path names it too (`LINK_SETTINGS`), and a
+  user, always. Refused, each saying why: a
   password, in the user part or as a setting; `passfile`,
   `service_file`, `tls_roots`, `tls_certificate` and `tls_key`, files of
   the user's computer; a host that is a local socket's path, `/` or `\`
@@ -2535,12 +2552,12 @@ The review checklist:
 
 ## 8. References
 
-- Turborel, `doc/client/02-library.md`, *The Client Library*, and
-  `doc/client/02-library-connections.md`, *Settings, Pipelines and
+- Turborel, `doc/client/03-library.md`, *The Client Library*, and
+  `doc/client/04-library-connections.md`, *Connection Settings, Pipelines and
   Pools*: what Studio's connections do.
 - Turborel, `doc/sql/07-information-schema.md`, *The Information
   Schema*: what the explorer reads.
-- Turborel, `doc/client/03-embedding.md`, *The Embedded Library*, and
+- Turborel, `doc/client/06-embedding.md`, *The Embedded Library*, and
   `doc/operator/03-databases.md`, *Databases*: what an embedded database
   does, its folder, its lock, its checkpoints and its recovery.
 - Turborel, `doc/sql/statements/explain.md`, *EXPLAIN*: what the

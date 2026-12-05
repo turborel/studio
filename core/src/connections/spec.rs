@@ -4,14 +4,17 @@
 //! environment, Studio's defaults and the client's.
 //!
 //! Studio's defaults (CONFORMANCE.md S-IMPL-6, S-IMPL-7; RULES.md R-SEC-3):
-//! TLS `verify-full`, below every layer that names a mode, trusting the
-//! platform's authorities where the settings trust none; and the
+//! TLS `verify-full`, below every layer that names a mode, as is
+//! turborel-client's own default (`[CLIENT TLS by mode]`), trusting the
+//! platform's authorities where the settings trust none and reach a host
+//! over TCP, as settings of local sockets alone use no TLS; and the
 //! application's name, Turborel Studio.
 
 use serde::{Deserialize, Serialize};
+use turborel_client::settings::Host;
 use turborel_client::settings::{
-    APPLICATION_NAME, CHANNEL_BINDING, CONNECT_TIMEOUT, HOST, LOAD_BALANCE, Options, PASSFILE, PASSWORD, PORT, SERVER_NAME, SERVICE,
-    SERVICE_FILE, Settings, TARGET, TLS_CERTIFICATE, TLS_KEY, TLS_MODE, TLS_ROOTS, TLS_SYSTEM_ROOTS, USER,
+    APPLICATION_NAME, CHANNEL_BINDING, CONNECT_TIMEOUT, DATABASE, HOST, LOAD_BALANCE, Options, PASSFILE, PASSWORD, PORT, ROLE, SERVER_NAME,
+    SERVICE, SERVICE_FILE, Settings, TARGET, TLS_CERTIFICATE, TLS_KEY, TLS_MODE, TLS_ROOTS, TLS_SYSTEM_ROOTS, USER,
 };
 
 use crate::error::{Result, StudioError};
@@ -73,12 +76,20 @@ pub struct ConnectionSpec {
     pub tls_key: Option<String>,
     /// `server_name`.
     pub server_name: Option<String>,
+    /// `database`: the database, of those the server serves; none, the
+    /// server's default (`[CLIENT Connecting by settings]`).
+    #[serde(default)]
+    pub database: Option<String>,
+    /// `role`: the role the session sets as it signs in; none, the user's
+    /// default role.
+    #[serde(default)]
+    pub role: Option<String>,
 }
 
 impl ConnectionSpec {
     /// Each field with the setting it is, in the order of turborel-client's
     /// table.
-    fn fields(&self) -> [(&'static str, Option<&String>); 16] {
+    fn fields(&self) -> [(&'static str, Option<&String>); 18] {
         [
             (HOST, self.host.as_ref()),
             (PORT, self.port.as_ref()),
@@ -96,6 +107,8 @@ impl ConnectionSpec {
             (TLS_CERTIFICATE, self.tls_certificate.as_ref()),
             (TLS_KEY, self.tls_key.as_ref()),
             (SERVER_NAME, self.server_name.as_ref()),
+            (DATABASE, self.database.as_ref()),
+            (ROLE, self.role.as_ref()),
         ]
     }
 
@@ -158,7 +171,9 @@ impl ConnectionSpec {
         let mut settings = Settings::resolve_in(&options, |name| {
             variable(name).or_else(|| (name == TLS_MODE_VARIABLE).then(|| DEFAULT_TLS_MODE.to_owned()))
         })?;
-        if settings.tls_mode.verifies() && settings.tls.roots.is_none() {
+        // Settings of local sockets alone use no TLS, and so trust no authority.
+        let over_tcp = settings.hosts.iter().any(|h| matches!(h, Host::Tcp(..)));
+        if over_tcp && settings.tls_mode.verifies() && settings.tls.roots.is_none() {
             settings.tls.system_roots = true;
         }
         Ok(settings)

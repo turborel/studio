@@ -249,7 +249,7 @@ fn a_schema_is_scripted_in_the_order_it_is_made() {
     assert!(at("CREATE TABLE ANN.C") < at("CREATE VIEW ANN.V"));
 }
 
-/// [DOC sql/23-partitioning.md Syntax] [DOC sql/statements/create-index.md SYNOPSIS] [DESIGN] D33:
+/// [DOC sql/24-partitioning.md Syntax] [DOC sql/statements/create-index.md SYNOPSIS] [DESIGN] D33:
 /// a partitioned table is written with its strategy and key, a partition
 /// as a partition of its table, of its bound, after it; an index with its
 /// method and the options WITH gave it, and an index a template made on a

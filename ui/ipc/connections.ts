@@ -24,6 +24,8 @@ export interface ConnectionSpec {
   tlsCertificate?: string;
   tlsKey?: string;
   serverName?: string;
+  database?: string;
+  role?: string;
 }
 
 /** A failure's or a notice's diagnostics, as the server gave them. */

@@ -1,41 +1,44 @@
-# The headings of Turborel's manual at 5863fe6521d3a2fc89fce6159295fabfca053c00, copied by `cargo xtask headings` (RULES.md D6).
+# The headings of Turborel's manual at 28d0f65bcc5999d726f88ae52864a72da19ddbd4, copied by `cargo xtask headings` (RULES.md D6).
 appendix/g-table-options.md	Appendix G: Table Options *(extension)*
-client/02-library-connections.md	Connecting by settings
-client/02-library-connections.md	Where settings come from
-client/02-library-connections.md	The connection URI
-client/02-library-connections.md	The service file
-client/02-library-connections.md	The password file
-client/02-library-connections.md	Several servers
-client/02-library-connections.md	TLS by mode
-client/02-library-connections.md	The SCRAM key cache
-client/02-library.md	Connecting
-client/02-library.md	Timeouts
-client/02-library.md	Running statements
-client/02-library.md	Prepared statements
-client/02-library.md	Large objects
-client/02-library.md	Importing
-client/02-library.md	What a connection asks for
-client/02-library.md	What the server tells
-client/02-library.md	Controlling the session
-client/02-library.md	Copying and exporting
-client/03-embedding.md	The database
-client/03-embedding.md	Sessions
-client/03-embedding.md	Reading rows
-client/03-embedding.md	Parameters
-client/03-embedding.md	Cursors
-client/03-embedding.md	Prepared statements
-client/03-embedding.md	Large objects
-client/03-embedding.md	Engines and other plug-ins
+client/03-library.md	Connecting
+client/03-library.md	Timeouts
+client/03-library.md	Running statements
+client/03-library.md	Prepared statements
+client/03-library.md	Large objects
+client/03-library.md	Importing
+client/03-library.md	What a connection asks for
+client/03-library.md	What the server tells
+client/03-library.md	Controlling the session
+client/03-library.md	Copying and exporting
+client/04-library-connections.md	Connecting by settings
+client/04-library-connections.md	Where settings come from
+client/04-library-connections.md	The connection URI
+client/04-library-connections.md	The service file
+client/04-library-connections.md	The password file
+client/04-library-connections.md	Several servers
+client/04-library-connections.md	TLS by mode
+client/04-library-connections.md	The SCRAM key cache
+client/05-protocol.md	The end of a connection
 client/05-protocol.md	Query 'Q'
 client/05-protocol.md	Status 'T'
+client/06-embedding.md	The database
+client/06-embedding.md	Sessions
+client/06-embedding.md	Reading rows
+client/06-embedding.md	Parameters
+client/06-embedding.md	Cursors
+client/06-embedding.md	Prepared statements
+client/06-embedding.md	Large objects
+client/06-embedding.md	Storage engines and other plug-ins
 data/02-spatial.md	The deliveries
 operator/03-databases.md	A database's directory
 operator/03-databases.md	Recovery after a crash
 operator/03-databases.md	Checkpoints
 operator/04-settings.md	SET DATABASE
+operator/05-users.md	How a user signs in
 operator/11-monitoring.md	Who sees what
 operator/11-monitoring.md	What each session does
 operator/11-monitoring.md	Statement statistics
+operator/11-monitoring.md	The server's counts
 operator/11-monitoring.md	Table and index statistics
 sql/01-lexical.md	Comments
 sql/01-lexical.md	Key words
@@ -50,9 +53,9 @@ sql/07-information-schema.md	The views
 sql/07-information-schema.md	This implementation's own views *(extension)*
 sql/07-information-schema.md	Column statistics
 sql/14-vectors.md	Writing vectors
-sql/20-property-graphs.md	Functions
-sql/23-partitioning.md	Syntax
-sql/23-partitioning.md	The Information Schema
+sql/21-property-graphs.md	Functions
+sql/24-partitioning.md	Syntax
+sql/24-partitioning.md	The Information Schema
 sql/statements/alter-table.md	SYNOPSIS
 sql/statements/create-function.md	SYNOPSIS
 sql/statements/create-index.md	SYNOPSIS

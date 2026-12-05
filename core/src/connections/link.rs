@@ -8,8 +8,8 @@
 
 use serde::Serialize;
 use turborel_client::settings::{
-    APPLICATION_NAME, CHANNEL_BINDING, CONNECT_TIMEOUT, HOST, Host, KEYS, LOAD_BALANCE, Options, PASSFILE, PASSWORD, PORT, SCHEME,
-    SERVER_NAME, SERVICE, SERVICE_FILE, TARGET, TLS_CERTIFICATE, TLS_KEY, TLS_MODE, TLS_ROOTS, TLS_SYSTEM_ROOTS, USER,
+    APPLICATION_NAME, CHANNEL_BINDING, CONNECT_TIMEOUT, DATABASE, HOST, Host, KEYS, LOAD_BALANCE, Options, PASSFILE, PASSWORD, PORT,
+    SCHEME, SERVER_NAME, SERVICE, SERVICE_FILE, TARGET, TLS_CERTIFICATE, TLS_KEY, TLS_MODE, TLS_ROOTS, TLS_SYSTEM_ROOTS, USER,
 };
 
 use super::spec::{ConnectionSpec, DEFAULT_TLS_MODE, MAX_URI_BYTES};
@@ -29,9 +29,10 @@ const HEX_RADIX: u32 = 16;
 pub const MAX_LINK_BYTES: usize = CONNECT_LINK.len() + ENCODED_BYTES * MAX_URI_BYTES;
 
 /// The settings a link may carry, each turborel-client's: where the
-/// servers are, the user, and how TLS and the connection are made.
-pub const LINK_SETTINGS: [&str; 10] =
-    [HOST, PORT, USER, TLS_MODE, TLS_SYSTEM_ROOTS, SERVER_NAME, CHANNEL_BINDING, TARGET, LOAD_BALANCE, CONNECT_TIMEOUT];
+/// servers are, the database of those they serve, the user, and how TLS
+/// and the connection are made.
+pub const LINK_SETTINGS: [&str; 11] =
+    [HOST, PORT, USER, TLS_MODE, TLS_SYSTEM_ROOTS, SERVER_NAME, CHANNEL_BINDING, TARGET, LOAD_BALANCE, CONNECT_TIMEOUT, DATABASE];
 
 /// What a connection's link holds, as the confirmation shows it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -127,6 +128,7 @@ fn view(options: &Options) -> Result<ConnectLinkView, String> {
         target: given(TARGET),
         load_balance: given(LOAD_BALANCE),
         connect_timeout: given(CONNECT_TIMEOUT),
+        database: given(DATABASE),
         ..ConnectionSpec::default()
     };
     let settings = spec.resolve(None, |_| None).map_err(|e| e.message)?;

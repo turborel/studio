@@ -17,7 +17,7 @@ use turborel::debugger::{Action, CursorShown, Event, Frame, Kind, Named, Paused,
 use crate::connections::cells::cell;
 
 pub(crate) use calls::{embedded_call, server_call};
-pub use text::{RoutineText, aligned, routine_text};
+pub use text::{RoutineText, aligned, debugged_text, routine_text};
 
 /// The longest a worker waits for the debugger's next event at a time, so
 /// a request behind it waits no longer.
@@ -135,14 +135,20 @@ pub enum DebugCall {
     Clear(u32),
     /// The breakpoints set.
     Breakpoints,
-    /// Let the paused target go on.
-    Resume(Step),
+    /// Let the target go on from the pause of its number, as the step
+    /// says; refused of any other pause, so a word meant for a pause that
+    /// ended never lets a later one go (Turborel's `user/11-debugging.md`,
+    /// Stepping).
+    Resume(u64, Step),
     /// Pause the running target at its next statement.
     Interrupt,
     /// The target's pause, if it is paused.
     Stack,
     /// The next event, waited for at most so many milliseconds.
     Wait(u64),
+    /// The whole text of a routine's or trigger's definition, as written,
+    /// which a breakpoint's line and a frame's place count in.
+    Text(RoutineOf),
 }
 
 /// What the window asks of a debugger, by its `ask`.
@@ -160,6 +166,8 @@ pub enum DebugAsk {
     Breakpoints,
     /// Let the paused target go on.
     Resume {
+        /// The number of the pause it answers.
+        pause: u64,
         /// How.
         step: Step,
     },
@@ -180,7 +188,7 @@ impl From<DebugAsk> for DebugCall {
             DebugAsk::Break(b) => DebugCall::Break(b),
             DebugAsk::Clear { number } => DebugCall::Clear(number),
             DebugAsk::Breakpoints => DebugCall::Breakpoints,
-            DebugAsk::Resume { step } => DebugCall::Resume(step),
+            DebugAsk::Resume { pause, step } => DebugCall::Resume(pause, step),
             DebugAsk::Interrupt => DebugCall::Interrupt,
             DebugAsk::Stack => DebugCall::Stack,
             DebugAsk::Wait { ms } => DebugCall::Wait(ms),
@@ -294,13 +302,20 @@ impl From<&Frame> for FrameView {
     }
 }
 
-/// A pause: the breakpoint it is at, if any, and the call stack, the
-/// innermost frame first.
+/// A pause: its number, the breakpoint it is at, if any, why its
+/// condition could not be judged, if it could not, and the call stack,
+/// the innermost frame first.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PauseView {
+    /// Its number, from 1, which a resume names.
+    pub number: u64,
     /// The breakpoint's number, if it paused at one; none at a step's end.
     pub breakpoint: Option<u32>,
+    /// Of a breakpoint whose condition could not be judged where it was
+    /// hit, the error judging it raised: the target pauses so it is seen,
+    /// rather than passed by as never true.
+    pub failed: Option<String>,
     /// The frames, the paused statement's first.
     pub frames: Vec<FrameView>,
 }
@@ -311,7 +326,7 @@ impl From<&Paused> for PauseView {
             Reason::Breakpoint(n) => Some(n),
             Reason::Step => None,
         };
-        PauseView { breakpoint, frames: p.frames.iter().rev().map(FrameView::from).collect() }
+        PauseView { number: p.number, breakpoint, failed: p.failed.clone(), frames: p.frames.iter().rev().map(FrameView::from).collect() }
     }
 }
 
@@ -367,6 +382,13 @@ pub enum DebugAnswer {
     Event {
         /// The event.
         event: Option<DebugEvent>,
+    },
+    /// A routine's or trigger's whole text.
+    Text {
+        /// Its specific name, or the trigger's name.
+        specific: String,
+        /// Its text, as written.
+        text: String,
     },
 }
 

@@ -1,6 +1,6 @@
 //! A table's partitions, its storage and its indexes' options, read from
 //! the views of partitioned tables, of table options and of index options
-//! (`[DOC sql/23-partitioning.md The Information Schema]`).
+//! (`[DOC sql/24-partitioning.md The Information Schema]`).
 
 use std::collections::BTreeMap;
 

@@ -5227,13 +5227,13 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
 name = "turborel"
-version = "0.0.0"
-source = "git+https://github.com/turborel/turborel?rev=5863fe6521d3a2fc89fce6159295fabfca053c00#5863fe6521d3a2fc89fce6159295fabfca053c00"
+version = "0.1.0"
+source = "git+https://github.com/turborel/turborel?rev=28d0f65bcc5999d726f88ae52864a72da19ddbd4#28d0f65bcc5999d726f88ae52864a72da19ddbd4"
 
 [[package]]
 name = "turborel-aes"
-version = "0.0.0"
-source = "git+https://github.com/turborel/turborel?rev=5863fe6521d3a2fc89fce6159295fabfca053c00#5863fe6521d3a2fc89fce6159295fabfca053c00"
+version = "0.1.0"
+source = "git+https://github.com/turborel/turborel?rev=28d0f65bcc5999d726f88ae52864a72da19ddbd4#28d0f65bcc5999d726f88ae52864a72da19ddbd4"
 dependencies = [
  "aws-lc-rs",
  "turborel",
@@ -5241,8 +5241,8 @@ dependencies = [
 
 [[package]]
 name = "turborel-client"
-version = "0.0.0"
-source = "git+https://github.com/turborel/turborel?rev=5863fe6521d3a2fc89fce6159295fabfca053c00#5863fe6521d3a2fc89fce6159295fabfca053c00"
+version = "0.1.0"
+source = "git+https://github.com/turborel/turborel?rev=28d0f65bcc5999d726f88ae52864a72da19ddbd4#28d0f65bcc5999d726f88ae52864a72da19ddbd4"
 dependencies = [
  "rustls",
  "rustls-native-certs",
@@ -5252,8 +5252,8 @@ dependencies = [
 
 [[package]]
 name = "turborel-lz4"
-version = "0.0.0"
-source = "git+https://github.com/turborel/turborel?rev=5863fe6521d3a2fc89fce6159295fabfca053c00#5863fe6521d3a2fc89fce6159295fabfca053c00"
+version = "0.1.0"
+source = "git+https://github.com/turborel/turborel?rev=28d0f65bcc5999d726f88ae52864a72da19ddbd4#28d0f65bcc5999d726f88ae52864a72da19ddbd4"
 dependencies = [
  "lz4_flex",
  "turborel",
@@ -5261,8 +5261,8 @@ dependencies = [
 
 [[package]]
 name = "turborel-protocol"
-version = "0.0.0"
-source = "git+https://github.com/turborel/turborel?rev=5863fe6521d3a2fc89fce6159295fabfca053c00#5863fe6521d3a2fc89fce6159295fabfca053c00"
+version = "0.1.0"
+source = "git+https://github.com/turborel/turborel?rev=28d0f65bcc5999d726f88ae52864a72da19ddbd4#28d0f65bcc5999d726f88ae52864a72da19ddbd4"
 dependencies = [
  "aws-lc-rs",
  "turborel",
@@ -5270,8 +5270,8 @@ dependencies = [
 
 [[package]]
 name = "turborel-simd"
-version = "0.0.0"
-source = "git+https://github.com/turborel/turborel?rev=5863fe6521d3a2fc89fce6159295fabfca053c00#5863fe6521d3a2fc89fce6159295fabfca053c00"
+version = "0.1.0"
+source = "git+https://github.com/turborel/turborel?rev=28d0f65bcc5999d726f88ae52864a72da19ddbd4#28d0f65bcc5999d726f88ae52864a72da19ddbd4"
 dependencies = [
  "turborel",
 ]

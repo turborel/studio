@@ -101,11 +101,12 @@ impl From<turborel::error::SqlError> for StudioError {
     /// A failure of Turborel's own code run in Studio, as a value cast to
     /// a parameter's type: its SQLCODE, SQLSTATE, message and rule.
     fn from(e: turborel::error::SqlError) -> StudioError {
+        let rule = e.rule().map(str::to_owned);
         StudioError {
             sqlcode: e.sqlcode(),
             sqlstate: e.sqlstate().as_str().to_owned(),
             message: e.msg,
-            rule: e.rule,
+            rule,
             position: None,
             active: false,
             diagnostics: None,

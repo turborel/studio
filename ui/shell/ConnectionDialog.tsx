@@ -185,6 +185,8 @@ function Server({ form, setSpec, set }: FieldsProps) {
       {field("Hosts", "host", "db1.example,db2.example")}
       {field("Port", "port", "7422")}
       {field("User", "user")}
+      {field("Database", "database", "the server's default")}
+      {field("Role", "role", "the user's default role")}
       <Field
         label="Password"
         type="password"

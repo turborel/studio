@@ -258,7 +258,7 @@ impl EmbeddedWorker {
             )));
         }
         let mut write = |kind: LobKind, octets: &[u8]| -> Result<Lob> {
-            let locator = session.create_lob(kind);
+            let locator = session.create_lob(kind)?;
             for chunk in octets.chunks(usize::try_from(CHUNK_BYTES).unwrap_or(usize::MAX)) {
                 session.append_lob(locator, chunk)?;
             }
