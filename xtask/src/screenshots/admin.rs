@@ -7,6 +7,10 @@ use crate::error::Result;
 use crate::screenshots::connections::DIALOG;
 use crate::screenshots::scene::Scene;
 
+/// How many times the scans are made, 2 seconds apart, until a reading
+/// of the hot tables has counted them: a minute.
+#[cfg(unix)]
+const HOT_TRIES: u32 = 30;
 /// The monitor.
 #[cfg(unix)]
 const MONITOR: &str = "[role=\"region\"][aria-label=\"Monitor\"]";
@@ -61,6 +65,48 @@ pub fn monitor_scene(scene: &Scene<'_>) -> Result<()> {
     shown
 }
 
+/// Activity of the demo server (RULES.md D86): a recording begun, two of
+/// its tables scanned between the readings of the hot tables, so each
+/// says its own scans and rows read, then the hot tables by table.
+#[cfg(unix)]
+fn activity_shots(scene: &Scene<'_>) -> Result<()> {
+    let Some(server) = scene.server else { return Ok(()) };
+    monitor_tab(scene, "Activity", ".activity-controls")?;
+    scene.click_text(&format!("{MONITOR} .activity-controls button"), "Record Activity")?;
+    scene.click_text(&format!("{MONITOR} section[aria-label=\"Hot tables and indexes\"] button"), "By Table")?;
+    // The first reading of the tables is where their counts begin, and
+    // each later one, 5 seconds on, counts what was done since: the scans
+    // go on until a reading has counted them.
+    let mut reader = server.connect("DEMO")?;
+    let hot = format!("{MONITOR} ul[aria-label=\"Hot tables\"]");
+    for _ in 0..HOT_TRIES {
+        for sql in ["SELECT COUNT(*) FROM DEMO.ORDERS WHERE ID + 0 >= 0", "SELECT COUNT(*) FROM DEMO.CUSTOMERS WHERE ID + 0 >= 0"] {
+            reader.query(sql).map_err(|e| crate::error::Error(format!("a scan of the demo: {e}")))?;
+        }
+        if scene.session.found(&hot)? {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(2));
+    }
+    scene.session.wait_for(&hot)?;
+    let heat = format!("{MONITOR} section[aria-label=\"Hot tables and indexes\"]");
+    shown_at_top(scene, &heat)?;
+    scene.save_part("activity-hot-tables", &heat)?;
+    scene.click_text(&format!("{MONITOR} .activity-controls button"), "Stop Recording")?;
+    monitor_tab(scene, "Sessions", "ul[aria-label=\"Waits\"]")
+}
+
+/// The element `selector` finds scrolled to the top of its panel, so its
+/// picture holds it whole.
+#[cfg(unix)]
+fn shown_at_top(scene: &Scene<'_>, selector: &str) -> Result<()> {
+    let script = format!(
+        "const e = document.querySelector({}); if (!e) return false; e.scrollIntoView({{block: 'start'}}); return true;",
+        crate::screenshots::scene::quoted(selector)
+    );
+    scene.until(&script, &format!("no {selector} to show"))
+}
+
 /// The monitor's pictures, of the demo server and then the demo database.
 #[cfg(unix)]
 fn monitor_shots(scene: &Scene<'_>) -> Result<()> {
@@ -72,6 +118,7 @@ fn monitor_shots(scene: &Scene<'_>) -> Result<()> {
     scene.click_text(&format!("{MONITOR} .monitor-head button"), "Refresh")?;
     scene.wait_text(&format!("{MONITOR} ul[aria-label=\"Waits\"]"), "waits on a lock")?;
     scene.save_part("monitor-sessions", MONITOR)?;
+    activity_shots(scene)?;
     monitor_tab(scene, "Statements", "table[aria-label=\"Statements\"]")?;
     scene.save_part("monitor-statements", MONITOR)?;
     monitor_tab(scene, "Tables and Indexes", "section[aria-label=\"Indexes\"]")?;
