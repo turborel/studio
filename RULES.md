@@ -1665,7 +1665,10 @@ The review checklist:
   an image that is not there, an image of no alt text, an animation
   past 2 MiB (R-DOC-7), and an animation none of whose frames shows the
   pointer whole, found through the GIF's palette, so one made without it
-  cannot come back.
+  cannot come back; and a feature `xtask/animations.tsv` lists as
+  interactive whose page does not show its animation in both themes. A
+  change that adds an interactive feature adds its scene, its row there
+  and its animation together.
 - *Why:* the manual shows pictures, made of the real window and nothing
   personal, so they are the same each time and can be made again
   whenever the window changes; small, so its pages load fast.

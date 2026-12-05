@@ -1,6 +1,8 @@
 //! The manual's checks, against pages made for each case.
 
-use super::{anchors, animation_problems, image_problems, images, links, page_problems, pointer_problems, readme_problems, slug};
+use super::{
+    anchors, animated_problems, animation_problems, image_problems, images, links, page_problems, pointer_problems, readme_problems, slug,
+};
 
 /// [RULE] R-DOC-7: a chapter opens with its title, then its Contents line.
 #[test]
@@ -109,4 +111,21 @@ fn an_animation_without_the_pointer_is_refused() {
     assert_eq!(pointer_problems("doc/images/x.gif", &std::fs::read(dir.join("pointed.gif")).unwrap()), Vec::<String>::new());
     assert_eq!(pointer_problems("doc/images/x.gif", b"GIF89a").len(), 1);
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// [DESIGN] D60: an interactive feature listed is refused where its page
+/// shows not its animation in each theme, or names no page, or its line is
+/// not of three parts; one shown in both is taken.
+#[test]
+fn an_interactive_feature_without_its_animation_is_refused() {
+    let page = |p: &str| {
+        (p == "doc/user/a.md")
+            .then(|| "![x](../images/a-light.gif#gh-light-mode-only)\n![x](../images/a-dark.gif#gh-dark-mode-only)".to_owned())
+    };
+    assert_eq!(animated_problems("# a comment\ndoc/user/a.md\ta\tthe feature\n", &page), Vec::<String>::new());
+    let missing = animated_problems("doc/user/a.md\tb\tanother", &page);
+    assert_eq!(missing.len(), 2);
+    assert!(missing.iter().all(|m| m.contains("another is an interactive feature")), "{missing:?}");
+    assert_eq!(animated_problems("doc/user/none.md\ta\tx", &page).len(), 1);
+    assert_eq!(animated_problems("doc/user/a.md a feature", &page).len(), 1);
 }

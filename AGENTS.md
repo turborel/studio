@@ -161,7 +161,11 @@ A finished feature updates these in the same change:
   `user/01-installing.md` keeps its name, and `doc/` holds no file but
   its pages and the images of `doc/images/` (RULES.md D60);
 - README.md, whenever what Studio does, needs or supports changes
-  (R-DOC-9).
+  (R-DOC-9);
+- of an interactive feature, its animation: a scene in
+  `xtask/src/screenshots/`, a row of `xtask/animations.tsv`, and the GIF
+  shown on its page in both themes, which the manual's check enforces
+  (RULES.md D60).
 
 ## Commits
 

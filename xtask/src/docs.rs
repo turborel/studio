@@ -30,6 +30,8 @@ pub fn check_manual(paths: &[String]) -> Result<()> {
         problems.extend(image_problems(path, &text, &mut linked));
     }
     problems.extend(readme_problems(&std::fs::read_to_string(root().join("README.md"))?, paths));
+    let animations = std::fs::read_to_string(root().join(ANIMATIONS))?;
+    problems.extend(animated_problems(&animations, &|page| std::fs::read_to_string(root().join(page)).ok()));
     for image in paths.iter().filter(|p| p.starts_with(IMAGES)) {
         if !linked.iter().any(|l| l == image) {
             problems.push(format!("{image}: no page links the image (R-DOC-7)"));
@@ -245,6 +247,37 @@ pub fn animation_problems(path: &str, bytes: u64) -> Vec<String> {
     } else {
         Vec::new()
     }
+}
+
+/// The list of the interactive features the manual shows as they are used
+/// (RULES.md D60).
+const ANIMATIONS: &str = "xtask/animations.tsv";
+
+/// What is wrong of the features `list` names, each a line of its page,
+/// its animation's name and the feature, by tabs, `#` lines aside: a page
+/// `read` cannot read, or one that does not show the feature's animation
+/// in the light theme and the dark.
+pub fn animated_problems(list: &str, read: &dyn Fn(&str) -> Option<String>) -> Vec<String> {
+    let mut problems = Vec::new();
+    for line in list.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        let mut parts = line.split('\t');
+        let (Some(page), Some(gif), Some(feature)) = (parts.next(), parts.next(), parts.next()) else {
+            problems.push(format!("{ANIMATIONS}: the line {line} is not a page, an animation and a feature, by tabs"));
+            continue;
+        };
+        let Some(text) = read(page) else {
+            problems.push(format!("{ANIMATIONS}: {page}, of {feature}, is no page"));
+            continue;
+        };
+        for theme in ["light", "dark"] {
+            if !text.contains(&format!("../images/{gif}-{theme}.gif")) {
+                problems.push(format!(
+                    "{page}: {feature} is an interactive feature, and the page shows no animation of it, {gif}-{theme}.gif (RULES.md D60)"
+                ));
+            }
+        }
+    }
+    problems
 }
 
 /// What is wrong with the manual's animation `path`, of `bytes`: no frame
