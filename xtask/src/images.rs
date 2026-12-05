@@ -2,7 +2,8 @@
 //! screenshot decoded, cropped to what it shows, and written again as a
 //! PNG compressed as far as it goes, losslessly; frames made a short
 //! animated GIF by the `gif` crate (MIT or Apache-2.0), its colours
-//! quantized each frame.
+//! quantized each frame, each frame after the first only the part of it
+//! that changed.
 
 use std::io::Cursor;
 use std::path::Path;
@@ -161,9 +162,42 @@ fn merged(frames: &[(Pixels, u16)]) -> Vec<(Pixels, u16)> {
     out
 }
 
+/// The smallest rectangle, `(x, y, width, height)`, holding every pixel
+/// in which `frame` differs from `before`, of the same size; none if none
+/// does.
+fn changed(before: &Pixels, frame: &Pixels) -> Option<(u32, u32, u32, u32)> {
+    let width = usize::try_from(frame.width).unwrap_or(0).max(1);
+    let differs = before.rgba.chunks(4).zip(frame.rgba.chunks(4)).enumerate().filter(|(_, (a, b))| a != b).map(|(at, _)| at);
+    let (mut left, mut top, mut right, mut bottom) = (usize::MAX, usize::MAX, 0, 0);
+    for at in differs {
+        let (x, y) = (at.checked_rem(width).unwrap_or(0), at.checked_div(width).unwrap_or(0));
+        (left, top, right, bottom) = (left.min(x), top.min(y), right.max(x), bottom.max(y));
+    }
+    if left == usize::MAX {
+        return None;
+    }
+    let n = |v: usize| u32::try_from(v).unwrap_or(u32::MAX);
+    Some((n(left), n(top), n(right.saturating_sub(left)).saturating_add(1), n(bottom.saturating_sub(top)).saturating_add(1)))
+}
+
+/// `frame` as a GIF's frame shown for `hundredths`: of its part that
+/// differs from `before`, drawn over it, or whole if it is the first.
+fn gif_frame(before: Option<&Pixels>, frame: &Pixels, hundredths: u16) -> gif::Frame<'static> {
+    let whole = (0, 0, frame.width, frame.height);
+    let (x, y, w, h) = before.map_or(Some(whole), |b| changed(b, frame)).unwrap_or((0, 0, 1, 1));
+    let mut part = crop(frame, (x, y, w, h));
+    let side = |v: u32| u16::try_from(v).unwrap_or(u16::MAX);
+    let mut made = gif::Frame::from_rgba_speed(side(part.width), side(part.height), &mut part.rgba, 10);
+    (made.left, made.top, made.delay) = (side(x), side(y), hundredths);
+    // What a frame leaves unchanged is the frame before it's, kept.
+    made.dispose = gif::DisposalMethod::Keep;
+    made
+}
+
 /// Writes `frames`, each shown for its hundredths of a second, to `path`
 /// as an animated GIF that repeats, each frame's colours quantized, a
-/// frame the same as the one before merged into it.
+/// frame the same as the one before merged into it, and each after the
+/// first only its part that changed, drawn over the one before.
 ///
 /// # Errors
 ///
@@ -180,14 +214,13 @@ pub fn write_gif(frames: &[(Pixels, u16)], path: &Path) -> Result<()> {
     {
         let mut encoder = gif::Encoder::new(&mut out, width, height, &[]).map_err(failed)?;
         encoder.set_repeat(gif::Repeat::Infinite).map_err(failed)?;
+        let mut before: Option<&Pixels> = None;
         for (frame, hundredths) in &frames {
             if (frame.width, frame.height) != (first.width, first.height) {
                 return fail(format!("{}: the frames differ in size", path.display()));
             }
-            let mut rgba = frame.rgba.clone();
-            let mut made = gif::Frame::from_rgba_speed(width, height, &mut rgba, 10);
-            made.delay = *hundredths;
-            encoder.write_frame(&made).map_err(failed)?;
+            encoder.write_frame(&gif_frame(before, frame, *hundredths)).map_err(failed)?;
+            before = Some(frame);
         }
     }
     bounded(out.len(), path)?;
@@ -196,7 +229,7 @@ pub fn write_gif(frames: &[(Pixels, u16)], path: &Path) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::{Pixels, bounded, corner, crop, decode, from_base64, merged, stack, write_gif, write_png};
+    use super::{Pixels, bounded, changed, corner, crop, decode, from_base64, merged, stack, write_gif, write_png};
 
     /// [DESIGN] D60: Base64 is read, padded or not.
     #[test]
@@ -241,5 +274,26 @@ mod tests {
         assert_eq!(corner(&red), [255, 0, 0, 255]);
         let frames = merged(&[(red.clone(), 10), (red.clone(), 20), (blue.clone(), 5), (red.clone(), 1)]);
         assert_eq!(frames.iter().map(|(_, h)| *h).collect::<Vec<_>>(), [30, 5, 1]);
+    }
+
+    /// [DESIGN] D60: a frame after the first is written as only the part
+    /// of it that changed, and read back drawn over the one before, the
+    /// same as it was made.
+    #[test]
+    fn a_frame_is_written_as_its_change() {
+        let grey = Pixels { width: 4, height: 3, rgba: [200, 200, 200, 255].repeat(12) };
+        let mut dotted = grey.clone();
+        dotted.rgba.splice(20..24, [0, 0, 0, 255]);
+        dotted.rgba.splice(28..32, [0, 0, 0, 255]);
+        assert_eq!(changed(&grey, &dotted), Some((1, 1, 3, 1)));
+        assert_eq!(changed(&grey, &grey), None);
+        let dir = std::env::temp_dir().join(format!("studio-images-change-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        write_gif(&[(grey.clone(), 10), (dotted.clone(), 10)], &dir.join("dots.gif")).unwrap();
+        let frames = crate::pointer::gif_frames(&std::fs::read(dir.join("dots.gif")).unwrap()).unwrap();
+        assert_eq!(frames.len(), 2);
+        assert_eq!(frames.last().unwrap(), &dotted);
+        assert_eq!(frames.first().unwrap(), &grey);
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

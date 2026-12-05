@@ -40,6 +40,9 @@ be judged there, as one that names a variable not in scope, pauses the
 session all the same, and the panel says so, with the error: **Paused at
 breakpoint 2, pause 3: its condition could not be judged here:** and why.
 
+![The Debugger of DEMO.RAISE_PRICES: a breakpoint at line 4 pausing a CALL as pause 1, a step over to pause 2, then a breakpoint at line 4 of the condition NO_SUCH > 0 pausing the next CALL as pause 3, its condition not judged, the error said](../images/debugger-pauses-light.gif#gh-light-mode-only)
+![The Debugger of DEMO.RAISE_PRICES: a breakpoint at line 4 pausing a CALL as pause 1, a step over to pause 2, then a breakpoint at line 4 of the condition NO_SUCH > 0 pausing the next CALL as pause 3, its condition not judged, the error said](../images/debugger-pauses-dark.gif#gh-dark-mode-only)
+
 The text is the routine's whole definition as it was written, its CREATE
 and all, which the debugger reads of the server, and the lines are
 numbered of it, as Turborel counts them. That text is shown only to a

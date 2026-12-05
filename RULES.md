@@ -1636,13 +1636,25 @@ The review checklist:
   PNG of the window or of the part a scene shows, compressed losslessly,
   parts stacked where a picture compares them; a GIF of a few seconds of
   what moves, of the `gif` crate, MIT or Apache-2.0, cropped to its part,
-  a frame the same as the one before merged into it, and at most 2 MiB;
+  a frame the same as the one before merged into it, each frame after
+  the first only its part that changed, and at most 2 MiB;
   the ER diagram also as SVG, written by Studio's own Export as SVG. A
   page shows each picture as its pair, the light image, then at once
   the dark one of the same alt text, each of its theme's marker,
   `#gh-light-mode-only` or `#gh-dark-mode-only`: GitHub and the
   documentation site show the one of the reader's theme. A scene that
   fails is pictured beside the images, and the run fails.
+- **The pointer:** the window's screenshots hold no pointer, so each
+  animation is drawn one (`xtask/src/pointer.rs`,
+  `xtask/src/screenshots/film.rs`): an arrow of a dark edge and a white
+  fill, seen on both themes, at twice the window's pixels so it shows
+  where a page draws the animation narrow. The page notes each element a
+  scene clicks, double-clicks, opens a menu of, fills, chooses in or the
+  driver's pointer passes over, by whatever path the scene took; before
+  each frame the arrow moves over the frame before to each in turn, a
+  ring of the icon's copper grows where it clicks, and the frame shows
+  the arrow where it stopped. A film the page placed no pointer in
+  shows it resting at the middle of its part.
 - **Where it runs:** where tauri-driver runs, Linux under a display
   server: the workflow `screenshots` runs it as the window's code or
   its packages change on main, or by hand, with the nightly image's server, and keeps the
@@ -1650,8 +1662,13 @@ The review checklist:
   holds no change back.
 - **Kept current:** the images are made again as the window changes;
   the manual's check refuses an image no page shows or links, a link to
-  an image that is not there, an image of no alt text, and an animation
-  past 2 MiB (R-DOC-7).
+  an image that is not there, an image of no alt text, an animation
+  past 2 MiB (R-DOC-7), and an animation none of whose frames shows the
+  pointer whole, found through the GIF's palette, so one made without it
+  cannot come back; and a feature `xtask/animations.tsv` lists as
+  interactive whose page does not show its animation in both themes. A
+  change that adds an interactive feature adds its scene, its row there
+  and its animation together.
 - *Why:* the manual shows pictures, made of the real window and nothing
   personal, so they are the same each time and can be made again
   whenever the window changes; small, so its pages load fast.

@@ -1,7 +1,8 @@
 //! The manual's layout, as turborel.com's documentation site reads it
 //! (R-DOC-7): each page's `# Title`, its `[Contents](README.md)` line, each
-//! volume listing its pages, no images in `doc/`, and every relative link
-//! of every Markdown file resolving, to a file and to a heading.
+//! volume listing its pages, no images in `doc/`, each animation showing
+//! the pointer (RULES.md D60), and every relative link of every Markdown
+//! file resolving, to a file and to a heading.
 
 use std::path::{Path, PathBuf};
 
@@ -29,11 +30,16 @@ pub fn check_manual(paths: &[String]) -> Result<()> {
         problems.extend(image_problems(path, &text, &mut linked));
     }
     problems.extend(readme_problems(&std::fs::read_to_string(root().join("README.md"))?, paths));
+    let animations = std::fs::read_to_string(root().join(ANIMATIONS))?;
+    problems.extend(animated_problems(&animations, &|page| std::fs::read_to_string(root().join(page)).ok()));
     for image in paths.iter().filter(|p| p.starts_with(IMAGES)) {
         if !linked.iter().any(|l| l == image) {
             problems.push(format!("{image}: no page links the image (R-DOC-7)"));
         }
         problems.extend(animation_problems(image, std::fs::metadata(root().join(image)).map_or(0, |m| m.len())));
+        if ext_is(image, "gif") {
+            problems.extend(pointer_problems(image, &std::fs::read(root().join(image))?));
+        }
     }
     if problems.is_empty() { Ok(()) } else { fail(problems.join("\n")) }
 }
@@ -240,6 +246,49 @@ pub fn animation_problems(path: &str, bytes: u64) -> Vec<String> {
         vec![format!("{path}: {bytes} bytes, more than an animation may take, {MAX_GIF_BYTES} (R-DOC-7)")]
     } else {
         Vec::new()
+    }
+}
+
+/// The list of the interactive features the manual shows as they are used
+/// (RULES.md D60).
+const ANIMATIONS: &str = "xtask/animations.tsv";
+
+/// What is wrong of the features `list` names, each a line of its page,
+/// its animation's name and the feature, by tabs, `#` lines aside: a page
+/// `read` cannot read, or one that does not show the feature's animation
+/// in the light theme and the dark.
+pub fn animated_problems(list: &str, read: &dyn Fn(&str) -> Option<String>) -> Vec<String> {
+    let mut problems = Vec::new();
+    for line in list.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with('#')) {
+        let mut parts = line.split('\t');
+        let (Some(page), Some(gif), Some(feature)) = (parts.next(), parts.next(), parts.next()) else {
+            problems.push(format!("{ANIMATIONS}: the line {line} is not a page, an animation and a feature, by tabs"));
+            continue;
+        };
+        let Some(text) = read(page) else {
+            problems.push(format!("{ANIMATIONS}: {page}, of {feature}, is no page"));
+            continue;
+        };
+        for theme in ["light", "dark"] {
+            if !text.contains(&format!("../images/{gif}-{theme}.gif")) {
+                problems.push(format!(
+                    "{page}: {feature} is an interactive feature, and the page shows no animation of it, {gif}-{theme}.gif (RULES.md D60)"
+                ));
+            }
+        }
+    }
+    problems
+}
+
+/// What is wrong with the manual's animation `path`, of `bytes`: no frame
+/// that shows the pointer `cargo xtask screenshots` draws (RULES.md D60),
+/// as the window's screenshots hold none, so an animation made without it
+/// shows clicks of no pointer; or a file that is not a GIF.
+pub fn pointer_problems(path: &str, bytes: &[u8]) -> Vec<String> {
+    match crate::pointer::gif_frames(bytes) {
+        Ok(frames) if frames.iter().any(crate::pointer::shows_arrow) => Vec::new(),
+        Ok(_) => vec![format!("{path}: no frame shows the pointer `cargo xtask screenshots` draws (RULES.md D60)")],
+        Err(e) => vec![format!("{path}: {e}")],
     }
 }
 

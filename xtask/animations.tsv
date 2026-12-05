@@ -1,0 +1,19 @@
+# The interactive features the manual shows as they are used (RULES.md D60):
+# each the page that documents it, the animation `cargo xtask screenshots`
+# makes of it, without its theme and `.gif`, and the feature. The manual's
+# check refuses a feature here whose page does not show its animation, in
+# the light theme and the dark. A new interactive feature is added here,
+# with its scene, in the change that adds it.
+doc/user/03-connections.md	connecting	connecting to a saved connection, its catalog filling
+doc/user/03-connections.md	connection-database-role	a connection's database and role
+doc/user/04-explorer.md	script-as	a table scripted to a worksheet by its context menu
+doc/user/05-worksheets.md	completion	completion offered and taken
+doc/user/05-worksheets.md	plan	a query explained and analyzed, its plan drawn
+doc/user/05-worksheets.md	analyze-change	a data change analyzed and rolled back
+doc/user/07-editing-data.md	edit-rows	rows edited in the grid and applied
+doc/user/07-editing-data.md	import	a CSV file imported into a new table
+doc/user/07-editing-data.md	run-sql-file	a SQL file run
+doc/user/09-analyzer.md	plan-compare	a what-if index made, explained and dropped
+doc/user/10-assistant.md	assistant-question	a question asked of the assistant
+doc/user/11-live-sessions.md	live-suggestion	a viewer's suggestion opened in a worksheet
+doc/user/13-debugging.md	debugger-pauses	numbered pauses and a breakpoint's condition not judged

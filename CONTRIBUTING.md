@@ -214,7 +214,14 @@ that fails fails the build. Its notes say how each installer is signed.
 ## The manual's pictures
 
 `cargo xtask screenshots` makes the manual's pictures (RULES.md D60);
-none is made by hand. Each is a pair, `NAME-light.png` and
+none is made by hand. Each animation is drawn the pointer, moving to
+what the scene clicks or passes over and ringed where it clicks, and
+the manual's check refuses an animation that shows no pointer. A click
+of the driver's or of a script is noted by the page whichever path it
+takes; a scene that acts by a script that raises no click, as a field
+focused or a value set, calls `window.studioPoint(element, 'click')`
+first, as the scene's own `fill`, `choose` and `cell` do, so the
+pointer goes there too. Each is a pair, `NAME-light.png` and
 `NAME-dark.png`, or `.gif`, shown on the page one line after the other,
 of the same alt text, which says what the picture shows, each of its
 theme's marker:
