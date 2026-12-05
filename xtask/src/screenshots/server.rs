@@ -74,8 +74,11 @@ impl DemoServer {
         let socket = dir.join("s.sock");
         let data = dir.join("data").display().to_string();
         let container = spec.strip_prefix(DOCKER).map(|_| format!("studio-screenshots-{}", std::process::id()));
+        // Its files kept in a store beside it, so the scenes make copies of
+        // it (RULES.md D88, `[DOC operator/12-stores.md Files in a store]`).
+        let store = format!("STORAGE.STORE=dir:{}", dir.join("store").display());
         for (name, owner) in std::iter::once((user, true)).chain(others.iter().map(|o| (*o, false))) {
-            let mut args = vec!["--dir", &data, "user", "add", name];
+            let mut args = vec!["--dir", &data, "--set", &store, "user", "add", name];
             if owner {
                 args.push("--owner");
             }
@@ -87,6 +90,7 @@ impl DemoServer {
             format!("SERVER.PORT={PORT}"),
             "SERVER.TRUST_LOCAL=ON".to_owned(),
             format!("SERVER.SOCKET={}", socket.display()),
+            store,
             "SERVER.TLS=ON".to_owned(),
             format!("SERVER.TLS_CERTIFICATE={}", server_certificate.display()),
             format!("SERVER.TLS_KEY={}", server_key.display()),

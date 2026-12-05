@@ -55,6 +55,7 @@ operator/11-monitoring.md	Statement statistics
 operator/11-monitoring.md	The server's counts
 operator/11-monitoring.md	Table and index statistics
 operator/11-monitoring.md	Table activity
+operator/12-stores.md	Files in a store
 operator/12-stores.md	Copies
 operator/12-stores.md	Dropping copies and sweeping
 operator/12-stores.md	Monitoring
