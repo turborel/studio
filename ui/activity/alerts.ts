@@ -1,7 +1,7 @@
 /**
  * Slower statements, said in plain words (RULES.md D78): a statement whose
  * calls over the last minutes of a recording took some times their mean
- * before, its text cut short, and what no server tells yet.
+ * before, its text cut short.
  */
 import type { Alert } from "../ipc/activity";
 
@@ -15,10 +15,6 @@ export const MIN_CALLS = 20;
 export const ALERTS_MS = 5000;
 /** The most characters of a statement's text said in an alert. */
 const SAID_CHARACTERS = 80;
-
-/** What no server tells yet, said in each alert. */
-export const PLANS_NEEDED =
-  "Needs a newer server: this server does not tell each statement's plan, so the plans cannot be shown side by side.";
 
 /** Microseconds over `calls`, as milliseconds a call, written. */
 export function msACall(micros: number, calls: number): string {

@@ -180,7 +180,11 @@ describe("the monitor at its edges", () => {
       },
     });
     const store = await opened();
-    expect(await runAct(store, 1, { kind: "createRole", name: "R" })).toEqual({ kind: "failed", why: "Error: broken" });
+    expect(await runAct(store, 1, { kind: "createRole", name: "R" })).toEqual({
+      kind: "failed",
+      why: "Error: broken",
+      error: new Error("broken"),
+    });
     const asking = runAct(store, 1, { kind: "endConnection", id: 3 });
     await settle();
     const guard = store.current().dialog;

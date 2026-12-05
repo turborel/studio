@@ -53,7 +53,6 @@ const VIEWS: Partial<Record<ViewName, ViewRows>> = {
     absent: false,
   },
   replicas: { columns: ["MEMBER"], rows: [], absent: true },
-  replicasLag: { columns: ["MEMBER"], rows: [], absent: true },
   settings: {
     columns: [
       "SETTING_NAME",
@@ -151,6 +150,7 @@ describe("an act of administration", () => {
     expect(await runAct(store, 1, { kind: "createRole", name: "R" })).toEqual({
       kind: "failed",
       why: "the role exists",
+      error: { sqlcode: -103, sqlstate: "42000", message: "the role exists" },
     });
     expect(calls).toBe(5);
   });
@@ -285,10 +285,22 @@ describe("the menus of users, roles and privileges", () => {
           1: {
             ...(now.catalogs[1] ?? EMPTY_CATALOG),
             security: {
-              users: [{ name: "BOB", owner: false, createRole: true }],
+              users: [
+                {
+                  name: "BOB",
+                  owner: false,
+                  createRole: true,
+                  signIn: "PASSWORD",
+                  certificateCutoff: null,
+                  protected: false,
+                  statementLog: false,
+                  pinned: false,
+                },
+              ],
               roles: [],
               enabled: [],
               administrable: [],
+              future: [],
             },
           },
         },

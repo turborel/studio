@@ -13,6 +13,7 @@
  * views are not read (D82); each act says so where it stands while the
  * managed policy turns the acts off (D84).
  */
+import { Stores } from "./Stores";
 import { useEffect, useId, useMemo, useState } from "react";
 import type { ViewName } from "../ipc/admin";
 import { adminView } from "../ipc/admin";
@@ -53,16 +54,18 @@ export type MonitorTab = (typeof TABS)[number][0];
 /**
  * What grants each tab's views, of those the server shows to some sessions
  * alone ([DOC sql/07-information-schema.md This implementation's own views *(extension)*]):
- * the owner's alone, or the backups' to the owner or a role BACKUP; the
+ * the server's, its jobs', files' and memory's to the owner and MONITOR,
+ * the backups' to the owner or a role BACKUP, and the
+ * replica group's to the owner and the roles that see it (RULES.md D87); the
  * others every session reads, each showing what the server shows it.
  */
 export const TAB_NEEDS: Readonly<Partial<Record<MonitorTab, Need>>> = {
-  server: "owner",
-  jobs: "owner",
-  files: "owner",
-  memory: "owner",
+  server: "monitor",
+  jobs: "monitor",
+  files: "monitor",
+  memory: "monitor",
   backups: "backup",
-  replication: "owner",
+  replication: "replicas",
 };
 
 /** The intervals the monitor reads its views again at, in seconds; 0 for never. */
@@ -143,6 +146,16 @@ const BACKUP_VIEWS: readonly (readonly [ViewName, string])[] = [
   ["archivedSegments", "Archived segments"],
 ];
 
+/** The backups' tab: its views, where backups may go, and the copies (RULES.md D88). */
+function BackupsTab({ connection, tick }: { readonly connection: number; readonly tick: number }) {
+  return (
+    <>
+      <Views connection={connection} tick={tick} views={BACKUP_VIEWS} />
+      <Stores connection={connection} tick={tick} />
+    </>
+  );
+}
+
 /** What a session without MONITOR is shown of a view the server narrows for it, and what grants the rest (D82). */
 function Narrowed({ connection, what }: { readonly connection: number; readonly what: string }) {
   const why = withheld(useStanding(connection), "monitor");
@@ -211,7 +224,7 @@ function TabContent({
     case "memory":
       return <Views connection={connection} tick={tick} views={[["memoryReservations", "Memory reservations"]]} />;
     case "backups":
-      return <Views connection={connection} tick={tick} views={BACKUP_VIEWS} />;
+      return <BackupsTab connection={connection} tick={tick} />;
     case "replication":
       return <Replication connection={connection} tick={tick} table={replicaTable} />;
     case "statements":

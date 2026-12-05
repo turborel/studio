@@ -2,9 +2,12 @@
  * The monitor's Replication tab (RULES.md D79): the database's replica
  * group, read of REPLICAS at the monitor's interval on the user's own
  * connection, each member a node card or, as chosen, a row of the table;
- * what changed since the last read told in words; and the ranges a
- * database spread over many nodes would have, which no server tells yet.
+ * what changed since the last read told in words; where a recovery of
+ * the owner's password stands; the cluster the node is of, its log, page
+ * and compute nodes and its ranges (D88); and, of a database served
+ * alone, its making a group in place (D88).
  */
+import { Cluster, MakeGroup, OwnerRecovery } from "./Cluster";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { adminView, type ViewName, type ViewRows } from "../ipc/admin";
 import { isStudioError } from "../state/actions";
@@ -38,29 +41,13 @@ async function attempt(connection: number, view: ViewName): Promise<ViewRows | s
   }
 }
 
-/**
- * REPLICAS on `connection` as `view` names it: with the lag a newer server
- * tells, else without it once a server refuses those columns (SQLCODE
- * -103, as of no replica group), `view` then naming REPLICAS alone so
- * each later read is one.
- */
-async function readReplicas(connection: number, view: { current: ViewName }): Promise<ViewRows | string> {
-  const read = await attempt(connection, view.current);
-  if (typeof read === "object" && read.absent && view.current === "replicasLag") {
-    view.current = "replicas";
-    return attempt(connection, view.current);
-  }
-  return read;
-}
-
 /** REPLICAS on `connection`, read again as `tick` changes, and what changed from one read to the next. */
 function useReplicas(connection: number, tick: number): Replicas {
   const [state, setState] = useState<Replicas>({ read: null, latest: null, log: [] });
-  const view = useRef<ViewName>("replicasLag");
   const before = useRef<readonly Member[] | null>(null);
   useEffect(() => {
     let current = true;
-    void readReplicas(connection, view).then((read) => {
+    void attempt(connection, "replicas").then((read) => {
       if (!current) {
         return;
       }
@@ -161,22 +148,7 @@ function Nodes({ rows }: { readonly rows: ViewRows }) {
           <NodeCard key={m.member} member={m} lag={group.lag} />
         ))}
       </ul>
-      {!group.lag && (
-        <p className="hint">Needs a newer server: this server does not tell how far each member lags the primary.</p>
-      )}
     </>
-  );
-}
-
-/** What servers do not tell yet: the ranges of a database spread over many nodes. */
-function Ranges() {
-  return (
-    <section aria-label="Ranges">
-      <h4>Ranges</h4>
-      <p className="hint">
-        Needs a newer server: this server does not tell how its data is split into ranges, nor their leaders.
-      </p>
-    </section>
   );
 }
 
@@ -192,7 +164,8 @@ export function Replication(props: {
     return (
       <>
         <p className="hint">This database is in no replica group.</p>
-        <Ranges />
+        <MakeGroup connection={props.connection} />
+        <Cluster connection={props.connection} tick={props.tick} />
       </>
     );
   }
@@ -215,7 +188,8 @@ export function Replication(props: {
       </div>
       {shown === null || asTable ? props.table(read) : <Nodes rows={shown} />}
       <Changes latest={latest} log={log} />
-      <Ranges />
+      <OwnerRecovery connection={props.connection} tick={props.tick} />
+      <Cluster connection={props.connection} tick={props.tick} />
     </>
   );
 }

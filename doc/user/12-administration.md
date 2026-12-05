@@ -32,19 +32,25 @@ Statement texts carry the values written in them, so the server narrows
 who sees them
 ([Monitoring](https://github.com/turborel/turborel/blob/main/doc/operator/11-monitoring.md)).
 The database's owner sees every session, statement and table. So does a
-user granted the role MONITOR, if the owner made that role:
+user granted MONITOR, a role every database has:
 
 ```sql
-CREATE ROLE MONITOR;
 GRANT MONITOR TO BOB;
 ```
 
-**Users and Roles > New Role…** makes it, and **Grant a Role…** grants
-it ([Users, roles and privileges](#users-roles-and-privileges)); REVOKE
-MONITOR FROM BOB takes it back. A role named MONITOR that another user
-made gives nothing. Any other user sees their own sessions, every
+**Grant a Role…** of the user grants it ([Users, roles and
+privileges](#users-roles-and-privileges)); REVOKE MONITOR FROM BOB
+RESTRICT takes it back. Any other user sees their own sessions, every
 statement with other users' texts empty, and the tables they hold a
 privilege on, with those tables' indexes.
+
+Every database has four more such roles, which the owner grants
+([Users and Authentication](https://github.com/turborel/turborel/blob/main/doc/operator/05-users.md)):
+BACKUP takes the backups; USER_ADMIN manages every user but the owner,
+the other holders and those beyond its reach; OPERATOR runs the
+database for its owner, its node's settings, copies and the primary
+moved; and REPLICATION_ADMIN changes the replica group's members. Studio
+reads which you hold as it connects, and offers what each allows.
 
 ## The monitor
 
@@ -63,8 +69,8 @@ server is not asked for what no one sees.
 ![The monitor's Tables and Indexes: each table's engine, rows and bytes, and each index's searches and size](../images/monitor-tables-light.png#gh-light-mode-only)
 ![The monitor's Tables and Indexes: each table's engine, rows and bytes, and each index's searches and size](../images/monitor-tables-dark.png#gh-dark-mode-only)
 
-![The monitor's Replication of the demo server, which is in no replica group](../images/monitor-replication-light.png#gh-light-mode-only)
-![The monitor's Replication of the demo server, which is in no replica group](../images/monitor-replication-dark.png#gh-dark-mode-only)
+![The monitor's Replication of the demo server, which is in no replica group, with Make it a group of replicas, and its node in no cluster](../images/monitor-replication-light.png#gh-light-mode-only)
+![The monitor's Replication of the demo server, which is in no replica group, with Make it a group of replicas, and its node in no cluster](../images/monitor-replication-dark.png#gh-dark-mode-only)
 
 ![The monitor's Plug-ins of the demo shop: each plug-in Studio gave it and whether it is loaded](../images/monitor-plugins-light.png#gh-light-mode-only)
 ![The monitor's Plug-ins of the demo shop: each plug-in Studio gave it and whether it is loaded](../images/monitor-plugins-dark.png#gh-dark-mode-only)
@@ -79,7 +85,7 @@ server is not asked for what no one sees.
 | **Jobs** | each job of the database's background work: its state, whether a thread of its own runs it, its runs, restarts and last error | JOBS |
 | **Files** | each file of the database: its kind, class of durability, whether it is open, its reads, writes and syncs; and whether each kind of file is in the formats the settings name | FILES, FILE_FORMATS |
 | **Memory** | each part of the memory budget reserved | MEMORY_RESERVATIONS |
-| **Backups** | the backups, the restore points and the log's segments archived | BACKUPS, RESTORE_POINTS, ARCHIVED_SEGMENTS |
+| **Backups** | the backups, the restore points and the log's segments archived; where backups may go; the database's copies | BACKUPS, RESTORE_POINTS, ARCHIVED_SEGMENTS, SETTINGS, DATABASE_COPIES |
 | **Replication** | each member of the database's replica group as a node: its address, role, epoch and view, whether this node's link to it is up, and when it was last heard; what changed since the last read; of a database in no replica group, that it is in none | REPLICAS |
 | **Settings** | each setting, its value as the session sees it, where the value comes from, its default and kind, whether a session may set it, and when a change takes effect | SETTINGS |
 | **Plug-ins** | of an embedded database, each plug-in Studio gave it, whether it is loaded, and why not ([Connections](03-connections.md#settings-and-plug-ins)); then each extension created, its version, directory and signer, and its plug-in's processes and calls since the database opened | EXTENSIONS |
@@ -125,9 +131,7 @@ each of which names the view it reads `STUDIO_ACTIVITY_PROBE`.
 Each chart has one scale, and says its values at the second shown in
 words; a chart of two series or more has a legend. A chart the server
 cannot give is said in its place: an embedded database has no sessions;
-only the database's owner, or a holder of MONITOR, sees SERVER; and a
-server that does not count the rows read and written says it needs a
-newer server.
+and only the database's owner, or a holder of MONITOR, sees SERVER.
 
 The second shown is the latest, followed live. A click on any chart, or
 the **Second shown** slider, which the arrow keys move, shows another,
@@ -195,8 +199,7 @@ counts each table's own work, in TABLE_ACTIVITY, read with the indexes,
 each table also says its own scans, rows read and rows written per
 second, as "1 scans/s, 1K rows read/s, 10 rows written/s", and the
 tables are ordered, and their heat stepped, by all the rows they read
-and wrote; a table no index was searched of is among them. A server
-that does not count them says so, as needing a newer server.
+and wrote; a table no index was searched of is among them.
 
 ![Activity's hot tables of the demo server by table: DEMO.ORDERS and DEMO.CUSTOMERS, each its own scans, rows read and rows written per second, beside its reads through its indexes](../images/activity-hot-tables-light.png#gh-light-mode-only)
 ![Activity's hot tables of the demo server by table: DEMO.ORDERS and DEMO.CUSTOMERS, each its own scans, rows read and rows written per second, beside its reads through its indexes](../images/activity-hot-tables-dark.png#gh-dark-mode-only)
@@ -259,8 +262,7 @@ EXPLAIN orders them, with the rows done against the planner's estimate:
 
 A query spread over a replica group's members has a line for each
 member's part beside the node's own. The counts move in steps of about
-2,048 rows, and an estimate may be passed. A server that does not tell
-it says it needs a newer server. Studio never explains another
+2,048 rows, and an estimate may be passed. Studio never explains another
 session's statement to guess at it.
 
 ![Activity's statements running long: a join of DEMO.ORDERS with itself running, its steps' rows counted against the plan's estimates as it goes, then cancelled](../images/activity-progress-light.gif#gh-light-mode-only)
@@ -275,10 +277,9 @@ A sentence first says how many members there are, which is the
 primary, and which links are down. Each node then gives the member's
 number and address, whether it is this node, its role, PRIMARY, BACKUP
 or UNKNOWN, its epoch and view, whether this node's link to it is up,
-and how long since this node last heard from it. Of a server that tells
-how far each member lags the primary, the node gives that too, in
-positions of the log and in milliseconds, as the primary alone tells
-it; another server's tab says that needs a newer server. The primary's
+and how long since this node last heard from it, and how far the member
+lags the primary, in positions of the log and in milliseconds, as the
+primary alone tells it. The primary's
 node has a heavier edge, and the node of a link down a dashed one, but
 each is said in words on the node.
 
@@ -291,10 +292,60 @@ listed below it, each with the time it was read. **Table** shows the
 members as a table, each column as the server gives it; **Nodes** shows
 the nodes again.
 
-Only the database's owner sees REPLICAS's rows. **Ranges** says that a
-newer server is needed to show how the data of a database spread over
-many nodes is split into ranges, and their leaders: no server tells
-them yet.
+The database's owner sees REPLICAS's rows, and so do holders of
+MONITOR, OPERATOR and REPLICATION_ADMIN, a monitor's and an operator's
+with each member's address empty. **Owner recovery** shows where the
+latest recovery of the owner's password staged on this member stands,
+STAGED, ASKED, RECOVERED or SUPERSEDED, and when
+([Where a recovery stands](https://github.com/turborel/turborel/blob/main/doc/operator/09-replication.md#where-a-recovery-stands)).
+
+**Cluster** says what this node is in a cluster, of its node settings:
+a log node, keeping every range's log with the other log nodes; a page
+node, keeping its ranges' pages in a store; or a compute node, writing
+one range and serving its clients. It lists the log nodes and page
+nodes the node knows, the ranges it keeps or writes, and the address
+its clients reach it at, or says the node is in no cluster
+([The Cluster](https://github.com/turborel/turborel/blob/main/doc/operator/14-cluster.md)).
+
+Of a database served alone, **Make it a group of replicas** names its
+own member and one more, as `1=db1.example.com:7423,2=db2.example.com:7423`,
+and **Make Group** runs ALTER DATABASE REPLICATION MEMBERS: the database
+becomes a group of one in place, keeping its data and address, and the
+second member is added. Studio asks first, as every session of the
+database ends while it opens again as a group; your connections are lost
+and reconnect once it serves, a login meanwhile refused with SQLSTATE
+08T02 and tried again within the connect timeout
+([Making a running database a group](https://github.com/turborel/turborel/blob/main/doc/operator/09-replication.md#making-a-running-database-a-group)).
+
+![The monitor's Replication of the demo server: its node in no cluster, two members named under Make it a group of replicas, and Make Group asking first as every session will end](../images/replication-group-light.gif#gh-light-mode-only)
+![The monitor's Replication of the demo server: its node in no cluster, two members named under Make it a group of replicas, and Make Group asking first as every session will end](../images/replication-group-dark.gif#gh-dark-mode-only)
+
+### Where backups may go, and copies
+
+![The monitor's Backups of the demo server: where backups may go, as the node sets no BACKUP.TARGETS, and its copies, of which there are none, with Make a copy](../images/monitor-backups-light.png#gh-light-mode-only)
+![The monitor's Backups of the demo server: where backups may go, as the node sets no BACKUP.TARGETS, and its copies, of which there are none, with Make a copy](../images/monitor-backups-dark.png#gh-dark-mode-only)
+
+
+Below the backups, **Where backups may go** says the node's
+BACKUP.TARGETS, the targets every backup is bound to, which only the
+node's operator sets, or that the node sets none
+([Where backups may go](https://github.com/turborel/turborel/blob/main/doc/operator/10-backups.md#where-backups-may-go)).
+A backup to another target is refused with SQLSTATE 42T02.
+
+**Copies** lists the copies of a database kept in a store, and the one
+it is a copy of, of DATABASE_COPIES: each copy's directory, the
+checkpoint and branch point of the log it was made as of, its timeline,
+when it was made, and whether it was opened yet. **Make a copy** names a
+location, beside the database's if relative, and the point it is made as
+of: the log's end, a restore point, a position of the log or a time;
+**Make Copy** runs CREATE DATABASE COPY. **Drop Copy** of a row runs DROP
+DATABASE COPY, which drops every page of its own, and asks first. Each
+is the database's owner's, or OPERATOR's. A database kept in no store
+has no copies, and the server refuses one
+([Stores and Copies](https://github.com/turborel/turborel/blob/main/doc/operator/12-stores.md)).
+
+![The monitor's Backups of the demo server: a copy made at copies/before_sale, listed under Copies, then dropped, its question answered](../images/database-copies-light.gif#gh-light-mode-only)
+![The monitor's Backups of the demo server: a copy made at copies/before_sale, listed under Copies, then dropped, its question answered](../images/database-copies-dark.gif#gh-dark-mode-only)
 
 ### Ending and cancelling a session
 
@@ -344,16 +395,21 @@ menus act on them:
 |---|---|---|
 | **Users and Roles** | **New User…** | `CREATE USER BOB PASSWORD '…'` |
 | | **New Role…** | `CREATE ROLE AUDITORS` |
+| | **Grant on All or Future Objects…** | `GRANT SELECT ON FUTURE TABLES IN SCHEMA ANN TO BOB`, or `REVOKE … FROM BOB RESTRICT` |
 | A user | **Change Password…** | `ALTER USER BOB PASSWORD '…'` |
 | | **Let Create Roles**, or **Forbid Creating Roles** | `ALTER USER BOB CREATE ROLE`, or `NO CREATE ROLE` |
 | | **Grant a Role…** | the dialog of a role, of the user |
+| | **Protect from USER_ADMIN**, or **Protect No More** | `ALTER USER BOB PROTECTED`, or `NOT PROTECTED` |
+| | **Log Statements**, or **Stop Logging Statements** | `ALTER USER BOB SET STATEMENT LOG ON`, or `OFF` |
+| | **Show Statement Log…** | reads STATEMENT_LOG of the user |
+| | **Refuse Certificates Issued Before Now**, or **Refuse No Certificates** | `ALTER USER BOB REFUSE CERTIFICATES ISSUED BEFORE CURRENT_TIMESTAMP`, or `REFUSE NO CERTIFICATES` |
 | | **Drop User** | `DROP USER BOB` |
 | A role | **Grant or Revoke…** | `GRANT AUDITORS TO BOB`, or `REVOKE AUDITORS FROM BOB RESTRICT` |
 | | **Drop Role** | `DROP ROLE AUDITORS RESTRICT` |
 | A table or view | **Privileges…** | `GRANT SELECT, INSERT ON TABLE ANN.STAFF TO BOB`, or `REVOKE … FROM BOB RESTRICT` |
 
-![Users and Roles in the explorer, the user ANN's menu open: Change Password, Let Create Roles, Grant a Role and Drop User](../images/users-roles-light.png#gh-light-mode-only)
-![Users and Roles in the explorer, the user ANN's menu open: Change Password, Let Create Roles, Grant a Role and Drop User](../images/users-roles-dark.png#gh-dark-mode-only)
+![Users and Roles in the explorer, the user ANN's menu open: Change Password, Let Create Roles, Grant a Role, its protection, its log of statements, its certificates refused, and Drop User](../images/users-roles-light.png#gh-light-mode-only)
+![Users and Roles in the explorer, the user ANN's menu open: Change Password, Let Create Roles, Grant a Role, its protection, its log of statements, its certificates refused, and Drop User](../images/users-roles-dark.png#gh-dark-mode-only)
 
 ![The privileges on DEMO.ORDERS: SELECT ticked, to the role AUDITORS, with Grant and Revoke](../images/privileges-light.png#gh-light-mode-only)
 ![The privileges on DEMO.ORDERS: SELECT ticked, to the role AUDITORS, with Grant and Revoke](../images/privileges-dark.png#gh-dark-mode-only)
@@ -372,6 +428,54 @@ and on a production connection each act asks first. After each, the explorer rea
 [REVOKE](https://github.com/turborel/turborel/blob/main/doc/sql/statements/revoke.md),
 [CREATE USER](https://github.com/turborel/turborel/blob/main/doc/sql/statements/create-user.md)).
 
+### A user's standing
+
+A user's details say how it signs in, by password, certificate or
+either; which of its certificates are refused, by when they were
+issued; whether the owner protects it from every holder of USER_ADMIN;
+whether its node pins it; and whether its statements are logged.
+
+A **protected** user is out of every USER_ADMIN holder's reach: a holder
+neither sees it nor changes it. Only the owner protects a user, or takes
+the protection away. A **pinned** user is named by its node's setting
+USERS.PINNED, which only the node's operator sets: no statement changes
+how it signs in, its certificate cutoff or its protection, nor drops
+it, the owner's among them, so Studio marks those acts "Pinned by the
+node's USERS.PINNED".
+
+![The user ANN's menu: Protect from USER_ADMIN chosen, ANN's details then saying it is protected, then Protect No More](../images/user-protect-light.gif#gh-light-mode-only)
+![The user ANN's menu: Protect from USER_ADMIN chosen, ANN's details then saying it is protected, then Protect No More](../images/user-protect-dark.gif#gh-dark-mode-only)
+
+**Log Statements** keeps each statement the user runs, with when it
+began and ended, its SQLSTATE and its rows; **Show Statement Log…** shows
+them, the latest first, each text as it was sent. The owner sees every
+user's log, a holder of USER_ADMIN those of the users it manages.
+
+![The user ANN's menu: Log Statements chosen, ANN's statements run, and Show Statement Log… listing them, the latest first](../images/user-statement-log-light.gif#gh-light-mode-only)
+![The user ANN's menu: Log Statements chosen, ANN's statements run, and Show Statement Log… listing them, the latest first](../images/user-statement-log-dark.gif#gh-dark-mode-only)
+
+Each of these acts, as every act of users, is a statement the server
+runs outside a transaction: with one open, it is refused with SQLSTATE
+25000, and Studio shows the refusal. Commit or roll back first, or turn
+**Autocommit** on.
+
+**Refuse Certificates Issued Before Now** stops the user's certificates
+issued so far from signing it in, as after a key is lost; certificates
+issued after go on. **Refuse No Certificates** takes that away.
+
+![The user ANN's menu: Refuse Certificates Issued Before Now chosen, ANN's details then saying those issued before the time are refused, then Refuse No Certificates](../images/user-certificate-cutoff-light.gif#gh-light-mode-only)
+![The user ANN's menu: Refuse Certificates Issued Before Now chosen, ANN's details then saying those issued before the time are refused, then Refuse No Certificates](../images/user-certificate-cutoff-dark.gif#gh-dark-mode-only)
+
+### Privileges on all or future objects
+
+**Grant on All or Future Objects…**, of **Users and Roles**, grants or
+revokes privileges on the tables, views or sequences of a schema, of
+every schema, or of the schemas a user owns: those there now, or those
+created from now on, each then holding the privilege as it is made. A
+sequence's privilege is USAGE, a view's SELECT. The dialog lists the
+privileges on future objects granted to you or by you
+([GRANT](https://github.com/turborel/turborel/blob/main/doc/sql/statements/grant.md#privileges-on-a-schemas-future-objects)).
+
 ## What each needs
 
 The tips name what grants each tab and act, as the server decides it
@@ -379,17 +483,22 @@ The tips name what grants each tab and act, as the server decides it
 
 | Tab or act | Needs | Tip |
 |---|---|---|
-| **Activity** | nothing: every session's rows and other users' statement texts need the role MONITOR, else you see your own; the server's counts, the transactions and rows per second, the database's owner, and Studio reads no SERVER for anyone else | "You see your own sessions alone, and other users' statements without their text: every one, needs the role MONITOR." |
+| **Activity** | nothing: every session's rows and other users' statement texts need the role MONITOR, else you see your own; the server's counts, the transactions and rows per second, the database's owner or MONITOR, and Studio reads no SERVER for anyone else | "You see your own sessions alone, and other users' statements without their text: every one, needs the role MONITOR." |
 | **Sessions** | nothing: every session's rows need the role MONITOR, else you see your own | "You see your own sessions: every session's, needs the role MONITOR." |
-| **Cancel Statement**, **End Connection**, the clients' attributes | the database's owner | "Cancel Statement and End Connection: the database's owner alone." |
+| **Cancel Statement**, **End Connection** | the database's owner, or USER_ADMIN, of the users it manages | "Cancel Statement and End Connection: needs the role USER_ADMIN." |
+| The clients' attributes | the database's owner | |
 | **Statements** | nothing: other users' texts need the role MONITOR, else they are empty | "Other users' statement texts are empty: every one, needs the role MONITOR." |
 | **Tables and Indexes** | nothing: every table needs the role MONITOR, else you see those you hold a privilege on | "You see the tables you hold a privilege on, and their indexes: every one, needs the role MONITOR." |
-| **Server**, **Jobs**, **Files**, **Memory**, **Replication** | the database's owner | "The database's owner alone" |
-| **Backups** | the database's owner, or a role named BACKUP, on a server that has one | "Needs the role BACKUP, which newer servers have" |
+| **Server**, **Jobs**, **Files**, **Memory** | the database's owner, or MONITOR | "Needs the role MONITOR" |
+| **Replication** | the database's owner, or MONITOR, OPERATOR or REPLICATION_ADMIN | "Needs the role MONITOR, OPERATOR or REPLICATION_ADMIN" |
+| **Make Group** | the database's owner, or REPLICATION_ADMIN | "Needs the role REPLICATION_ADMIN" |
+| **Make Copy**, **Drop Copy** | the database's owner, or OPERATOR | "Needs the role OPERATOR" |
+| **Backups** | the database's owner, or BACKUP | "Needs the role BACKUP" |
 | **Settings**, **Set for Session**, **Session Default** | nothing | |
-| **Set for Database**, **Database Default** | the database's owner | "Set for Database and Database Default: the database's owner alone" |
+| **Set for Database**, **Database Default** | the database's owner, or OPERATOR, of its node's settings | "Set for Database and Database Default: needs the role OPERATOR" |
 | **Plug-ins** | nothing | |
-| **New User…**, **Change Password…**, **Let Create Roles**, **Forbid Creating Roles**, **Drop User** | the database's owner | "The database's owner alone" |
+| **New User…**, **Change Password…**, **Let Create Roles**, **Forbid Creating Roles**, **Log Statements**, **Show Statement Log…**, the certificates' refusal, **Drop User** | the database's owner, or USER_ADMIN, of the users it manages | "Needs the role USER_ADMIN" |
+| **Protect from USER_ADMIN**, **Protect No More** | the database's owner | "The database's owner alone" |
 | **New Role…** | CREATE ROLE, which the owner has and gives by **Let Create Roles** | "Needs CREATE ROLE" |
 | **Grant a Role…** | a role you hold WITH ADMIN OPTION | "Needs a role WITH ADMIN OPTION" |
 | A role's **Grant or Revoke…** and **Drop Role**, and the role dialog's **Grant** and **Revoke** | that role, held WITH ADMIN OPTION, as the creator of a role holds it | "Needs the role WITH ADMIN OPTION" |

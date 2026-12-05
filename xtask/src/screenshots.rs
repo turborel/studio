@@ -25,6 +25,8 @@ mod identity;
 mod live;
 mod modeling;
 mod results;
+#[cfg(unix)]
+mod rights;
 mod scene;
 #[cfg(unix)]
 mod server;

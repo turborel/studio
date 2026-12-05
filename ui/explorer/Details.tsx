@@ -5,6 +5,7 @@
  * a domain's and a schema's definition; a user's or role's grants. Every
  * name and value is shown as text (R-UI-4).
  */
+import { UserDetails } from "../admin/UserDetails";
 import { type ReactNode, useEffect, useState } from "react";
 import {
   catalogDependencies,
@@ -482,7 +483,15 @@ function Parts({ connection, object }: { connection: number; object: Selected })
           <Definition connection={connection} of={{ kind: "schema", schema: object.schema }} />
         </>
       );
-    case "user":
+    case "user": {
+      const user = security?.users.find((u) => u.name === object.name);
+      return (
+        <>
+          {user !== undefined && <UserDetails user={user} />}
+          <Grants kind={object.kind} name={object.name} security={security} />
+        </>
+      );
+    }
     case "role":
       return <Grants kind={object.kind} name={object.name} security={security} />;
   }

@@ -7,9 +7,9 @@ import { invoke } from "@tauri-apps/api/core";
 
 /** What the server lets a recording read. */
 export interface Sources {
-  /** SERVER's counts, which its owner sees. */
+  /** SERVER's counts, which its owner and MONITOR see. */
   readonly server: boolean;
-  /** SERVER's rows read and written, which newer servers count. */
+  /** SERVER's rows read and written, read with its counts. */
   readonly rows: boolean;
   /** CONNECTIONS: a server's, not an embedded database's. */
   readonly sessions: boolean;

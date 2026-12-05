@@ -12,8 +12,11 @@ use crate::guard::classify::{Class, Classified, classify_script};
 use crate::saved::Environment;
 use crate::worksheet::sqlfile::{Listed, Scan};
 
-/// The SQLSTATE a read-only connection refuses a write with, as the
-/// server refuses one in a READ ONLY transaction.
+/// The SQLSTATE a read-only connection refuses a write with before it is
+/// sent, the standard's read-only SQL-transaction. A write that reaches
+/// the server in a READ ONLY transaction is refused with the server's own:
+/// SQLSTATE 25000, SQLCODE -917, or of TRUNCATE TABLE and MERGE SQLSTATE
+/// 25006 ([DOC sql/statements/set-transaction.md ERRORS]).
 pub const READ_ONLY_REFUSAL: &str = "25006";
 /// The SQLCODE of that refusal, Studio's own.
 pub const READ_ONLY_SQLCODE: i32 = -910;
@@ -49,8 +52,7 @@ pub struct Confirm {
 
 impl Guards {
     /// The refusal of a write on a read-only connection, `what` saying
-    /// what may write: of the managed policy's lock, if it is why
-    /// (D84), as the server refuses a write in a READ ONLY transaction.
+    /// what may write: of the managed policy's lock, if it is why (D84).
     fn refusal(self, what: &str) -> StudioError {
         let why = if self.locked {
             format!("[DESIGN] D84: writes on a production connection are {}, and {what}", crate::policy::LOCKED.to_lowercase())

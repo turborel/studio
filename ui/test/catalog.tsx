@@ -150,10 +150,22 @@ export const STAFF: TableDetail = {
 
 /** The users and roles. */
 export const SECURITY: Security = {
-  users: [{ name: "ANN", owner: true, createRole: true }],
+  users: [
+    {
+      name: "ANN",
+      owner: true,
+      createRole: true,
+      signIn: "PASSWORD",
+      certificateCutoff: null,
+      protected: false,
+      statementLog: false,
+      pinned: false,
+    },
+  ],
   roles: [{ grantee: "BOB", role: "CLERK", grantable: false }],
   enabled: ["CLERK"],
   administrable: ["CLERK"],
+  future: [],
 };
 
 /** The saved connection the tests open. */

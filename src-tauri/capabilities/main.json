@@ -19,6 +19,7 @@
     "allow-take-link",
     "allow-admin-view",
     "allow-admin-act",
+    "allow-admin-statement-log",
     "allow-live-settings",
     "allow-save-live-settings",
     "allow-live-status",

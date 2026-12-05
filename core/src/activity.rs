@@ -143,9 +143,9 @@ impl Activity {
         if let Ok(recording) = self.recording(connection) {
             return Ok(held(&recording).sources);
         }
-        // A session the standing says is not the owner's reads no SERVER, which it would see no rows of; one
-        // whose standing was not read is read as before, the server's answer deciding (RULES.md D82).
-        let owner = manager.session(connection)?.standing.is_none_or(|s| s.owner);
+        // A session the standing says is neither the owner's nor a holder of MONITOR reads no SERVER, which it
+        // would see no rows of; one whose standing was not read is read as before, the server deciding (RULES.md D82).
+        let owner = manager.session(connection)?.standing.is_none_or(|s| s.owner || s.monitor);
         let monitor = manager.open_beside(connection, Some(MONITOR_APPLICATION))?.connection;
         let begun = probes::sources(manager, monitor, owner).and_then(|sources| Ok((sources, probes::baseline(manager, monitor)?)));
         let (sources, baseline) = match begun {

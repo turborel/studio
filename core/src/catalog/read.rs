@@ -247,11 +247,22 @@ impl Catalog<'_> {
     ///
     /// The server's.
     pub fn security(&self) -> Result<Security> {
+        let pinned: Vec<String> =
+            self.rows(queries::PINNED, &[])?.first().and_then(|r| text(r, 0)).map_or_else(Vec::new, |list| pinned_names(&list));
         Ok(Security {
             users: self
                 .rows(queries::USERS, &[])?
                 .iter()
-                .map(|r| User { name: need(r, 0), owner: yes(r, 1), create_role: yes(r, 2) })
+                .map(|r| User {
+                    name: need(r, 0),
+                    owner: yes(r, 1),
+                    create_role: yes(r, 2),
+                    sign_in: text(r, 3),
+                    certificate_cutoff: text(r, 4),
+                    protected: yes(r, 5),
+                    statement_log: yes(r, 6),
+                    pinned: pinned.contains(&need(r, 0)),
+                })
                 .collect(),
             roles: self
                 .rows(queries::ROLES, &[])?
@@ -260,6 +271,20 @@ impl Catalog<'_> {
                 .collect(),
             enabled: self.rows(queries::ENABLED_ROLES, &[])?.iter().map(|r| need(r, 0)).collect(),
             administrable: self.rows(queries::ADMINISTRABLE_ROLES, &[])?.iter().map(|r| need(r, 0)).collect(),
+            future: self
+                .rows(queries::FUTURE_PRIVILEGES, &[])?
+                .iter()
+                .map(|r| super::model::FuturePrivilege {
+                    grantor: need(r, 0),
+                    grantee: need(r, 1),
+                    schema: text(r, 2),
+                    scope: need(r, 3),
+                    owner: text(r, 4),
+                    object_type: need(r, 5),
+                    privilege: need(r, 6),
+                    grantable: yes(r, 7),
+                })
+                .collect(),
         })
     }
 
@@ -424,4 +449,18 @@ fn constraint(
         references: target,
         name,
     }
+}
+
+/// The users USERS.PINNED names, by commas, each as SQL writes a name: a
+/// regular one folded to upper case, a delimited one as written
+/// (`[DOC operator/05-users.md Pinned users]`).
+pub fn pinned_names(list: &str) -> Vec<String> {
+    list.split(',')
+        .map(str::trim)
+        .filter(|n| !n.is_empty())
+        .map(|n| match n.strip_prefix('"').and_then(|n| n.strip_suffix('"')) {
+            Some(delimited) => delimited.replace("\"\"", "\""),
+            None => n.to_uppercase(),
+        })
+        .collect()
 }

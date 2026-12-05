@@ -3,9 +3,9 @@
 //! monitoring connection each `HEAT_MS` and counted since the reading
 //! before, so a reading says which indexes were searched in its seconds; a
 //! table's are those of its indexes summed, the reads made through them
-//! (`[DOC operator/11-monitoring.md Table and index statistics]`). Of a
-//! newer server, each table's own scans, rows read and rows written, of
-//! TABLE_ACTIVITY, are read with them and counted the same way
+//! (`[DOC operator/11-monitoring.md Table and index statistics]`). Each
+//! table's own scans, rows read and rows written, of TABLE_ACTIVITY, are
+//! read with them and counted the same way
 //! (`[DOC operator/11-monitoring.md Table activity]`, RULES.md D86).
 
 use std::collections::{HashMap, VecDeque};

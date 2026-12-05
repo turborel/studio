@@ -4,9 +4,9 @@ import { MonitorPanel } from "../admin/MonitorPanel";
 import { catalogBackend, opened, refused, settle, within } from "../test/catalog";
 import { mockBackend } from "../test/backend";
 import { AlertsView } from "./AlertsView";
-import { ALERTS_MS, asOf, msACall, PLANS_NEEDED, said, times, told } from "./alerts";
+import { ALERTS_MS, asOf, msACall, said, times, told } from "./alerts";
 import { cells, HEAT_STEPS, more, step } from "./heat";
-import { HeatView, TABLES_NEEDED } from "./HeatView";
+import { HeatView } from "./HeatView";
 
 afterEach(() => {
   cleanup();
@@ -86,7 +86,7 @@ describe("hot tables and indexes", () => {
     expect(grid.querySelector("li")?.className).toContain(`activity-heat-${String(HEAT_STEPS)}`);
   });
 
-  it("give a table's reads through its indexes, and say a table's own reads and writes need a newer server [DESIGN] D78 [STUDIO Hot tables and indexes]", async () => {
+  it("give a table's reads through its indexes, of a reading made with no table's own counts [DESIGN] D78 [STUDIO Hot tables and indexes]", async () => {
     mockBackend({ activity_heat: () => HEAT });
     render(<HeatView source={{ kind: "file" }} at={10_000} sources={SOURCES} />);
     await settle();
@@ -95,7 +95,7 @@ describe("hot tables and indexes", () => {
     expect(tables[0]?.textContent).toContain("ANN.U");
     expect(tables[1]?.textContent).toContain("5 searches/s through its indexes");
     expect(tables[1]?.textContent).toContain("2 indexes searched");
-    expect(screen.getByText(new RegExp(TABLES_NEEDED.replace(/[.']/g, ".")))).toBeTruthy();
+    expect(screen.getByText("A table's reads are those made through its indexes.")).toBeTruthy();
     expect(screen.queryByText("and 7 more")).toBeNull();
   });
 
@@ -125,7 +125,7 @@ describe("hot tables and indexes", () => {
     expect(tables[0]?.textContent).toContain("ANN.V");
     expect(tables[0]?.textContent).toContain("1 scans/s, 1K rows read/s, 10 rows written/s");
     expect(tables[0]?.className).toContain(`activity-heat-${String(HEAT_STEPS)}`);
-    expect(screen.queryByText(new RegExp(TABLES_NEEDED.replace(/[.']/g, ".")))).toBeNull();
+    expect(screen.queryByText("A table's reads are those made through its indexes.")).toBeNull();
     expect(screen.getByText(/Each table's own scans, rows read and rows written per second/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Show Heat as Table" }));
     const table = screen.getByRole("table", { name: "Hot tables as a table" });
@@ -230,16 +230,13 @@ describe("hot tables and indexes", () => {
 });
 
 describe("slower statements", () => {
-  it("are said in plain words, with what needs a newer server [DESIGN] D78 [STUDIO Slower statements]", () => {
+  it("are said in plain words [DESIGN] D78 [STUDIO Slower statements]", () => {
     expect(told(ALERT)).toBe(
       "SELECT V FROM T WHERE K = ? got 11 times slower: 12.3 ms a call over the last 5 minutes, 1.1 ms before",
     );
     expect(said({ ...ALERT, text: null, user: "BOB" })).toBe("A statement of BOB's, its text not shown,");
     expect(said({ ...ALERT, text: `SELECT ${"X, ".repeat(40)}Y FROM T` })).toMatch(/^SELECT X, .* …$/);
     expect(said({ ...ALERT, text: `SELECT ${"X, ".repeat(40)}Y FROM T` }).length).toBeLessThanOrEqual(82);
-    expect(PLANS_NEEDED).toBe(
-      "Needs a newer server: this server does not tell each statement's plan, so the plans cannot be shown side by side.",
-    );
     expect([asOf(12_345, true), asOf(12_345, false)]).toEqual([10_000, 12_345]);
     expect(asOf(ALERTS_MS * 3 + 1, true)).toBe(ALERTS_MS * 3);
   });
@@ -251,9 +248,7 @@ describe("slower statements", () => {
     await settle();
     expect(asked.find((a) => a.command === "activity_alerts")?.args).toEqual({ source: { kind: "file" }, at: 10_000 });
     expect(screen.getByText(/got 11 times slower/)).toBeTruthy();
-    expect(
-      screen.getByText(/Run by ANN\. Needs a newer server: this server does not tell each statement's plan/),
-    ).toBeTruthy();
+    expect(screen.getByText(/Run by ANN\./u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /When It Slowed/ }));
     fireEvent.click(screen.getByRole("button", { name: /Its Slowest Second/ }));
     expect(chosen).toEqual([3000, 4000]);

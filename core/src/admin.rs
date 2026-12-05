@@ -45,11 +45,9 @@ pub enum View {
     ArchivedSegments,
     /// The restore points.
     RestorePoints,
-    /// The members of the replica group.
-    Replicas,
     /// The members of the replica group, with how far each lags the
-    /// primary, which newer servers tell (D79).
-    ReplicasLag,
+    /// primary (D79).
+    Replicas,
     /// The settings, as the session sees them.
     Settings,
     /// The extensions created, and their plug-ins' processes and calls.
@@ -60,6 +58,11 @@ pub enum View {
     TableStatistics,
     /// Each index's method, searches, entries, height and bytes.
     IndexStatistics,
+    /// The latest owner recovery staged on this member (D87).
+    OwnerRecovery,
+    /// The copies of the database kept in a store, and the one it is a
+    /// copy of (D88).
+    DatabaseCopies,
 }
 
 impl View {
@@ -87,12 +90,6 @@ impl View {
             }
             View::RestorePoints => "SELECT POINT_NAME, \"POSITION\", CREATED FROM INFORMATION_SCHEMA.RESTORE_POINTS ORDER BY CREATED DESC",
             View::Replicas => {
-                "SELECT MEMBER, ADDRESS, IS_SELF, ROLE, EPOCH, VIEW_NUMBER, IS_CONNECTED, LAST_HEARD_MS FROM INFORMATION_SCHEMA.REPLICAS ORDER BY MEMBER"
-            }
-            // A server without the lag refuses these columns as SQLCODE -103,
-            // as it refuses REPLICAS of no replica group: the window then
-            // reads `Replicas` (D79).
-            View::ReplicasLag => {
                 "SELECT MEMBER, ADDRESS, IS_SELF, ROLE, EPOCH, VIEW_NUMBER, IS_CONNECTED, LAST_HEARD_MS, LAG_LSN, LAG_MS FROM INFORMATION_SCHEMA.REPLICAS ORDER BY MEMBER"
             }
             View::Settings => {
@@ -106,6 +103,10 @@ impl View {
             }
             View::IndexStatistics => {
                 "SELECT TABLE_SCHEMA, TABLE_NAME, INDEX_NAME, METHOD_NAME, SEARCHES, ENTRIES_READ, ENTRY_COUNT, HEIGHT, BYTES FROM INFORMATION_SCHEMA.INDEX_STATISTICS ORDER BY TABLE_SCHEMA, TABLE_NAME, INDEX_NAME"
+            }
+            View::OwnerRecovery => "SELECT STATE, STAGED_AT, ENDED_AT, RECOVERED_LSN FROM INFORMATION_SCHEMA.OWNER_RECOVERY",
+            View::DatabaseCopies => {
+                "SELECT PARENT_LOCATION, COPY_LOCATION, CHECKPOINT_POSITION, BRANCH_POSITION, TIMELINE, CREATED, SETTLED FROM INFORMATION_SCHEMA.DATABASE_COPIES ORDER BY CREATED"
             }
             View::Extensions => {
                 "SELECT EXTENSION_NAME, VERSION, DIRECTORY, SIGNER, PROCESSES_RUNNING, PROCESSES_STARTED, PROCESSES_FAILED, CALLS, CALLS_FAILED FROM INFORMATION_SCHEMA.EXTENSIONS ORDER BY EXTENSION_NAME"
@@ -137,6 +138,33 @@ pub struct ViewRows {
 /// The SQLCODE of a table not defined, as of REPLICAS on a node of no
 /// replica group, or a server's view of an embedded database.
 const NOT_DEFINED: i32 = -103;
+
+/// The entries of user `user`'s log of statements, the latest first, each
+/// part its row, as the session may see them: to the owner every user's,
+/// to a holder of USER_ADMIN those of the users it manages
+/// (`[DOC operator/05-users.md A user's log of statements]`, D87).
+const STATEMENT_LOG: &str = "SELECT ENTRY, PART, BEGAN, ENDED, RETURNED_SQLSTATE, ROW_COUNT, STATEMENT FROM INFORMATION_SCHEMA.STATEMENT_LOG WHERE USER_NAME = ? ORDER BY ENTRY DESC, PART";
+
+/// The entries of `user`'s log of statements on `connection`, at most
+/// the view's bound of rows; of a database that has not the view, none,
+/// and absent.
+///
+/// # Errors
+///
+/// SQLCODE -910 of a user that is no name; the server's failure.
+pub fn statement_log(manager: &ConnectionManager, connection: ConnectionId, user: &str) -> Result<ViewRows> {
+    let user = name(user, 1)?;
+    let folded = match user.strip_prefix('"').and_then(|u| u.strip_suffix('"')) {
+        Some(delimited) => delimited.replace("\"\"", "\""),
+        None => user.to_uppercase(),
+    };
+    let columns = ["ENTRY", "PART", "BEGAN", "ENDED", "RETURNED_SQLSTATE", "ROW_COUNT", "STATEMENT"].map(str::to_owned).to_vec();
+    match manager.catalog(connection, STATEMENT_LOG, (&[folded], MAX_ROWS)) {
+        Ok(rows) => Ok(ViewRows { columns, rows, absent: false }),
+        Err(e) if e.sqlcode == NOT_DEFINED => Ok(ViewRows { columns, rows: Vec::new(), absent: true }),
+        Err(e) => Err(e),
+    }
+}
 
 /// The rows of `view` on `connection`; of a view the database has not,
 /// as REPLICAS on a node of no replica group or CONNECTIONS of an
@@ -320,6 +348,30 @@ pub enum Act {
         /// CASCADE, else RESTRICT.
         cascade: bool,
     },
+    /// Protects a user from every holder of USER_ADMIN, or no more (D87).
+    ProtectUser(rights::Protect),
+    /// Turns a user's log of statements on or off (D87).
+    StatementLog(rights::StatementLog),
+    /// Refuses a user's certificates issued before now, or none (D87).
+    CertificateCutoff(rights::Cutoff),
+    /// Grants privileges on all, or the future, objects of schemas (D87).
+    GrantOnObjects(rights::OnObjects),
+    /// Revokes them (D87).
+    RevokeOnObjects(rights::OnObjects),
+    /// Makes a copy of the database in its store (D88).
+    CreateCopy(stores::CreateCopy),
+    /// Drops a copy of the database, and every object of its own (D88).
+    DropCopy {
+        /// Its location, as DATABASE_COPIES shows it.
+        location: String,
+    },
+    /// Names the replica group's members, as `<n>=<host>:<port>` by
+    /// commas: a database served alone made a group in place, or a
+    /// group's members changed (D88).
+    ReplicationMembers {
+        /// The members.
+        members: String,
+    },
 }
 
 /// A misuse of `what`.
@@ -442,6 +494,14 @@ impl Act {
             Act::RevokePrivileges { privileges: p, table, grantee: g, cascade } => {
                 plain(format!("REVOKE {} ON TABLE {} FROM {} {}", privileges(p)?, name(table, 3)?, grantee(g)?, behaviour(*cascade)))
             }
+            Act::ProtectUser(p) => plain(rights::protect(p)?),
+            Act::StatementLog(l) => plain(rights::statement_log(l)?),
+            Act::CertificateCutoff(c) => plain(rights::cutoff(c)?),
+            Act::GrantOnObjects(o) => plain(rights::grant(o)?),
+            Act::RevokeOnObjects(o) => plain(rights::revoke(o)?),
+            Act::CreateCopy(c) => plain(stores::create(c)?),
+            Act::DropCopy { location } => plain(stores::drop(location)?),
+            Act::ReplicationMembers { members } => plain(stores::members(members)?),
         }
     }
 }
@@ -454,6 +514,10 @@ impl Act {
     pub fn destroys(&self) -> Option<String> {
         match self {
             Act::EndConnection { id } => Some(format!("END CONNECTION {id}, which ends session {id} and rolls back its transaction")),
+            Act::DropCopy { location } => Some(format!("DROP DATABASE COPY of {location}, and every page of its own")),
+            Act::ReplicationMembers { .. } => {
+                Some("ALTER DATABASE REPLICATION MEMBERS, which, of a database served alone, ends every session as it is opened again as a group".to_owned())
+            }
             _ => None,
         }
     }
@@ -480,6 +544,9 @@ pub fn run(manager: &ConnectionManager, connection: ConnectionId, act: &Act, con
     }
     manager.run(connection, statement.expose(), confirmed)
 }
+
+pub mod rights;
+pub mod stores;
 
 #[cfg(test)]
 mod tests;

@@ -24,7 +24,7 @@ pub fn the_monitors_views_are_read(live: &Live) {
         View::ArchivedSegments,
         View::RestorePoints,
         View::Replicas,
-        View::ReplicasLag,
+        View::OwnerRecovery,
         View::Settings,
         View::Extensions,
         View::StatementStatistics,
@@ -38,7 +38,6 @@ pub fn the_monitors_views_are_read(live: &Live) {
     assert!(connections.rows.iter().any(|r| r[1].as_deref() == Some("ANN")), "the test's own connection is one");
     assert_eq!(read(&manager, id, View::Server).unwrap().rows.len(), 1);
     assert!(read(&manager, id, View::Replicas).unwrap().absent, "the tests' server is in no replica group");
-    assert!(read(&manager, id, View::ReplicasLag).unwrap().absent, "D79: nor with the lag a newer server tells");
     assert!(read(&manager, id, View::Jobs).unwrap().rows.iter().any(|r| r[0].as_deref() == Some("turborel-checkpoint")));
     let mine = connections.rows.iter().find(|r| r[4].as_deref() == Some("RUNNING")).expect("the reading connection runs");
     assert!(mine[6].as_deref().is_some_and(|t| t.contains("INFORMATION_SCHEMA.CONNECTIONS")), "{mine:?}");

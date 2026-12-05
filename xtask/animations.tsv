@@ -20,4 +20,9 @@ doc/user/10-assistant.md	assistant-question	a question asked of the assistant
 doc/user/11-live-sessions.md	live-suggestion	a viewer's suggestion opened in a worksheet
 doc/user/12-administration.md	activity-hot-tables	hot tables with each table's own work
 doc/user/12-administration.md	activity-progress	a long statement's progress
+doc/user/12-administration.md	user-protect	protecting a user
+doc/user/12-administration.md	user-statement-log	a user's statement log
+doc/user/12-administration.md	user-certificate-cutoff	refusing a user's certificates issued before now
+doc/user/12-administration.md	database-copies	making and dropping a database copy
+doc/user/12-administration.md	replication-group	making a running database a group in place
 doc/user/13-debugging.md	debugger-pauses	numbered pauses and a breakpoint's condition not judged

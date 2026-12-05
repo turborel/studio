@@ -95,13 +95,13 @@ each as the session's user may see it.
 | S-VIEW-11 | TRIGGERS | triggers, their events, timing and actions | done |
 | S-VIEW-12 | DOMAINS, DOMAIN_CONSTRAINTS | domains and their constraints | done |
 | S-VIEW-13 | SEQUENCES | sequence generators | done |
-| S-VIEW-14 | USERS | users; the session's own row's IS_OWNER and CREATE_ROLE, and its CURRENT_ROLE, of its standing (RULES.md D82) | done |
-| S-VIEW-15 | APPLICABLE_ROLES, ENABLED_ROLES, ADMINISTRABLE_ROLE_AUTHORIZATIONS | roles and their grants; of the session's standing, whether MONITOR and BACKUP are applicable and the roles it administers (RULES.md D82, [DOC operator/11-monitoring.md Who sees what]) | done |
+| S-VIEW-14 | USERS | users, each one's sign-in, certificate cutoff, protection, log of statements and pin (RULES.md D87); the session's own row's IS_OWNER and CREATE_ROLE, and its CURRENT_ROLE, of its standing (RULES.md D82) | done |
+| S-VIEW-15 | APPLICABLE_ROLES, ENABLED_ROLES, ADMINISTRABLE_ROLE_AUTHORIZATIONS | roles and their grants; of the session's standing, whether MONITOR, BACKUP, USER_ADMIN, OPERATOR and REPLICATION_ADMIN, the roles of every database, are applicable (RULES.md D82, D87), and the roles it administers | done |
 | S-VIEW-16 | TABLE_PRIVILEGES, COLUMN_PRIVILEGES, USAGE_PRIVILEGES, ROUTINE_PRIVILEGES | privileges | done |
 | S-VIEW-17 | SERVER, CONNECTIONS, CONNECTION_ATTRIBUTES | the server and session monitor: each session's statement, its transaction, what it waits on and who holds it; activity's sessions running and waiting each second, and its transactions, and rows where the server counts them (RULES.md D76); who blocks whom as a tree, of each second's LOCK_HOLDER, and the statements running long, timed from STATEMENT_BEGAN and TRANSACTION_BEGAN (RULES.md D77) ([DOC operator/11-monitoring.md What each session does]) | done |
 | S-VIEW-18 | JOBS, FILES, FILE_FORMATS, MEMORY_RESERVATIONS, BACKUPS, ARCHIVED_SEGMENTS, RESTORE_POINTS | the server's work, files, memory, backups and restore points | done |
 | S-VIEW-19 | SETTINGS | session and database settings, each set or given its default | done |
-| S-VIEW-20 | REPLICAS | replication's status: each member a node card, or the table, what changed between reads said in words, the lag where a newer server tells it (D79); a node of no replica group, which has not the view, said so | done |
+| S-VIEW-20 | REPLICAS | replication's status: each member a node card, or the table, what changed between reads said in words, each member's lag (D79); a node of no replica group, which has not the view, said so | done |
 | S-VIEW-21 | PROPERTY_GRAPHS, PG_ELEMENT_TABLES, PG_LABELS, PG_EDGE_ENDPOINTS | property graphs, drawn in a model's diagram | done |
 | S-VIEW-22 | PARTITIONED_TABLES, PARTITIONS, PARTITION_INDEXES | partitions and their indexes | done |
 | S-VIEW-23 | USER_DEFINED_TYPES, ATTRIBUTES, DIRECT_SUPERTYPES, METHOD_SPECIFICATIONS, METHOD_SPECIFICATION_PARAMETERS | user-defined types, with their supertypes, references and methods | done |
@@ -111,6 +111,10 @@ each as the session's user may see it.
 | S-VIEW-27 | COLUMN_STATISTICS | the explorer's statistics of a table's columns, and the analyzer's STATS-MISSING and STATS-STALE ([DOC sql/07-information-schema.md Column statistics]) | done |
 | S-VIEW-28 | STATEMENT_PROGRESS | activity's statements running long, each step of each one's plan, and each member's part, its rows done against the estimate (RULES.md D86) ([DOC operator/11-monitoring.md How far a statement has gone]) | done |
 | S-VIEW-29 | TABLE_ACTIVITY | activity's hot tables, each table's own scans, rows read and rows written per second, ranked by them (RULES.md D86) ([DOC operator/11-monitoring.md Table activity]) | done |
+| S-VIEW-30 | STATEMENT_LOG | one user's log of statements, the latest first, to the owner and a holder of USER_ADMIN (RULES.md D87) ([DOC operator/05-users.md A user's log of statements]) | done |
+| S-VIEW-31 | FUTURE_PRIVILEGES | the privileges on future objects granted to or by the session, beside the dialog that grants and revokes them on all or future objects (RULES.md D87) | done |
+| S-VIEW-32 | OWNER_RECOVERY | where the latest recovery of the owner's password stands on the member (RULES.md D88) ([DOC operator/09-replication.md Where a recovery stands]) | done |
+| S-VIEW-33 | DATABASE_COPIES | a database's copies in its store, each made and dropped by the owner or OPERATOR (RULES.md D88) ([DOC operator/12-stores.md Copies]) | done |
 
 ## turborel-client
 

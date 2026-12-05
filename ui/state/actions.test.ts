@@ -93,6 +93,9 @@ describe("the actions", () => {
       createRole: false,
       monitor: true,
       backup: false,
+      userAdmin: false,
+      operator: false,
+      replicationAdmin: false,
       administers: ["CLERK"],
       role: null,
     };

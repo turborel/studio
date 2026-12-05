@@ -9,7 +9,7 @@
  */
 import type { Detail, SessionAt } from "../ipc/activity";
 import type { SessionAct } from "./BlockingTree";
-import { duration, LONG_MS, longRunning, NEEDS_NEWER_SERVER, stepSaid } from "./sessions";
+import { duration, LONG_MS, longRunning, stepSaid } from "./sessions";
 
 /** How far `session`'s statement has gone, each step; of a server that tells it (`told`), none said so. */
 function Progress({ session, told }: { readonly session: SessionAt; readonly told: boolean }) {
@@ -102,7 +102,6 @@ export function LongStatements({
           ))}
         </tbody>
       </table>
-      {!progress && <p className="hint">{NEEDS_NEWER_SERVER}</p>}
     </div>
   );
 }

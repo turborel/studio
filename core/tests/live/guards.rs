@@ -1,15 +1,35 @@
 //! The guards on what runs, against a live server (RULES.md D29, R-SEC-7,
 //! R-SEC-8).
 
-use turborel_studio_core::connections::manager::RunAnswer;
+use turborel_studio_core::connections::manager::{ConnectionManager, RunAnswer};
 use turborel_studio_core::connections::outcome::Outcome;
+use turborel_studio_core::events::ConnectionId;
 use turborel_studio_core::guard::classify::Class;
-use turborel_studio_core::guard::policy::{Guards, READ_ONLY_REFUSAL};
+use turborel_studio_core::guard::policy::{Guards, READ_ONLY_REFUSAL, READ_ONLY_SQLCODE};
 use turborel_studio_core::policy::{LOCKED, Policy};
 use turborel_studio_core::saved::Environment;
 
 use crate::connect::column;
 use crate::{Live, no_environment, run};
+
+/// [DOC sql/statements/set-transaction.md ERRORS] A write that reaches the
+/// server in a READ ONLY transaction, past no guard of Studio's, is refused
+/// with the server's own SQLSTATE: 25000 and SQLCODE -917 of an INSERT,
+/// 25006 of TRUNCATE TABLE; neither ends the transaction, and neither is
+/// Studio's refusal, SQLCODE -910.
+fn server_refuses_in_read_only(manager: &ConnectionManager, owner: ConnectionId) {
+    manager.set_autocommit(owner, false).unwrap();
+    run(manager, owner, "SET TRANSACTION READ ONLY").unwrap();
+    run(manager, owner, "VALUES (1)").unwrap();
+    let insert = manager.run(owner, "INSERT INTO RO_KEPT VALUES (1)", true).unwrap_err();
+    assert_eq!((insert.sqlstate.as_str(), insert.sqlcode), ("25000", -917), "{insert}");
+    let truncate = manager.run(owner, "TRUNCATE TABLE RO_KEPT", true).unwrap_err();
+    assert_eq!(truncate.sqlstate, READ_ONLY_REFUSAL, "{truncate}");
+    assert_ne!(truncate.sqlcode, READ_ONLY_SQLCODE, "{truncate}");
+    assert!(run(manager, owner, "VALUES (1)").unwrap().session.transaction.read_only, "the refusals end no transaction");
+    run(manager, owner, "ROLLBACK").unwrap();
+    manager.set_autocommit(owner, true).unwrap();
+}
 
 /// [RULE] R-SEC-7 [DOC sql/statements/set-transaction.md DESCRIPTION] A
 /// read-only connection begins each transaction READ ONLY, as the server
@@ -36,6 +56,7 @@ pub fn a_read_only_connection_reads_alone(live: &Live) {
     run(&manager, id, "ROLLBACK").unwrap();
     assert_eq!(column(&manager, id, "SELECT COUNT(*) FROM INFORMATION_SCHEMA.TABLES WHERE TABLE_NAME = 'NEVER'"), [Some("0".to_owned())]);
     manager.close(id).unwrap();
+    server_refuses_in_read_only(&manager, owner);
     run(&manager, owner, "DROP TABLE RO_KEPT CASCADE").unwrap();
     manager.close(owner).unwrap();
 }

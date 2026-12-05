@@ -1,7 +1,8 @@
 //! The scenes of administration (RULES.md D60): users, roles and a
 //! table's privileges, of the demo database; and, of the demo server, the
 //! monitor: a session waiting on another's lock, the statements, the
-//! tables and indexes, a setting changed, replication, and the plug-ins.
+//! tables and indexes, a setting changed, the backups with where they may
+//! go and the copies, replication with the cluster, and the plug-ins.
 
 use crate::error::Result;
 use crate::screenshots::connections::DIALOG;
@@ -161,6 +162,9 @@ fn monitor_shots(scene: &Scene<'_>) -> Result<()> {
     let server = crate::screenshots::connections::SERVER_NAME;
     scene.connect_saved(server)?;
     scene.wait_text("footer.status-bar", server)?;
+    if let Some(demo) = scene.server {
+        crate::screenshots::rights::user_shots(scene, demo)?;
+    }
     scene.command("Monitor")?;
     scene.widen_right(420)?;
     scene.click_text(&format!("{MONITOR} .monitor-head button"), "Refresh")?;
@@ -176,8 +180,12 @@ fn monitor_shots(scene: &Scene<'_>) -> Result<()> {
     scene.click_text("table[aria-label=\"Settings\"] button", "Change…")?;
     scene.session.wait_for("fieldset.monitor-setting")?;
     scene.save_part("monitor-settings", MONITOR)?;
-    monitor_tab(scene, "Replication", "section[aria-label=\"Ranges\"]")?;
+    monitor_tab(scene, "Backups", "section[aria-label=\"Copies\"]")?;
+    scene.save_part("monitor-backups", MONITOR)?;
+    crate::screenshots::rights::copy_shots(scene)?;
+    monitor_tab(scene, "Replication", "section[aria-label=\"Cluster\"]")?;
     scene.save_part("monitor-replication", MONITOR)?;
+    crate::screenshots::rights::group_shots(scene)?;
     scene.activate(crate::screenshots::connections::DEMO_NAME)?;
     monitor_tab(scene, "Plug-ins", "table[aria-label=\"Plug-ins\"]")?;
     scene.save_part("monitor-plugins", MONITOR)?;

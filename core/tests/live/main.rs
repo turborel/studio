@@ -34,6 +34,7 @@ mod data;
 mod debugging;
 mod guards;
 mod identity;
+mod rights;
 mod server;
 mod session;
 mod sessions;
@@ -182,6 +183,9 @@ const TESTS: &[(&str, Test)] = &[
     ("blocking_is_drawn_as_a_tree", activity::blocking_is_drawn_as_a_tree),
     ("the_owners_standing_is_read", standing::the_owners_standing_is_read),
     ("a_monitor_holders_standing_is_read", standing::a_monitor_holders_standing_is_read),
+    ("a_users_standing_is_changed", rights::a_users_standing_is_changed),
+    ("future_privileges_are_granted", rights::future_privileges_are_granted),
+    ("copies_recovery_and_cluster_are_read", rights::copies_recovery_and_cluster_are_read),
     ("a_role_creators_standing_is_read", standing::a_role_creators_standing_is_read),
     ("a_plain_users_standing_is_read", standing::a_plain_users_standing_is_read),
     ("a_plain_users_recording_reads_no_server", standing::a_plain_users_recording_reads_no_server),

@@ -81,8 +81,22 @@ pub const ROUTINE: &str = "SELECT ROUTINE_NAME, ROUTINE_TYPE, DATA_TYPE, CHARACT
 pub const PARAMETERS: &str = "SELECT PARAMETER_MODE, PARAMETER_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, NUMERIC_PRECISION, NUMERIC_SCALE, PARAMETER_DEFAULT \
      FROM INFORMATION_SCHEMA.PARAMETERS WHERE SPECIFIC_SCHEMA = ? AND SPECIFIC_NAME = ? AND IS_RESULT = 'NO' ORDER BY ORDINAL_POSITION";
 
-/// The users.
-pub const USERS: &str = "SELECT USER_NAME, IS_OWNER, CREATE_ROLE FROM INFORMATION_SCHEMA.USERS ORDER BY USER_NAME";
+/// The users the session sees: to a holder of USER_ADMIN those it manages
+/// and reaches, beside itself; how each signs in, its certificate cutoff,
+/// whether the owner protects it and whether its log of statements is on
+/// (`[DOC operator/05-users.md Managing users without the owner]`,
+/// RULES.md D87).
+pub const USERS: &str = "SELECT USER_NAME, IS_OWNER, CREATE_ROLE, SIGN_IN, CERTIFICATE_CUTOFF, PROTECTED, STATEMENT_LOG \
+     FROM INFORMATION_SCHEMA.USERS ORDER BY USER_NAME";
+
+/// The users the node pins, a list by commas, of its setting USERS.PINNED
+/// (`[DOC operator/05-users.md Pinned users]`).
+pub const PINNED: &str = "SELECT SETTING_VALUE FROM INFORMATION_SCHEMA.SETTINGS WHERE SETTING_NAME = 'USERS.PINNED'";
+
+/// The privileges on future objects granted to or by the session
+/// (`[DOC sql/statements/grant.md Privileges on a schema's future objects]`).
+pub const FUTURE_PRIVILEGES: &str = "SELECT GRANTOR, GRANTEE, OBJECT_SCHEMA, SCHEMA_SCOPE, SCHEMA_OWNER, OBJECT_TYPE, PRIVILEGE_TYPE, IS_GRANTABLE \
+     FROM INFORMATION_SCHEMA.FUTURE_PRIVILEGES ORDER BY SCHEMA_SCOPE, OBJECT_SCHEMA, SCHEMA_OWNER, OBJECT_TYPE, GRANTEE, PRIVILEGE_TYPE";
 
 /// The roles granted.
 pub const ROLES: &str = "SELECT GRANTEE, ROLE_NAME, IS_GRANTABLE FROM INFORMATION_SCHEMA.APPLICABLE_ROLES ORDER BY ROLE_NAME, GRANTEE";

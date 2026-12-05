@@ -58,15 +58,12 @@ macro_rules! not_a_probe {
 /// The name the probes give the views they read.
 pub const PROBE_NAME: &str = probe_name!();
 
-/// The server's counts, with the rows read and written that newer servers
-/// count ([DOC operator/11-monitoring.md The server's counts]).
-const SERVER_ROWS: &str = concat!(
+/// The server's counts, with the rows read and written
+/// ([DOC operator/11-monitoring.md The server's counts]).
+const SERVER: &str = concat!(
     "SELECT WORKERS_BUSY, STATEMENTS_WAITING, COMMITTED, ROLLED_BACK, ROWS_READ, ROWS_WRITTEN FROM INFORMATION_SCHEMA.SERVER AS ",
     probe_name!()
 );
-/// The server's counts every server has.
-const SERVER: &str =
-    concat!("SELECT WORKERS_BUSY, STATEMENTS_WAITING, COMMITTED, ROLLED_BACK FROM INFORMATION_SCHEMA.SERVER AS ", probe_name!());
 /// The database's clock, and the calls of every statement kept but the
 /// probes' own.
 const CALLS: &str = concat!(
@@ -119,18 +116,19 @@ const STATEMENTS: &str = concat!(
 pub struct Sources {
     /// SERVER's counts: a server's, to its owner.
     pub server: bool,
-    /// SERVER's rows read and written, which newer servers count.
+    /// SERVER's rows read and written, read with its other counts; kept
+    /// apart, as a recording's file names it.
     pub rows: bool,
     /// CONNECTIONS: a server's, not an embedded database's.
     pub sessions: bool,
     /// INDEX_STATISTICS, which the hot indexes are read of (RULES.md D78).
     pub indexes: bool,
-    /// STATEMENT_PROGRESS, how far each running statement has gone, which
-    /// newer servers tell (RULES.md D86).
+    /// STATEMENT_PROGRESS, how far each running statement has gone, a
+    /// server's (RULES.md D86).
     #[serde(default)]
     pub progress: bool,
-    /// TABLE_ACTIVITY, each table's scans, rows read and rows written,
-    /// which newer servers count (RULES.md D86).
+    /// TABLE_ACTIVITY, each table's scans, rows read and rows written
+    /// (RULES.md D86).
     #[serde(default)]
     pub tables: bool,
 }
@@ -146,9 +144,9 @@ pub struct Counts {
     pub committed: u64,
     /// The transactions rolled back.
     pub rolled_back: u64,
-    /// The rows read, of a newer server.
+    /// The rows read, of a reading that counted them.
     pub rows_read: Option<u64>,
-    /// The rows written, of a newer server.
+    /// The rows written, of a reading that counted them.
     pub rows_written: Option<u64>,
 }
 
@@ -226,31 +224,23 @@ pub(super) fn count(row: &[Cell], i: usize) -> u64 {
     row.get(i).and_then(Option::as_deref).and_then(|c| c.trim().parse().ok()).unwrap_or(0)
 }
 
-/// What the server lets `monitor` read: SERVER's rows, and of them the rows
-/// read and written; CONNECTIONS; INDEX_STATISTICS; STATEMENT_PROGRESS and
-/// TABLE_ACTIVITY, which newer servers have. SERVER, the owner's
-/// alone, is not read at all unless `owner` may be the session's (RULES.md
-/// D82), so no probe reads a view the session sees no rows of.
+/// What the server lets `monitor` read: SERVER's rows; CONNECTIONS;
+/// INDEX_STATISTICS; STATEMENT_PROGRESS and TABLE_ACTIVITY. SERVER, the
+/// owner's and MONITOR's alone, is not read at all unless `owner` says the
+/// session may be either (RULES.md D82), so no probe reads a view the
+/// session sees no rows of; a view an embedded database has not, as
+/// CONNECTIONS, is not read.
 ///
 /// # Errors
 ///
 /// The server's failure, but of a view or column it has not.
 pub fn sources(manager: &ConnectionManager, monitor: ConnectionId, owner: bool) -> Result<Sources> {
-    // A server that counts no rows read has no such column, refused as a
-    // table not defined is (SQLCODE -103): it is read without them.
-    let (server, rows_counted) = if owner {
-        match rows(manager, monitor, SERVER_ROWS, (&[], 1))? {
-            Some(found) => (!found.is_empty(), true),
-            None => (rows(manager, monitor, SERVER, (&[], 1))?.is_some_and(|r| !r.is_empty()), false),
-        }
-    } else {
-        (false, false)
-    };
+    let server = owner && rows(manager, monitor, SERVER, (&[], 1))?.is_some_and(|r| !r.is_empty());
     let sessions = rows(manager, monitor, GROUPS, (&[], 1))?.is_some();
     let indexes = super::heat::available(manager, monitor)?;
     let progress = sessions && super::progress::available(manager, monitor)?;
     let tables = super::heat::tables_available(manager, monitor)?;
-    Ok(Sources { server, rows: server && rows_counted, sessions, indexes, progress, tables })
+    Ok(Sources { server, rows: server, sessions, indexes, progress, tables })
 }
 
 /// The server's counts, if `sources` say the monitor sees them.
@@ -258,15 +248,14 @@ fn counts(manager: &ConnectionManager, monitor: ConnectionId, sources: Sources) 
     if !sources.server {
         return Ok(None);
     }
-    let sql = if sources.rows { SERVER_ROWS } else { SERVER };
-    let found = rows(manager, monitor, sql, (&[], 1))?.unwrap_or_default();
+    let found = rows(manager, monitor, SERVER, (&[], 1))?.unwrap_or_default();
     Ok(found.first().map(|r| Counts {
         workers_busy: count(r, 0),
         statements_waiting: count(r, 1),
         committed: count(r, 2),
         rolled_back: count(r, 3),
-        rows_read: sources.rows.then(|| count(r, 4)),
-        rows_written: sources.rows.then(|| count(r, 5)),
+        rows_read: Some(count(r, 4)),
+        rows_written: Some(count(r, 5)),
     }))
 }
 

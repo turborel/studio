@@ -9,34 +9,49 @@ import type { Privilege as Held } from "../ipc/catalog";
 import { useStudio } from "../state/store";
 
 /** What grants a view or an act. */
-export type Need = "owner" | "monitor" | "createRole" | "backup" | "administer" | "administerAny";
+export type Need =
+  | "owner"
+  | "monitor"
+  | "createRole"
+  | "backup"
+  | "administer"
+  | "administerAny"
+  | "userAdmin"
+  | "operator"
+  | "replicas"
+  | "replicationAdmin";
 
 /** The tip of each need, naming what grants it. */
 export const TIPS: Readonly<Record<Need, string>> = {
   owner: "The database's owner alone",
   monitor: "Needs the role MONITOR",
   createRole: "Needs CREATE ROLE",
-  backup: "Needs the role BACKUP, which newer servers have",
+  backup: "Needs the role BACKUP",
   administer: "Needs the role WITH ADMIN OPTION",
   administerAny: "Needs a role WITH ADMIN OPTION",
+  userAdmin: "Needs the role USER_ADMIN",
+  operator: "Needs the role OPERATOR",
+  replicas: "Needs the role MONITOR, OPERATOR or REPLICATION_ADMIN",
+  replicationAdmin: "Needs the role REPLICATION_ADMIN",
+};
+
+/** What grants each need, of the session's standing, and of role `role` where it names one. */
+const GRANTS: Readonly<Record<Need, (standing: Standing, role: string) => boolean>> = {
+  owner: (s) => s.owner,
+  monitor: (s) => s.owner || s.monitor,
+  createRole: (s) => s.createRole,
+  backup: (s) => s.owner || s.backup,
+  administer: (s, role) => s.administers.includes(role),
+  administerAny: (s) => s.administers.length > 0,
+  userAdmin: (s) => s.owner || s.userAdmin,
+  operator: (s) => s.owner || s.operator,
+  replicas: (s) => s.owner || s.monitor || s.operator || s.replicationAdmin,
+  replicationAdmin: (s) => s.owner || s.replicationAdmin,
 };
 
 /** Whether `standing` grants `need`, of role `role` where it names one. */
 function grants(standing: Standing, need: Need, role: string): boolean {
-  switch (need) {
-    case "owner":
-      return standing.owner;
-    case "monitor":
-      return standing.owner || standing.monitor;
-    case "createRole":
-      return standing.createRole;
-    case "backup":
-      return standing.owner || standing.backup;
-    case "administer":
-      return standing.administers.includes(role);
-    case "administerAny":
-      return standing.administers.length > 0;
-  }
+  return GRANTS[need](standing, role);
 }
 
 /**

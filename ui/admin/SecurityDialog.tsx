@@ -8,15 +8,16 @@
  * managed policy may turn the acts off, which the dialog says above its
  * buttons (D84).
  */
-import { useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import type { Act, Privilege } from "../ipc/admin";
 import { tableKey } from "../explorer/catalogState";
 import { show } from "../state/actions";
 import { loadTable } from "../state/catalog";
 import { useStore, useStudio } from "../state/store";
 import { Modal } from "../shell/Modal";
-import { LOCKED, lockedProps } from "../shell/Locked";
-import { runAct } from "./admin";
+import { Acts, Field, Tick } from "./forms";
+import { OnObjectsForm } from "./OnObjectsForm";
+import { StatementLogView } from "./StatementLogView";
 import { type PrivilegeName, folded, grantWithheld, revokeWithheld, useStanding, withheld } from "./standing";
 
 /** What a dialog of security is of. */
@@ -30,7 +31,9 @@ export type SecurityForm =
       readonly table: string;
       readonly schema: string;
       readonly name: string;
-    };
+    }
+  | { readonly kind: "onObjects"; readonly schema: string }
+  | { readonly kind: "statementLog"; readonly user: string };
 
 /** The privileges of a table, each with its name. */
 const PRIVILEGES: readonly (readonly [Privilege, PrivilegeName])[] = [
@@ -41,118 +44,6 @@ const PRIVILEGES: readonly (readonly [Privilege, PrivilegeName])[] = [
   ["references", "REFERENCES"],
   ["trigger", "TRIGGER"],
 ];
-
-/** A field of text, or of a password. */
-function Field(props: {
-  readonly label: string;
-  readonly value: string;
-  readonly onChange: (v: string) => void;
-  readonly secret?: boolean;
-}) {
-  return (
-    <label className="field">
-      <span>{props.label}</span>
-      <input
-        type={props.secret === true ? "password" : "text"}
-        autoComplete="off"
-        value={props.value}
-        onChange={(e) => {
-          props.onChange(e.target.value);
-        }}
-      />
-    </label>
-  );
-}
-
-/** A box ticked or not. */
-function Tick(props: { readonly label: string; readonly checked: boolean; readonly onChange: (on: boolean) => void }) {
-  return (
-    <label className="check">
-      <input
-        type="checkbox"
-        checked={props.checked}
-        onChange={(e) => {
-          props.onChange(e.target.checked);
-        }}
-      />
-      <span>{props.label}</span>
-    </label>
-  );
-}
-
-/** A button of the dialog's: its name, its act or null while not ready, and why the standing withholds it, if it does. */
-type ActButton = readonly [string, Act | null, (string | null)?];
-
-/** A button of an act: off until ready; withheld with its tip, still focused, if the standing does not allow it. */
-function ActOf({ button, act }: { readonly button: ActButton; readonly act: (a: Act) => void }) {
-  const [name, a, why = null] = button;
-  const tip = useId();
-  return (
-    <>
-      <button
-        type="button"
-        disabled={a === null && why === null}
-        aria-disabled={why === null ? undefined : true}
-        aria-describedby={why === null ? undefined : tip}
-        onClick={() => {
-          if (a !== null && why === null) {
-            act(a);
-          }
-        }}
-      >
-        {name}
-      </button>
-      {why !== null && (
-        <span id={tip} className="hint">
-          {why}
-        </span>
-      )}
-    </>
-  );
-}
-
-/** The dialog's buttons, each an act, and what the last told; each turned off, saying so, where the managed policy locks the acts off (D84). */
-function Acts(props: { readonly connection: number; readonly acts: readonly ActButton[] }) {
-  const store = useStore();
-  const [told, setTold] = useState("");
-  const locked = !useStudio((s) => s.policy.adminActs);
-  const tip = useId();
-  const close = () => {
-    show(store, null);
-  };
-  const act = async (a: Act) => {
-    const outcome = await runAct(store, props.connection, a);
-    if (outcome.kind === "done") {
-      close();
-    } else if (outcome.kind === "failed") {
-      setTold(outcome.why);
-    }
-  };
-  return (
-    <>
-      {told !== "" && <p role="status">{told}</p>}
-      {locked && (
-        <p id={tip} className="locked-note">
-          {LOCKED}
-        </p>
-      )}
-      <div className="dialog-buttons">
-        <button type="button" onClick={close}>
-          Cancel
-        </button>
-        {props.acts.map((button) =>
-          locked ? (
-            <button key={button[0]} type="button" {...lockedProps(tip)}>
-              {button[0]}
-            </button>
-          ) : (
-            <ActOf key={button[0]} button={button} act={(a) => void act(a)} />
-          ),
-        )}
-      </div>
-    </>
-  );
-}
 
 /** A user made, or a user's password changed. */
 function UserForm({ connection, user }: { readonly connection: number; readonly user: string | null }) {
@@ -312,6 +203,10 @@ function titleOf(form: SecurityForm): string {
       return "Grant or Revoke a Role";
     case "privileges":
       return `Privileges on ${form.schema}.${form.name}`;
+    case "onObjects":
+      return "Grant or Revoke on All or Future Objects";
+    case "statementLog":
+      return `Statement Log of ${form.user}`;
   }
 }
 
@@ -331,6 +226,10 @@ export function SecurityDialog({ connection, form }: { readonly connection: numb
         return <GrantRoleForm connection={connection} role={form.role} grantee={form.grantee} />;
       case "privileges":
         return <PrivilegesForm connection={connection} table={form.table} schema={form.schema} name={form.name} />;
+      case "onObjects":
+        return <OnObjectsForm connection={connection} schema={form.schema} />;
+      case "statementLog":
+        return <StatementLogView connection={connection} user={form.user} />;
     }
   };
   return (

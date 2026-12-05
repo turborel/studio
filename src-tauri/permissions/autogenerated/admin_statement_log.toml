@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-admin-statement-log"
+description = "Enables the admin_statement_log command without any pre-configured scope."
+commands.allow = ["admin_statement_log"]
+
+[[permission]]
+identifier = "deny-admin-statement-log"
+description = "Denies the admin_statement_log command without any pre-configured scope."
+commands.deny = ["admin_statement_log"]

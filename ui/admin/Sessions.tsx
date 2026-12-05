@@ -68,7 +68,7 @@ export function Sessions({
   const standing = useStanding(connection);
   const sessions = useView(connection, "connections", tick);
   const [told, setTold] = useState("");
-  const ends = withheld(standing, "owner");
+  const ends = withheld(standing, "userAdmin");
   const every = withheld(standing, "monitor");
   const act = (kind: "cancelConnection" | "endConnection", id: number) =>
     void runAct(store, connection, { kind, id }).then((outcome) => {

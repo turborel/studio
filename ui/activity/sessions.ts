@@ -24,10 +24,6 @@ export const NO_STATEMENT_IDLE =
   "its statement is not known: the server tells a session's statement only while it runs, and this one is idle in its transaction";
 /** Said where a running session's statement was not read. */
 export const NO_STATEMENT = "its statement was not read";
-/** Said of a running statement's progress, of a server that does not tell it. */
-export const NEEDS_NEWER_SERVER =
-  "Needs a newer server: this server does not tell a running statement's progress, the rows it has read against its plan's estimate, nor of a query spread over several nodes, on each node.";
-
 /** `ms` milliseconds in words: seconds, minutes and seconds, or hours and minutes. */
 export function duration(ms: number): string {
   if (ms < MINUTE_MS) {

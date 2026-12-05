@@ -74,8 +74,14 @@ export interface Standing {
   readonly createRole: boolean;
   /** Whether the role MONITOR is applicable to it. */
   readonly monitor: boolean;
-  /** Whether a role BACKUP is applicable to it, on a server that has one. */
+  /** Whether the role BACKUP is applicable to it. */
   readonly backup: boolean;
+  /** Whether the role USER_ADMIN is applicable to it: it manages the users it reaches (RULES.md D87). */
+  readonly userAdmin: boolean;
+  /** Whether the role OPERATOR is applicable to it: it runs the database for its owner (RULES.md D87). */
+  readonly operator: boolean;
+  /** Whether the role REPLICATION_ADMIN is applicable to it (RULES.md D87). */
+  readonly replicationAdmin: boolean;
   /** The roles it may grant, revoke and drop, by name, in order. */
   readonly administers: readonly string[];
   /** The session's current role, the one SET ROLE set, or null. */
