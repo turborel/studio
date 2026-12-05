@@ -11,6 +11,13 @@ use crate::screenshots::scene::Scene;
 /// of the hot tables has counted them: a minute.
 #[cfg(unix)]
 const HOT_TRIES: u32 = 30;
+/// A statement that runs long enough to be seen running, its scans each
+/// counting the rows they read: the demo's orders joined four times over.
+#[cfg(unix)]
+const SLOW: &str = "SELECT COUNT(*) FROM DEMO.ORDERS A, DEMO.ORDERS B, DEMO.ORDERS C, DEMO.ORDERS D WHERE A.ID + B.ID + C.ID + D.ID >= 0";
+/// The frames of the slow statement's progress, a second or so apart.
+#[cfg(unix)]
+const PROGRESS_FRAMES: u32 = 4;
 /// The monitor.
 #[cfg(unix)]
 const MONITOR: &str = "[role=\"region\"][aria-label=\"Monitor\"]";
@@ -73,7 +80,13 @@ fn activity_shots(scene: &Scene<'_>) -> Result<()> {
     let Some(server) = scene.server else { return Ok(()) };
     monitor_tab(scene, "Activity", ".activity-controls")?;
     scene.click_text(&format!("{MONITOR} .activity-controls button"), "Record Activity")?;
-    scene.click_text(&format!("{MONITOR} section[aria-label=\"Hot tables and indexes\"] button"), "By Table")?;
+    let heat = format!("{MONITOR} section[aria-label=\"Hot tables and indexes\"]");
+    scene.session.wait_for(&format!("{heat} button"))?;
+    shown_at_top(scene, &heat)?;
+    let mut film = scene.film(Some(scene.area(MONITOR)?));
+    film.frame(100)?;
+    scene.click_text(&format!("{heat} button"), "By Table")?;
+    film.frame(100)?;
     // The first reading of the tables is where their counts begin, and
     // each later one, 5 seconds on, counts what was done since: the scans
     // go on until a reading has counted them.
@@ -89,11 +102,46 @@ fn activity_shots(scene: &Scene<'_>) -> Result<()> {
         std::thread::sleep(std::time::Duration::from_secs(2));
     }
     scene.session.wait_for(&hot)?;
-    let heat = format!("{MONITOR} section[aria-label=\"Hot tables and indexes\"]");
     shown_at_top(scene, &heat)?;
     scene.save_part("activity-hot-tables", &heat)?;
+    film.frame(300)?;
+    film.write("activity-hot-tables", None)?;
+    progress_shots(scene, server)?;
     scene.click_text(&format!("{MONITOR} .activity-controls button"), "Stop Recording")?;
     monitor_tab(scene, "Sessions", "ul[aria-label=\"Waits\"]")
+}
+
+/// A statement seeded to run long, a join of the demo's 240 orders four
+/// times over, so its steps count their rows: how far it has gone filmed
+/// as the long statements show it each second, then cancelled by the
+/// row's Cancel Statement (RULES.md D86).
+#[cfg(unix)]
+fn progress_shots(scene: &Scene<'_>, server: &crate::screenshots::server::DemoServer) -> Result<()> {
+    let mut slow = server.connect("DEMO")?;
+    let running = std::thread::Builder::new()
+        .name("screenshots-slow".to_owned())
+        .spawn(move || {
+            // Cancelled by the scene, so its failure is the one expected.
+            let _ = slow.query(SLOW);
+        })
+        .map_err(|e| crate::error::Error(format!("the slow statement: {e}")))?;
+    let long = format!("{MONITOR} table[aria-label=\"Statements running long\"]");
+    let shown = scene.wait_text(&long, "SeqScan").and_then(|()| shown_at_top(scene, &long)).and_then(|()| {
+        let mut film = scene.film(Some(scene.area(MONITOR)?));
+        for _ in 0..PROGRESS_FRAMES {
+            film.frame(120)?;
+            std::thread::sleep(std::time::Duration::from_millis(1200));
+        }
+        scene.until(
+            "const r = [...document.querySelectorAll('table[aria-label=\"Statements running long\"] tr')].find((r) => r.textContent.includes('ORDERS A')); const b = r?.querySelector('button'); if (!b) return false; b.click(); return true;",
+            "the slow statement has no Cancel Statement",
+        )?;
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        film.frame(250)?;
+        film.write("activity-progress", None)
+    });
+    let _ = running.join(); // It ends as it is cancelled, whatever the scene's own failure.
+    shown
 }
 
 /// The element `selector` finds scrolled to the top of its panel, so its
