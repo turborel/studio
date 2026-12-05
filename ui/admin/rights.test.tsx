@@ -127,6 +127,39 @@ describe("a user's standing", () => {
     ]);
   });
 
+  it("shows the server's refusal of a menu's act, as of a user statement inside a transaction [DESIGN] D57 [RULE] R-ERR-2", async () => {
+    const asked = catalogBackend({
+      admin_act: () =>
+        refused({
+          sqlcode: -917,
+          sqlstate: "25000",
+          message: "a user statement runs outside a transaction: commit or roll back first",
+          rule: null,
+          position: null,
+          active: true,
+          diagnostics: null,
+        }),
+    });
+    const store = await opened();
+    act(() => {
+      store.update((now) => ({
+        ...now,
+        catalogs: {
+          ...now.catalogs,
+          1: {
+            ...(now.catalogs[1] ?? EMPTY_CATALOG),
+            security: { users: [ERIN], roles: [], enabled: [], administrable: [], future: [] },
+          },
+        },
+      }));
+    });
+    entry(accountMenu(store, 1, { kind: "user", name: "ERIN" }), "Stop Logging Statements").run?.();
+    await settle();
+    expect(asked.some((a) => a.command === "admin_act")).toBe(true);
+    expect(store.current().error).toMatchObject({ sqlstate: "25000", sqlcode: -917 });
+    expect(store.current().error?.message).toMatch(/commit or roll back first/u);
+  });
+
   it("gives a holder of USER_ADMIN the users it manages, but not protection, the owner's alone [DESIGN] D87 [DOC operator/05-users.md Managing users without the owner]", async () => {
     const { store } = await as({ ...NONE, userAdmin: true });
     const dave = accountMenu(store, 1, { kind: "user", name: "DAVE" });

@@ -26,6 +26,11 @@ fn of_ann(scene: &Scene<'_>, item: &str, said: &str) -> Result<()> {
 /// ANN protected, logged and its certificates cut off, each filmed, then
 /// each undone; on the demo server's connection, the active one.
 pub fn user_shots(scene: &Scene<'_>, server: &DemoServer) -> Result<()> {
+    // The acts of users, copies and groups run outside a transaction, so
+    // the connection commits each statement, the explorer's reads among
+    // them ([DOC operator/09-replication.md Serving]).
+    scene.new_worksheet()?;
+    scene.autocommit(true)?;
     scene.open_rows(&["Users and Roles", "ANN"])?;
     scene.select_row("ANN")?;
     scene.session.wait_for(ABOUT)?;

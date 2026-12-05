@@ -150,6 +150,7 @@ describe("an act of administration", () => {
     expect(await runAct(store, 1, { kind: "createRole", name: "R" })).toEqual({
       kind: "failed",
       why: "the role exists",
+      error: { sqlcode: -103, sqlstate: "42000", message: "the role exists" },
     });
     expect(calls).toBe(5);
   });

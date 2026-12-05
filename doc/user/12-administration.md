@@ -442,6 +442,11 @@ began and ended, its SQLSTATE and its rows; **Show Statement Log…** shows
 them, the latest first, each text as it was sent. The owner sees every
 user's log, a holder of USER_ADMIN those of the users it manages.
 
+Each of these acts, as every act of users, is a statement the server
+runs outside a transaction: with one open, it is refused with SQLSTATE
+25000, and Studio shows the refusal. Commit or roll back first, or turn
+**Autocommit** on.
+
 **Refuse Certificates Issued Before Now** stops the user's certificates
 issued so far from signing it in, as after a key is lost; certificates
 issued after go on. **Refuse No Certificates** takes that away.

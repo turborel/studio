@@ -19,7 +19,7 @@ import type { MenuEntry, MenuItem } from "../shell/ContextMenu";
 import { lockedEntry } from "../shell/Locked";
 import { show } from "../state/actions";
 import type { Store } from "../state/store";
-import { runAct } from "./admin";
+import { runFromMenu } from "./admin";
 import type { SecurityForm } from "./SecurityDialog";
 import { type Need, withheld } from "./standing";
 
@@ -82,7 +82,7 @@ export function userMenu(store: Store, connection: number, name: string): MenuIt
   const shown = store.current().catalogs[connection]?.security?.users.find((u) => u.name === name);
   const mayCreate = shown?.createRole === true;
   const pinned = shown?.pinned === true;
-  const run = (act: Act) => () => void runAct(store, connection, act);
+  const run = (act: Act) => () => void runFromMenu(store, connection, act);
   return acts(store, [
     offered(
       store,
@@ -192,7 +192,7 @@ export function roleMenu(store: Store, connection: number, name: string): MenuIt
         label: "Drop Role",
         icon: "remove",
         destructive: true,
-        run: () => void runAct(store, connection, { kind: "dropRole", name: role, cascade: false }),
+        run: () => void runFromMenu(store, connection, { kind: "dropRole", name: role, cascade: false }),
       },
       name,
     ),

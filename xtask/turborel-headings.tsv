@@ -37,6 +37,7 @@ operator/03-databases.md	A database's directory
 operator/03-databases.md	Recovery after a crash
 operator/03-databases.md	Checkpoints
 operator/04-settings.md	SET DATABASE
+operator/05-users.md	Certificates
 operator/05-users.md	How a user signs in
 operator/05-users.md	Certificates issued before a time
 operator/05-users.md	Managing users without the owner
@@ -45,6 +46,7 @@ operator/05-users.md	Running the database without the owner
 operator/05-users.md	Protected users
 operator/05-users.md	Pinned users
 operator/05-users.md	A user's log of statements
+operator/09-replication.md	Serving
 operator/09-replication.md	Making a running database a group
 operator/09-replication.md	Where a recovery stands
 operator/10-backups.md	Where backups may go
