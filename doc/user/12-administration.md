@@ -317,6 +317,9 @@ and reconnect once it serves, a login meanwhile refused with SQLSTATE
 08T02 and tried again within the connect timeout
 ([Making a running database a group](https://github.com/turborel/turborel/blob/main/doc/operator/09-replication.md#making-a-running-database-a-group)).
 
+![The monitor's Replication of the demo server: its node in no cluster, two members named under Make it a group of replicas, and Make Group asking first as every session will end](../images/replication-group-light.gif#gh-light-mode-only)
+![The monitor's Replication of the demo server: its node in no cluster, two members named under Make it a group of replicas, and Make Group asking first as every session will end](../images/replication-group-dark.gif#gh-dark-mode-only)
+
 ### Where backups may go, and copies
 
 ![The monitor's Backups of the demo server: where backups may go, as the node sets no BACKUP.TARGETS, and its copies, of which there are none, with Make a copy](../images/monitor-backups-light.png#gh-light-mode-only)
@@ -340,6 +343,9 @@ DATABASE COPY, which drops every page of its own, and asks first. Each
 is the database's owner's, or OPERATOR's. A database kept in no store
 has no copies, and the server refuses one
 ([Stores and Copies](https://github.com/turborel/turborel/blob/main/doc/operator/12-stores.md)).
+
+![The monitor's Backups of the demo server: a copy made at copies/before_sale, listed under Copies, then dropped, its question answered](../images/database-copies-light.gif#gh-light-mode-only)
+![The monitor's Backups of the demo server: a copy made at copies/before_sale, listed under Copies, then dropped, its question answered](../images/database-copies-dark.gif#gh-dark-mode-only)
 
 ### Ending and cancelling a session
 
@@ -437,10 +443,16 @@ how it signs in, its certificate cutoff or its protection, nor drops
 it, the owner's among them, so Studio marks those acts "Pinned by the
 node's USERS.PINNED".
 
+![The user ANN's menu: Protect from USER_ADMIN chosen, ANN's details then saying it is protected, then Protect No More](../images/user-protect-light.gif#gh-light-mode-only)
+![The user ANN's menu: Protect from USER_ADMIN chosen, ANN's details then saying it is protected, then Protect No More](../images/user-protect-dark.gif#gh-dark-mode-only)
+
 **Log Statements** keeps each statement the user runs, with when it
 began and ended, its SQLSTATE and its rows; **Show Statement Log…** shows
 them, the latest first, each text as it was sent. The owner sees every
 user's log, a holder of USER_ADMIN those of the users it manages.
+
+![The user ANN's menu: Log Statements chosen, ANN's statements run, and Show Statement Log… listing them, the latest first](../images/user-statement-log-light.gif#gh-light-mode-only)
+![The user ANN's menu: Log Statements chosen, ANN's statements run, and Show Statement Log… listing them, the latest first](../images/user-statement-log-dark.gif#gh-dark-mode-only)
 
 Each of these acts, as every act of users, is a statement the server
 runs outside a transaction: with one open, it is refused with SQLSTATE
@@ -450,6 +462,9 @@ runs outside a transaction: with one open, it is refused with SQLSTATE
 **Refuse Certificates Issued Before Now** stops the user's certificates
 issued so far from signing it in, as after a key is lost; certificates
 issued after go on. **Refuse No Certificates** takes that away.
+
+![The user ANN's menu: Refuse Certificates Issued Before Now chosen, ANN's details then saying those issued before the time are refused, then Refuse No Certificates](../images/user-certificate-cutoff-light.gif#gh-light-mode-only)
+![The user ANN's menu: Refuse Certificates Issued Before Now chosen, ANN's details then saying those issued before the time are refused, then Refuse No Certificates](../images/user-certificate-cutoff-dark.gif#gh-dark-mode-only)
 
 ### Privileges on all or future objects
 
