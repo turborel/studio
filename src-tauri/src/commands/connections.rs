@@ -10,6 +10,7 @@
 use std::sync::Arc;
 
 use tauri::State;
+use turborel_studio_core::connections::identity;
 use turborel_studio_core::connections::manager::{ConnectionManager, Opened, RunAnswer, ThreadInfo};
 use turborel_studio_core::connections::outcome::ResultId;
 use turborel_studio_core::connections::pages::Page;
@@ -65,10 +66,20 @@ pub(crate) async fn close_connection(studio: State<'_, Studio>, connection: Conn
     .await
 }
 
-/// Connects a connection again, by the settings it was made by.
+/// Connects a connection again, by the settings it was made by: each
+/// client identity a credential helper gave that is due asked of it again
+/// first, so the connection presents one that holds (RULES.md D85).
 #[tauri::command]
 pub(crate) async fn reconnect(studio: State<'_, Studio>, connection: ConnectionId) -> Result<SessionState> {
-    blocking(&studio, move |m| m.reconnect(connection)).await
+    let helpers = Arc::clone(&studio.helpers);
+    blocking(&studio, move |m| {
+        let now = identity::unix(std::time::SystemTime::now());
+        // A helper that fails leaves its identity as it was; its failure is
+        // the one told if the connection then fails too.
+        let failed = helpers.renew_due(now, |c| identity::run_helper(c, identity::HELPER_WITHIN));
+        m.reconnect(connection).map_err(|e| failed.into_iter().next().unwrap_or(e))
+    })
+    .await
 }
 
 /// Cancels the statement a connection runs.

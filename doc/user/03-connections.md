@@ -46,8 +46,8 @@ are in groups:
 | | Load balance | `disable`, or `random` to try the hosts in an order drawn for each connection |
 | | Connect timeout | whole seconds each step of connecting waits; 0 for no limit |
 
-![The New Connection dialog: its name, folder, environment and colour, and a server's URI, hosts, port, user and password](../images/connection-dialog-light.png#gh-light-mode-only)
-![The New Connection dialog: its name, folder, environment and colour, and a server's URI, hosts, port, user and password](../images/connection-dialog-dark.png#gh-dark-mode-only)
+![The New Connection dialog: its name, folder, environment and colour, and a server's URI, hosts, port, user, database, role and password](../images/connection-dialog-light.png#gh-light-mode-only)
+![The New Connection dialog: its name, folder, environment and colour, and a server's URI, hosts, port, user, database, role and password](../images/connection-dialog-dark.png#gh-dark-mode-only)
 
 ![The New Connection dialog: the database SALES and the role AUDITORS typed into Database and Role](../images/connection-database-role-light.gif#gh-light-mode-only)
 ![The New Connection dialog: the database SALES and the role AUDITORS typed into Database and Role](../images/connection-database-role-dark.gif#gh-dark-mode-only)
@@ -112,8 +112,8 @@ trusted. A connection to a host that is a path, a Unix socket, or a
 named pipe on Windows, uses no TLS, as only its machine reaches it, and
 settings that name such hosts alone need no authorities.
 
-![The New Connection dialog with its TLS part open: the TLS mode verify-full, the authorities, client certificate and key, and the server name db.example](../images/connection-tls-light.png#gh-light-mode-only)
-![The New Connection dialog with its TLS part open: the TLS mode verify-full, the authorities, client certificate and key, and the server name db.example](../images/connection-tls-dark.png#gh-dark-mode-only)
+![The New Connection dialog with its TLS part open: the TLS mode verify-full, the authorities, client certificate and key, where the client certificate comes from, and the server name db.example](../images/connection-tls-light.png#gh-light-mode-only)
+![The New Connection dialog with its TLS part open: the TLS mode verify-full, the authorities, client certificate and key, where the client certificate comes from, and the server name db.example](../images/connection-tls-dark.png#gh-dark-mode-only)
 
 A mode of `prefer` or `disable` may connect over plain TCP. A password
 is never sent so: such a connection is refused before anything is sent
@@ -127,6 +127,48 @@ if one is named, or else is trusted, as a server does of a client of its
 own machine only if its setting SERVER.TRUST_LOCAL is ON. A certificate
 signs in only a user who signs in by certificate; one who signs in by
 password alone is refused it (SQLSTATE 28000).
+
+### A certificate held in memory
+
+**Client certificate from**, in the TLS part, says where a saved
+connection's client certificate and key come from:
+
+- **The files named above**, Client certificate and Client key, read as
+  each connection is made;
+- **Kept in the keychain:** **Import from Files…** chooses the
+  certificate, then its key, checks they belong together, and keeps them
+  in the keychain, as a password is kept; no copy is written. The dialog
+  shows the certificate's subject and when it ends, as `CN=ann, valid
+  until 2027-06-30 23:59:59 UTC`. **Forget** removes it;
+- **A credential helper:** a command Studio runs as the connection is
+  made, with no shell, as `db-credentials --role reader`. It prints
+  JSON:
+
+```json
+{
+  "user": "ANN",
+  "certificate": "-----BEGIN CERTIFICATE-----\n…",
+  "key": "-----BEGIN PRIVATE KEY-----\n…",
+  "url": "turborel://db.example/sales",
+  "expires": "2026-12-05T18:00:00Z"
+}
+```
+
+`certificate` and `key` are PEM; `user`, `url` and `expires` may be left
+out. `url` is a connection URI and `user` the user, each taken over the
+connection's own; `expires` is RFC 3339 in UTC, or seconds since 1970.
+The helper has 30 seconds to answer. One that fails is told by how it
+ended and the first line it wrote to its error output, which must hold
+no secret. Studio keeps the certificate in memory until a minute before
+it expires, then runs the helper again as a connection of it is made or
+reconnected; nothing of it is written. A connection's link never names a
+helper.
+
+![The TLS part of the saved connection Demo server by certificate: Client certificate from set to the keychain, a certificate and its key imported from files, and CN=CERTIFIED and when it ends shown](../images/identity-keychain-light.gif#gh-light-mode-only)
+![The TLS part of the saved connection Demo server by certificate: Client certificate from set to the keychain, a certificate and its key imported from files, and CN=CERTIFIED and when it ends shown](../images/identity-keychain-dark.gif#gh-dark-mode-only)
+
+![The saved connection Demo server by certificate: its client certificate given by a credential helper that prints a JSON file, the connection made by it, and Last given: CN=CERTIFIED shown when the dialog is opened again](../images/identity-helper-light.gif#gh-light-mode-only)
+![The saved connection Demo server by certificate: its client certificate given by a credential helper that prints a JSON file, the connection made by it, and Last given: CN=CERTIFIED shown when the dialog is opened again](../images/identity-helper-dark.gif#gh-dark-mode-only)
 
 ## Passwords and the keychain
 

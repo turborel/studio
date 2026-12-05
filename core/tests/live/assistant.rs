@@ -51,6 +51,7 @@ fn saved(live: &Live) -> SavedConnection {
         favourites: Vec::new(),
         embedded: None,
         workspace_view: None,
+        identity: None,
     }
 }
 

@@ -174,12 +174,7 @@ impl ConnectionManager {
         password: Option<&Secret>,
         variable: impl Fn(&str) -> Option<String>,
     ) -> Result<Opened> {
-        let mut settings = spec.resolve(password, variable)?;
-        settings.key_cache = self.key_cache.clone();
-        let id = self.next_id();
-        let (handle, session) = self.start(id, settings, self.policy.guards(guards))?;
-        self.handles().insert(id, handle);
-        Ok(Opened { connection: id, session, told: None })
+        self.open_presenting((spec, guards), password, None, variable)
     }
 
     /// A new connection's number.
@@ -595,6 +590,7 @@ mod debugging;
 mod embedded;
 mod ending;
 mod managed;
+mod presenting;
 pub mod scripts;
 pub mod sqlfile;
 pub mod watch;

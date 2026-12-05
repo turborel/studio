@@ -124,6 +124,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D82 | What the window offers follows the session's standing: read of the server at connect and after SET ROLE, never a security boundary of its own |
 | D83 | Workspace views: Developer, Analyst, Administrator and Custom, chosen per connection or as a default, never changing rights |
 | D84 | A managed policy: features locked off for everyone on a machine, deployed the platform's way, read-only to the user |
+| D85 | A client certificate held in memory: kept in the keychain, or given for a time by a credential helper, never written to a file |
 
 ---
 
@@ -148,6 +149,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `core/src/assistant/` | the assistant: its settings, policies and guard rails, wire formats, tools, turns and conversations (D55) |
 | `core/src/links.rs` | the links Studio is opened by, read by their action: an invitation's or a connection's (D66, D75) |
 | `core/src/connections/link.rs` | a connection's link read, of what a link may carry (D75) |
+| `core/src/connections/identity.rs`, `identity/` | a client certificate held in memory: of the keychain, of a credential helper, and kept until due (D85) |
 | `core/src/live/` | Live Sessions in the backend: their settings, the workspace filtered, the log and the sessions (D56) |
 | `core/src/activity.rs`, `activity/` | activity: its probes of the server, the flight recorder, and its files (D76); who blocks whom, and the database's clock read (D77) |
 | `core/src/activity/heat.rs`, `alerts.rs` | activity's hot indexes and tables, and its slower statements (D78) |
@@ -1625,7 +1627,11 @@ The review checklist:
   live tests' does (R-TEST-8), a demo server of the same statements, on
   a Unix socket its demo user is trusted on, so no password is made or
   kept, for the scenes of a server: its status, and the monitor of a
-  session waiting on a lock another of this program's holds. The
+  session waiting on a lock another of this program's holds. Its TLS is
+  of an authority, certificates and keys OpenSSL makes as it starts,
+  worth nothing past the run, and its user CERTIFIED signs in by a
+  certificate of that authority alone, so a client certificate held in
+  memory is pictured signing in. The
   assistant asks core's mock model, never a real one; a Live Sessions'
   viewer is this program, through Studio's own guest; the files a scene
   opens are of `xtask/screenshots/`, chosen in the platform's dialog by
@@ -2565,6 +2571,44 @@ The review checklist:
   passed or not.
 - *Why:* a team decides what its machines offer, whatever a database
   grants each person.
+
+#### D85. A client certificate held in memory: kept in the keychain, or given for a time by a credential helper, never written to a file
+
+- **What:** turborel-client presents a certificate chain and key held in
+  memory, `Credentials` of an `Identity`, in place of the files
+  `tls_certificate` and `tls_key` name
+  (`[CLIENT A certificate held in memory]`). A saved connection's
+  **Client certificate from** says where its are: the files named, the
+  keychain, or a credential helper (`IdentitySource`, kept in the saved
+  connection, never a secret).
+- **The keychain:** **Import from Files…** of a saved connection chooses
+  the chain, then the key, in the platform's dialogs (D34), each at most
+  64 KiB, checks them to be one identity, and keeps them together as one
+  secret under the connection's key and `:identity`; Studio writes no
+  copy. **Forget** removes it, and so does deleting the connection.
+- **A credential helper:** a command, split as a shell splits words but
+  run with no shell, its input empty, as the connection is made. It
+  prints JSON of `certificate` and `key`, PEM, and may give `user`, `url`,
+  a connection URI, and `expires`, RFC 3339 in UTC or seconds from the
+  Unix epoch. It is given 30 seconds and 64 KiB; one that fails is told
+  by its exit and the first line of its error output, which must hold no
+  secret; its answer is never logged or quoted. Its user and URI are
+  taken over the connection's own.
+- **Kept until due:** a helper's identity is kept in memory, by its
+  command, until a minute before the sooner of its `expires` and its
+  certificate's last second; then the helper is run again as the next
+  connection of it is made, or one is reconnected, and the kept
+  `Credentials` replaced in place, so a connection made again, or beside
+  it, presents the new one (`[CLIENT Replacing credentials]`). Nothing of
+  it outlives Studio.
+- **Shown:** the certificate's subject and the second it ends
+  (`[CLIENT What the certificate says]`), never the key. A certificate
+  expired is refused by turborel-client before it connects, 08001.
+- **Never from a link:** a link carries no command, file or secret
+  (D75), so a helper is only one the user named in the dialog.
+- *Why:* a key read from a file stays on disk; one in the keychain is
+  kept as passwords are (R-SEC-1), and a short-lived certificate from an
+  organisation's own issuer needs no file at all.
 
 ---
 

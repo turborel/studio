@@ -3,6 +3,7 @@
 //! their results paged, and the session's standing.
 
 pub mod cells;
+pub mod identity;
 pub mod imports;
 pub mod link;
 pub mod manager;

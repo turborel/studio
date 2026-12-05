@@ -33,6 +33,8 @@ pub const MAX_FAVOURITES: usize = 500;
 pub const MAX_RECENT: usize = 10;
 /// The prefix of a saved connection's key in the keychain.
 const KEY_PREFIX: &str = "connection:";
+/// What follows a connection's key, of its client identity's.
+const IDENTITY_SUFFIX: &str = ":identity";
 
 /// The environment a connection is of, which sets its guards and colour.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -83,6 +85,11 @@ pub struct SavedConnection {
     /// of its own (RULES.md D83).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub workspace_view: Option<WorkspaceView>,
+    /// Where its client certificate and key come from, when not from the
+    /// files its settings name: the keychain, or a credential helper
+    /// (RULES.md D85).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub identity: Option<crate::connections::identity::IdentitySource>,
 }
 
 /// An embedded database a saved connection opens: its directory, and
@@ -182,6 +189,12 @@ fn key(id: &str) -> String {
     format!("{KEY_PREFIX}{id}")
 }
 
+/// The keychain's key of the client identity of the connection `id`: its
+/// certificate chain and key, kept together (RULES.md D85).
+fn identity_key(id: &str) -> String {
+    format!("{KEY_PREFIX}{id}{IDENTITY_SUFFIX}")
+}
+
 /// A new connection's identifier: 16 random octets, in hexadecimal.
 fn new_id() -> Result<String> {
     let mut bytes = [0_u8; 16];
@@ -235,6 +248,9 @@ impl SavedConnection {
         }
         if let Some(view) = &self.workspace_view {
             view.validate()?;
+        }
+        if let Some(crate::connections::identity::IdentitySource::Helper { command }) = &self.identity {
+            crate::connections::identity::words(command)?;
         }
         if let Some(embedded) = &self.embedded {
             if embedded.directory.as_os_str().is_empty() {
@@ -296,6 +312,30 @@ impl SavedConnections {
         self.secrets.get(&key(id))
     }
 
+    /// The client identity kept in the keychain of connection `id`, its
+    /// chain and key in PEM, for the backend alone (RULES.md D85).
+    ///
+    /// # Errors
+    ///
+    /// The keychain's.
+    pub fn identity(&self, id: &str) -> Result<Option<Secret>> {
+        self.secrets.get(&identity_key(id))
+    }
+
+    /// Keeps `pem`, a chain and its key, as connection `id`'s client
+    /// identity, or forgets the one kept if none is given.
+    ///
+    /// # Errors
+    ///
+    /// SQLCODE -910 of an unknown connection; the keychain's.
+    pub fn keep_identity(&self, id: &str, pem: Option<&Secret>) -> Result<()> {
+        self.get(id)?;
+        match pem {
+            Some(pem) => self.secrets.set(&identity_key(id), pem),
+            None => self.secrets.delete(&identity_key(id)),
+        }
+    }
+
     /// Saves `connection`, new if its identifier is empty, its password as
     /// `password` says; gives it as saved.
     ///
@@ -344,6 +384,7 @@ impl SavedConnections {
         }
         document.recent.retain(|r| r != id);
         self.secrets.delete(&key(id))?;
+        self.secrets.delete(&identity_key(id))?;
         store::write(&self.path, &document)
     }
 

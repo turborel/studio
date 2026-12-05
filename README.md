@@ -108,8 +108,9 @@ person who works with the database one window for it:
 It runs on Linux, macOS and Windows, built with Tauri: a Rust backend
 over turborel-client and the `turborel` crate, and a front end in
 TypeScript and React. Passwords
-and keys stay in the operating system's keychain, and the webview never
-sees them ([SECURITY.md](SECURITY.md)).
+and keys, a client certificate's among them, stay in the operating
+system's keychain, or come for a time from a credential helper, and the
+webview never sees them ([SECURITY.md](SECURITY.md)).
 
 Studio is built in milestones, M0 to M12. [CONFORMANCE.md](CONFORMANCE.md)
 says what it supports of Turborel, row by row, and [TODO.md](TODO.md)

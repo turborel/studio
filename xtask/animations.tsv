@@ -6,6 +6,8 @@
 # with its scene, in the change that adds it.
 doc/user/03-connections.md	connecting	connecting to a saved connection, its catalog filling
 doc/user/03-connections.md	connection-database-role	a connection's database and role
+doc/user/03-connections.md	identity-keychain	a client certificate imported into the keychain
+doc/user/03-connections.md	identity-helper	a client certificate given by a credential helper
 doc/user/04-explorer.md	script-as	a table scripted to a worksheet by its context menu
 doc/user/05-worksheets.md	completion	completion offered and taken
 doc/user/05-worksheets.md	plan	a query explained and analyzed, its plan drawn

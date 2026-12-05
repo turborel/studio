@@ -32,6 +32,35 @@ export interface SavedConnection {
   readonly embedded?: SavedEmbedded | null;
   /** Its own workspace view, in place of the settings' default (RULES.md D83). */
   readonly workspaceView?: WorkspaceView | null;
+  /** Where its client certificate and key come from, when not from files (RULES.md D85). */
+  readonly identity?: IdentitySource | null;
+}
+
+/** Where a client certificate and key held in memory come from: the keychain, or a credential helper's command. */
+export type IdentitySource = { readonly from: "keychain" } | { readonly from: "helper"; readonly command: string };
+
+/** What a client certificate held in memory says: never its key. */
+export interface IdentityView {
+  readonly subject: string;
+  readonly commonName: string | null;
+  readonly notBefore: string;
+  readonly notAfter: string;
+  readonly notAfterUnix: number;
+}
+
+/** Imports a client certificate and key, chosen in the platform's dialogs, into the keychain as `id`'s: what it says, or null if closed. */
+export function importClientIdentity(id: string): Promise<IdentityView | null> {
+  return invoke<IdentityView | null>("import_client_identity", { id });
+}
+
+/** Forgets the client certificate the keychain keeps of `id`. */
+export async function forgetClientIdentity(id: string): Promise<void> {
+  await invoke("forget_client_identity", { id });
+}
+
+/** What the client certificate held in memory of `id` says, if it has one. */
+export function clientIdentity(id: string): Promise<IdentityView | null> {
+  return invoke<IdentityView | null>("client_identity", { id });
 }
 
 /** A saved connection, and whether its password is in the keychain. */

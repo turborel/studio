@@ -10,6 +10,7 @@
 use std::sync::Arc;
 
 use tauri::State;
+use turborel_studio_core::connections::identity;
 use turborel_studio_core::connections::manager::Opened;
 use turborel_studio_core::error::{Result, StudioError};
 use turborel_studio_core::guard::policy::Guards;
@@ -66,11 +67,13 @@ pub(crate) async fn delete_saved_connection(studio: State<'_, Studio>, id: Strin
 }
 
 /// Opens a saved connection: by its settings, proving the password given,
-/// else the one the keychain keeps; or the embedded database it names,
-/// opened, never made; its guards its environment's.
+/// else the one the keychain keeps, presenting the client certificate the
+/// keychain keeps or its credential helper gives (RULES.md D85); or the
+/// embedded database it names, opened, never made; its guards its
+/// environment's.
 #[tauri::command]
 pub(crate) async fn open_saved_connection(studio: State<'_, Studio>, id: String, password: Option<String>) -> Result<Opened> {
-    let (saved, manager) = (Arc::clone(&studio.saved), Arc::clone(&studio.connections));
+    let (saved, manager, helpers) = (Arc::clone(&studio.saved), Arc::clone(&studio.connections), Arc::clone(&studio.helpers));
     tauri::async_runtime::spawn_blocking(move || {
         let connection = saved.get(&id)?;
         let guards = Guards { environment: connection.environment, read_only: connection.read_only, locked: false };
@@ -83,7 +86,10 @@ pub(crate) async fn open_saved_connection(studio: State<'_, Studio>, id: String,
             Some(text) => Some(Secret::new(text)),
             None => saved.password(&id)?,
         };
-        let opened = manager.open((&connection.spec, guards), password.as_ref(), environment)?;
+        let now = identity::unix(std::time::SystemTime::now());
+        let (spec, credentials) =
+            identity::presenting((&saved, &helpers), &connection, now, |c| identity::run_helper(c, identity::HELPER_WITHIN))?;
+        let opened = manager.open_presenting((&spec, guards), password.as_ref(), credentials, environment)?;
         saved.used(&id)?;
         Ok(opened)
     })

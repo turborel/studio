@@ -20,6 +20,8 @@ mod desktop;
 mod editing;
 mod explorer;
 mod film;
+#[cfg(unix)]
+mod identity;
 mod live;
 mod modeling;
 mod results;
@@ -37,7 +39,7 @@ use turborel_studio_core::assistant::mock::MockModel;
 use crate::command::{root, say};
 use crate::error::{Error, Result, fail};
 use crate::images::write_png;
-use crate::screenshots::connections::{DEMO_NAME, SERVER_NAME};
+use crate::screenshots::connections::DEMO_NAME;
 use crate::screenshots::scene::Scene;
 use crate::webdriver::{Driver, config};
 
@@ -89,6 +91,9 @@ fn demo_database(dir: &Path) -> Result<()> {
     db.close().map_err(failed)
 }
 
+/// A saved connection's id, name and spec.
+type Saved = (&'static str, &'static str, serde_json::Value);
+
 /// A saved connection of `id` and `name`, of `spec` and `embedded`.
 fn saved(id: &str, name: &str, spec: &serde_json::Value, embedded: Option<serde_json::Value>) -> serde_json::Value {
     let mut connection = serde_json::json!({
@@ -103,10 +108,10 @@ fn saved(id: &str, name: &str, spec: &serde_json::Value, embedded: Option<serde_
 
 /// Writes the app data of `home`: the settings of `theme`; the demo
 /// database, of the folder `demo`, saved as a connection, and the demo
-/// server, of the socket `socket`, if one runs; Live Sessions on, under
+/// server's, `servers`, each its id, name and spec, if one runs; Live Sessions on, under
 /// the demo presenter's name, a column masked and each session recorded;
 /// and the assistant on, of the scenes' model at `model`.
-fn app_data(home: &Path, theme: &str, demo: &Path, (socket, model): (Option<&Path>, &str)) -> Result<PathBuf> {
+fn app_data(home: &Path, theme: &str, demo: &Path, (servers, model): (&[Saved], &str)) -> Result<PathBuf> {
     let dir = config(home);
     std::fs::create_dir_all(&dir).map_err(|e| Error(format!("{}: {e}", dir.display())))?;
     let settings = serde_json::json!({"format": 1, "theme": theme});
@@ -117,9 +122,8 @@ fn app_data(home: &Path, theme: &str, demo: &Path, (socket, model): (Option<&Pat
     });
     let embedded = serde_json::json!({"directory": demo.display().to_string(), "keys": null, "checksumKey": null, "pluginDirectories": null, "user": null});
     let mut connections = vec![saved("0d3e40c5a1b2c3d4e5f60718293a4b5c", DEMO_NAME, &serde_json::json!({}), Some(embedded))];
-    if let Some(socket) = socket {
-        let spec = serde_json::json!({"host": socket.display().to_string(), "user": DEMO_USER});
-        connections.push(saved("5e1f2a3b4c5d6e7f8091a2b3c4d5e6f7", SERVER_NAME, &spec, None));
+    for (id, name, spec) in servers {
+        connections.push(saved(id, name, spec, None));
     }
     let connections = serde_json::json!({"format": 1, "connections": connections, "recent": []});
     for (name, json) in [("settings.json", settings), ("connections.json", connections), ("live-sessions.json", live)] {
@@ -195,7 +199,8 @@ const ASSISTANT: Group = &[
 
 /// Administration: users, and the monitor where a demo server may run.
 #[cfg(unix)]
-const ADMINISTRATION: Group = &[("users", admin::users_scene), ("monitor", admin::monitor_scene)];
+const ADMINISTRATION: Group =
+    &[("users", admin::users_scene), ("client certificate", identity::identity_scene), ("monitor", admin::monitor_scene)];
 /// Administration: users.
 #[cfg(not(unix))]
 const ADMINISTRATION: Group = &[("users", admin::users_scene)];
@@ -286,10 +291,10 @@ fn theme_scenes(run: &Run<'_>, (theme, ports): (&str, (u16, u16))) -> Result<Vec
     say(&format!("==> screenshots: the demo database, {theme}"));
     demo_database(&demo)?;
     #[cfg(unix)]
-    let socket = run.server.map(|s| s.socket.as_path());
+    let servers = run.server.map(|s| s.saved(DEMO_USER, (connections::SERVER_NAME, connections::CERTIFIED_NAME))).unwrap_or_default();
     #[cfg(not(unix))]
-    let socket = None;
-    let config = app_data(&home, theme, &demo, (socket, run.model))?;
+    let servers = Vec::new();
+    let config = app_data(&home, theme, &demo, (&servers, run.model))?;
     let driver = Driver::start(&home, ports)?;
     let link = Mutex::new(None);
     let mut failed = Vec::new();

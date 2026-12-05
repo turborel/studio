@@ -57,9 +57,11 @@ named.
 
 ### What Studio protects
 
-- **Secrets:** database passwords and the assistant's keys. They live in
-  the operating system's keychain alone, and only the Rust backend reads
-  them; the webview sees whether one is saved, never its value.
+- **Secrets:** database passwords, client certificates' keys and the
+  assistant's keys. They live in the operating system's keychain alone,
+  or, of a credential helper's, in Studio's memory until they expire, and
+  only the Rust backend reads them; the webview sees whether one is
+  saved, or a certificate's subject and expiry, never a value.
 - **The database:** from statements the user did not mean to run.
   Statements that destroy ask first everywhere, a production connection
   asks before a statement that writes, and a read-only one begins each
@@ -109,7 +111,8 @@ named.
 ### What Studio trusts
 
 - The operating system, its keychain and the user's account: another
-  program the user runs can read what the user can.
+  program the user runs can read what the user can, and a credential
+  helper the user names runs as the user.
 - The platform's webview and Tauri, which isolate the webview from the
   system and carry its calls to the backend.
 - The certificate authorities the user trusts, or the platform's when the

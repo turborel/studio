@@ -66,6 +66,9 @@ pub struct Studio {
     pub link: std::sync::Mutex<Option<turborel_studio_core::links::LinkOpened>>,
     /// Whether the main window was last told shown (RULES.md D81).
     pub shown: std::sync::Mutex<bool>,
+    /// The client identities credential helpers gave, kept in memory until
+    /// they are due again (RULES.md D85).
+    pub helpers: Arc<turborel_studio_core::connections::identity::Helpers>,
 }
 
 /// Tells the backend's events to the webview.
