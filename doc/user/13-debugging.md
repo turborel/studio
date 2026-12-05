@@ -38,7 +38,7 @@ The session judges a condition itself, each time it comes to the line,
 so one that is not true makes no pause at all. A condition that cannot
 be judged there, as one that names a variable not in scope, pauses the
 session all the same, and the panel says so, with the error: **Paused at
-breakpoint 2: its condition could not be judged here:** and why.
+breakpoint 2, pause 3: its condition could not be judged here:** and why.
 
 The text is the routine's whole definition as it was written, its CREATE
 and all, which the debugger reads of the server, and the lines are
@@ -51,8 +51,9 @@ panel says so and marks no line.
 
 ## When it pauses
 
-At a pause the panel says why, **Paused at breakpoint 1.** or
-**Paused.** at a step's end, and marks the paused line. Below are:
+At a pause the panel says why and which pause it is, **Paused at
+breakpoint 1, pause 1.** or **Paused, pause 2.** at a step's end, and
+marks the paused line. Below are:
 
 - **Call stack:** each frame, the innermost first, as `#1 PROCEDURE
   DEMO.RAISE_PRICES line 4, column 3`. A frame of a routine you hold no

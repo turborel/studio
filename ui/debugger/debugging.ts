@@ -72,13 +72,15 @@ function change(store: Store, debuggerId: number, change: (d: DebugState) => Deb
 /** What `event` says, plainly. */
 export function said(event: DebugEvent): string {
   switch (event.kind) {
-    case "paused":
+    case "paused": {
+      // Each pause is numbered, and a step answers the pause shown by its number.
+      const pause = `pause ${String(event.number)}`;
       if (event.breakpoint === null) {
-        return "Paused.";
+        return `Paused, ${pause}.`;
       }
-      return event.failed === null
-        ? `Paused at breakpoint ${String(event.breakpoint)}.`
-        : `Paused at breakpoint ${String(event.breakpoint)}: its condition could not be judged here: ${event.failed}`;
+      const at = `Paused at breakpoint ${String(event.breakpoint)}, ${pause}`;
+      return event.failed === null ? `${at}.` : `${at}: its condition could not be judged here: ${event.failed}`;
+    }
     case "timedOut":
       return "The pause timed out: past DEBUGGER.PAUSE_TIMEOUT_MS the session went on by itself.";
     case "cancelled":

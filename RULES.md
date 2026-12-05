@@ -2062,7 +2062,8 @@ The review checklist:
 - **Shown:** the call stack, the innermost frame first, a frame its user
   may not debug by its name alone; the chosen frame's parameters,
   variables and cursors, values as the grid writes them.
-- **Numbered pauses:** each pause carries its number, and each step or
+- **Numbered pauses:** each pause carries its number, which the panel
+  says, as "Paused at breakpoint 1, pause 1.", and each step or
   continue names the pause shown, so one sent as a pause ends by itself
   is refused, TBD01, and never lets a later pause go.
 - **Steps:** Continue, Step Into, Step Over, Step Out and Interrupt, the

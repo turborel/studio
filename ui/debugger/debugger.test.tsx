@@ -137,7 +137,7 @@ describe("the routine debugger", () => {
     act(() => {
       heard(store, 7, PAUSED);
     });
-    expect(screen.getByRole("status").textContent).toContain("Paused at breakpoint 1.");
+    expect(screen.getByRole("status").textContent).toContain("Paused at breakpoint 1, pause 1.");
     expect(
       screen.getAllByRole("listitem").find((l) => l.getAttribute("aria-current") === "true")?.textContent,
     ).toContain("UPDATE STAFF");
@@ -202,12 +202,12 @@ describe("the routine debugger", () => {
   });
 
   it("says each event plainly, names each frame, and marks no line where the pause is not where the text says [DESIGN] D73", async () => {
-    expect(said({ kind: "paused", number: 1, breakpoint: null, failed: null, frames: [] })).toBe("Paused.");
+    expect(said({ kind: "paused", number: 1, breakpoint: null, failed: null, frames: [] })).toBe("Paused, pause 1.");
     expect(said({ kind: "paused", number: 2, breakpoint: 3, failed: null, frames: [] })).toBe(
-      "Paused at breakpoint 3.",
+      "Paused at breakpoint 3, pause 2.",
     );
     expect(said({ kind: "paused", number: 2, breakpoint: 3, failed: "NOPE is not in scope", frames: [] })).toBe(
-      "Paused at breakpoint 3: its condition could not be judged here: NOPE is not in scope",
+      "Paused at breakpoint 3, pause 2: its condition could not be judged here: NOPE is not in scope",
     );
     expect(said({ kind: "timedOut" })).toContain("DEBUGGER.PAUSE_TIMEOUT_MS");
     expect(said({ kind: "cancelled" })).toBe("The paused statement was cancelled, and the session went on.");
