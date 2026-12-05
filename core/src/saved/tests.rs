@@ -28,6 +28,7 @@ fn connection(name: &str) -> SavedConnection {
         favourites: Vec::new(),
         embedded: None,
         workspace_view: None,
+        identity: None,
     }
 }
 

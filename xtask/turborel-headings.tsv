@@ -17,6 +17,9 @@ client/04-library-connections.md	The service file
 client/04-library-connections.md	The password file
 client/04-library-connections.md	Several servers
 client/04-library-connections.md	TLS by mode
+client/04-library-connections.md	A certificate held in memory
+client/04-library-connections.md	What the certificate says
+client/04-library-connections.md	Replacing credentials
 client/04-library-connections.md	The SCRAM key cache
 client/05-protocol.md	The end of a connection
 client/05-protocol.md	Query 'Q'

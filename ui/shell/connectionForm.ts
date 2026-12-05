@@ -4,7 +4,7 @@
  * its name; a field left empty is no setting, so the layers below give it.
  */
 import type { ConnectionSpec, Environment } from "../ipc/connections";
-import type { PasswordChange, SavedConnection } from "../ipc/saved";
+import type { IdentitySource, PasswordChange, SavedConnection } from "../ipc/saved";
 import type { WorkspaceView } from "../ipc/preferences";
 
 /** The fields of the dialog, each as typed. */
@@ -22,6 +22,10 @@ export interface ConnectionForm {
   readonly favourites: SavedConnection["favourites"];
   /** Its own workspace view; null to take the default (RULES.md D83). */
   readonly workspaceView: WorkspaceView | null;
+  /** Where its client certificate comes from: the files named, the keychain, or a credential helper (RULES.md D85). */
+  readonly identityFrom: "files" | "keychain" | "helper";
+  /** The credential helper's command. */
+  readonly helperCommand: string;
 }
 
 /** The settings' fields, as the dialog names them. */
@@ -72,6 +76,8 @@ function newForm(): ConnectionForm {
     savePassword: false,
     favourites: [],
     workspaceView: null,
+    identityFrom: "files",
+    helperCommand: "",
   };
 }
 
@@ -92,6 +98,8 @@ export function formOf(saved: SavedConnection | null): ConnectionForm {
     pinned: saved.pinned,
     favourites: saved.favourites,
     workspaceView: saved.workspaceView ?? null,
+    identityFrom: saved.identity?.from ?? "files",
+    helperCommand: saved.identity?.from === "helper" ? saved.identity.command : "",
     spec,
   };
 }
@@ -124,7 +132,20 @@ export function savedOf(form: ConnectionForm): SavedConnection {
     pinned: form.pinned,
     favourites: form.favourites,
     ...(form.workspaceView === null ? {} : { workspaceView: form.workspaceView }),
+    ...(identityOf(form) === null ? {} : { identity: identityOf(form) }),
   };
+}
+
+/** Where `form`'s client certificate comes from, if not from files. */
+function identityOf(form: ConnectionForm): IdentitySource | null {
+  switch (form.identityFrom) {
+    case "files":
+      return null;
+    case "keychain":
+      return { from: "keychain" };
+    case "helper":
+      return { from: "helper", command: form.helperCommand.trim() };
+  }
 }
 
 /** What saving `form` does with its password: saves one typed if asked, else keeps what is saved. */
@@ -137,7 +158,11 @@ export function invalid(form: ConnectionForm): string | null {
   if (form.name.trim() === "") {
     return "A connection needs a name.";
   }
-  if (form.spec.uri.trim() === "" && form.spec.user.trim() === "" && form.spec.service.trim() === "") {
+  if (form.identityFrom === "helper" && form.helperCommand.trim() === "") {
+    return "Name the credential helper's command.";
+  }
+  const helped = form.identityFrom === "helper";
+  if (!helped && form.spec.uri.trim() === "" && form.spec.user.trim() === "" && form.spec.service.trim() === "") {
     return "Give a URI, a user or a service.";
   }
   return null;

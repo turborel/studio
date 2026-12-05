@@ -145,6 +145,7 @@ them.
 | S-CLIENT-26 | What a connection asks for ([CLIENT What a connection asks for]) | the attribute `application`, Turborel Studio | done |
 | S-CLIENT-27 | A connection's role ([CLIENT Several servers]) | the status bar's Replica, from the status SERVER_READ_ONLY | done |
 | S-CLIENT-28 | The database and the role a connection names ([CLIENT Connecting by settings]) | the connection dialog's Database and Role, and a link's database, by its path or `database` | done |
+| S-CLIENT-29 | A certificate held in memory ([CLIENT A certificate held in memory], [CLIENT What the certificate says], [CLIENT Replacing credentials]) | a client certificate and key kept in the keychain, or given by a credential helper, its subject and expiry shown; a helper's renewed before it expires (RULES.md D85) | done |
 
 ## The embedded library
 

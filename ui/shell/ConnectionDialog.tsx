@@ -5,6 +5,7 @@
  * saves, or both. A production connection whose writes the managed
  * policy turns off says so under its guards (D84).
  */
+import { ClientIdentity } from "./ClientIdentity";
 import { ProductionWritesNote } from "./Locked";
 import { type ReactNode, useState } from "react";
 import type { ConnectionSpec, Environment } from "../ipc/connections";
@@ -216,7 +217,7 @@ interface FieldsProps {
 }
 
 /** The fields of TLS and of the rest of turborel-client's settings. */
-function Security({ form, setSpec }: FieldsProps) {
+function Security({ form, setSpec, set }: FieldsProps) {
   const field = (label: string, name: SpecField) => (
     <Field
       label={label}
@@ -249,6 +250,7 @@ function Security({ form, setSpec }: FieldsProps) {
         {field("Trust the platform's authorities (true or false)", "tlsSystemRoots")}
         {field("Client certificate (PEM file)", "tlsCertificate")}
         {field("Client key (PEM file)", "tlsKey")}
+        <ClientIdentity form={form} set={set} />
         {field("Server name", "serverName")}
         {field("Channel binding", "channelBinding")}
       </Group>

@@ -33,6 +33,7 @@ mod connect;
 mod data;
 mod debugging;
 mod guards;
+mod identity;
 mod server;
 mod session;
 mod sessions;
@@ -136,6 +137,7 @@ const TESTS: &[(&str, Test)] = &[
     ("connect_by_service_file", connect::connect_by_service_file),
     ("connect_by_password_file", connect::connect_by_password_file),
     ("connect_by_certificate", connect::connect_by_certificate),
+    ("a_certificate_held_in_memory_signs_in", identity::a_certificate_held_in_memory_signs_in),
     ("the_next_host_is_tried", connect::the_next_host_is_tried),
     ("the_application_is_named", connect::the_application_is_named),
     ("a_query_is_paged_through_its_cursor", statements::a_query_is_paged_through_its_cursor),

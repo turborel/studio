@@ -12,6 +12,7 @@ pub(crate) mod data;
 mod debugging;
 pub(crate) mod embedded;
 mod files;
+mod identity;
 mod links;
 mod live;
 mod preferences;
@@ -104,6 +105,9 @@ pub(crate) fn handler<R: Runtime>() -> impl Fn(Invoke<R>) -> bool + Send + Sync 
         saved::delete_saved_connection,
         saved::open_saved_connection,
         saved::keychain_status,
+        identity::import_client_identity,
+        identity::forget_client_identity,
+        identity::client_identity,
         preferences::load_settings,
         preferences::save_settings,
         preferences::load_layout,

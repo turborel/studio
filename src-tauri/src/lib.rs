@@ -96,6 +96,7 @@ pub(crate) fn manage<R: Runtime>(
         link: std::sync::Mutex::new(None),
         activity: Arc::new(turborel_studio_core::activity::Activity::new()),
         shown: std::sync::Mutex::new(true),
+        helpers: Arc::default(),
     });
     Ok(())
 }

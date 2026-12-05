@@ -10,7 +10,7 @@
 /// Every command the application defines, as `src/commands.rs` registers
 /// them and `capabilities/main.json` grants them; the checks tool holds the
 /// three lists equal.
-const COMMANDS: [&str; 137] = [
+const COMMANDS: [&str; 140] = [
     "app_info",
     "activity_start",
     "activity_sample",
@@ -82,6 +82,9 @@ const COMMANDS: [&str; 137] = [
     "delete_saved_connection",
     "open_saved_connection",
     "keychain_status",
+    "import_client_identity",
+    "forget_client_identity",
+    "client_identity",
     "load_settings",
     "save_settings",
     "load_layout",
