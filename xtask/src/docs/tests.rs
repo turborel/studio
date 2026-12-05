@@ -1,6 +1,6 @@
 //! The manual's checks, against pages made for each case.
 
-use super::{anchors, animation_problems, image_problems, images, links, page_problems, readme_problems, slug};
+use super::{anchors, animation_problems, image_problems, images, links, page_problems, pointer_problems, readme_problems, slug};
 
 /// [RULE] R-DOC-7: a chapter opens with its title, then its Contents line.
 #[test]
@@ -90,4 +90,23 @@ fn the_readme_links_each_features_chapter() {
             .to_vec();
     assert_eq!(readme_problems("- [A](doc/user/03-a.md)", &paths).len(), 1);
     assert_eq!(readme_problems("- [A](doc/user/03-a.md)\n- [B](doc/user/04-b.md)", &paths), Vec::<String>::new());
+}
+
+/// [DESIGN] D60: an animation of no frame showing the pointer is refused,
+/// one with it taken, and a file that is not a GIF told.
+#[test]
+fn an_animation_without_the_pointer_is_refused() {
+    let dir = std::env::temp_dir().join(format!("studio-docs-pointer-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let plain = crate::images::Pixels { width: 60, height: 60, rgba: [0xF6, 0xF4, 0xF4, 0xFF].repeat(3600) };
+    let mut pointed = plain.clone();
+    crate::pointer::draw_arrow(&mut pointed, (20, 10));
+    crate::images::write_gif(&[(plain.clone(), 10)], &dir.join("plain.gif")).unwrap();
+    crate::images::write_gif(&[(plain, 10), (pointed, 10)], &dir.join("pointed.gif")).unwrap();
+    let problems = pointer_problems("doc/images/x.gif", &std::fs::read(dir.join("plain.gif")).unwrap());
+    assert_eq!(problems.len(), 1);
+    assert!(problems.first().unwrap().contains("no frame shows the pointer"));
+    assert_eq!(pointer_problems("doc/images/x.gif", &std::fs::read(dir.join("pointed.gif")).unwrap()), Vec::<String>::new());
+    assert_eq!(pointer_problems("doc/images/x.gif", b"GIF89a").len(), 1);
+    std::fs::remove_dir_all(&dir).unwrap();
 }

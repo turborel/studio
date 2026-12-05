@@ -13,6 +13,7 @@ mod functions;
 mod icon;
 mod images;
 mod ipc;
+mod pointer;
 mod policy;
 mod screenshots;
 mod smoke;

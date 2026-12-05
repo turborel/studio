@@ -1,7 +1,8 @@
 //! The manual's layout, as turborel.com's documentation site reads it
 //! (R-DOC-7): each page's `# Title`, its `[Contents](README.md)` line, each
-//! volume listing its pages, no images in `doc/`, and every relative link
-//! of every Markdown file resolving, to a file and to a heading.
+//! volume listing its pages, no images in `doc/`, each animation showing
+//! the pointer (RULES.md D60), and every relative link of every Markdown
+//! file resolving, to a file and to a heading.
 
 use std::path::{Path, PathBuf};
 
@@ -34,6 +35,9 @@ pub fn check_manual(paths: &[String]) -> Result<()> {
             problems.push(format!("{image}: no page links the image (R-DOC-7)"));
         }
         problems.extend(animation_problems(image, std::fs::metadata(root().join(image)).map_or(0, |m| m.len())));
+        if ext_is(image, "gif") {
+            problems.extend(pointer_problems(image, &std::fs::read(root().join(image))?));
+        }
     }
     if problems.is_empty() { Ok(()) } else { fail(problems.join("\n")) }
 }
@@ -240,6 +244,18 @@ pub fn animation_problems(path: &str, bytes: u64) -> Vec<String> {
         vec![format!("{path}: {bytes} bytes, more than an animation may take, {MAX_GIF_BYTES} (R-DOC-7)")]
     } else {
         Vec::new()
+    }
+}
+
+/// What is wrong with the manual's animation `path`, of `bytes`: no frame
+/// that shows the pointer `cargo xtask screenshots` draws (RULES.md D60),
+/// as the window's screenshots hold none, so an animation made without it
+/// shows clicks of no pointer; or a file that is not a GIF.
+pub fn pointer_problems(path: &str, bytes: &[u8]) -> Vec<String> {
+    match crate::pointer::gif_frames(bytes) {
+        Ok(frames) if frames.iter().any(crate::pointer::shows_arrow) => Vec::new(),
+        Ok(_) => vec![format!("{path}: no frame shows the pointer `cargo xtask screenshots` draws (RULES.md D60)")],
+        Err(e) => vec![format!("{path}: {e}")],
     }
 }
 

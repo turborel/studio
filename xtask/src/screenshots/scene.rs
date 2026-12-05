@@ -2,13 +2,14 @@
 //! window driven as a person drives it, by its own controls, its
 //! commands run through the command palette, and what it shows written as
 //! a PNG of the window or of a part of it, parts stacked, or frames of a
-//! part as a GIF.
+//! part as a GIF, the pointer drawn on them (`film`).
 
 use std::path::Path;
 use std::time::{Duration, Instant};
 
 use crate::error::{Result, fail};
-use crate::images::{Pixels, corner, crop, decode, stack, write_gif, write_png};
+use crate::images::{Pixels, corner, crop, decode, stack, write_png};
+use crate::screenshots::film::{Film, POINTER};
 use crate::webdriver::{BACKSPACE, CONTROL, DRAWN_WITHIN, ESCAPE, Session};
 
 /// The rows of the open connections, each named by its connection.
@@ -203,9 +204,10 @@ impl<'s> Scene<'s> {
         ))
     }
 
-    /// Defines the page's helpers, as a page drawn anew has none.
+    /// Defines the page's helpers, and its notes of the pointer an
+    /// animation draws, as a page drawn anew has none.
     pub fn helpers(&self) -> Result<()> {
-        self.session.script(HELPERS).map(drop)
+        self.session.script(&format!("{HELPERS}\n{POINTER}")).map(drop)
     }
 
     /// Runs the command `title` through the command palette, as a person
@@ -289,7 +291,7 @@ impl<'s> Scene<'s> {
     /// Types `text` into the shown field of the label `label`, emptied first.
     pub fn fill(&self, label: &str, text: &str) -> Result<()> {
         let script = format!(
-            "document.getElementById('studio-field')?.removeAttribute('id'); const e = window.studioField({0}, 'input, textarea'); if (e) {{ e.id = 'studio-field'; e.focus(); e.select?.(); }} return e !== undefined && e !== null;",
+            "document.getElementById('studio-field')?.removeAttribute('id'); const e = window.studioField({0}, 'input, textarea'); if (e) {{ e.id = 'studio-field'; window.studioPoint(e, 'click'); e.focus(); e.select?.(); }} return e !== undefined && e !== null;",
             quoted(label)
         );
         self.until(&script, &format!("the window drew no field {label}"))?;
@@ -303,7 +305,7 @@ impl<'s> Scene<'s> {
     /// told of the change.
     pub fn choose(&self, label: &str, value: &str) -> Result<()> {
         let script = format!(
-            "const e = window.studioField({0}, 'select'); if (!e) return false; const o = [...e.options].find((o) => o.value === {1}) ?? [...e.options].find((o) => o.text.includes({1})); if (!o) return false; const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; set.call(e, o.value); e.dispatchEvent(new Event('change', {{bubbles: true}})); return true;",
+            "const e = window.studioField({0}, 'select'); if (!e) return false; const o = [...e.options].find((o) => o.value === {1}) ?? [...e.options].find((o) => o.text.includes({1})); if (!o) return false; const set = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set; window.studioPoint(e, 'click'); set.call(e, o.value); e.dispatchEvent(new Event('change', {{bubbles: true}})); return true;",
             quoted(label),
             quoted(value)
         );
@@ -459,7 +461,9 @@ impl<'s> Scene<'s> {
     /// from 1, the row numbers' column 0, and `row`, counted from 0.
     pub fn cell(&self, column: u32, row: u32) -> Result<()> {
         self.helpers()?;
-        let script = format!("const c = window.studioCell({column}, {row}); if (c) {{ c.focus(); }} return c !== undefined && c !== null;");
+        let script = format!(
+            "const c = window.studioCell({column}, {row}); if (c) {{ window.studioPoint(c, 'click'); c.focus(); }} return c !== undefined && c !== null;"
+        );
         let start = Instant::now();
         while !self.session.script(&script)?.as_bool().unwrap_or(false) {
             if start.elapsed() > DRAWN_WITHIN {
@@ -553,39 +557,13 @@ impl<'s> Scene<'s> {
     }
 
     /// A film of the window, frames added as it changes, of its part
-    /// `area` if it is known as the film begins.
+    /// `area` if it is known as the film begins, the pointer drawn on it.
     pub fn film(&self, area: Option<(u32, u32, u32, u32)>) -> Film<'_, 's> {
-        Film { scene: self, area, frames: Vec::new() }
+        Film::new(self, area)
     }
 }
 
 /// `text` as a JavaScript string's literal.
 pub fn quoted(text: &str) -> String {
     serde_json::Value::String(text.to_owned()).to_string()
-}
-
-/// Frames of the window, made a GIF of a part of it.
-pub struct Film<'f, 's> {
-    scene: &'f Scene<'s>,
-    area: Option<(u32, u32, u32, u32)>,
-    frames: Vec<(Pixels, u16)>,
-}
-
-impl Film<'_, '_> {
-    /// Adds the window as it is now, shown for `hundredths` of a second.
-    pub fn frame(&mut self, hundredths: u16) -> Result<()> {
-        let frame = self.scene.shot()?;
-        self.frames.push((frame, hundredths));
-        Ok(())
-    }
-
-    /// Writes the frames, each its part `area` or the one the film was
-    /// begun with, as the animation `name` of the scene's theme.
-    pub fn write(&self, name: &str, area: Option<(u32, u32, u32, u32)>) -> Result<()> {
-        let frames: Vec<(Pixels, u16)> = match area.or(self.area) {
-            Some(area) => self.frames.iter().map(|(f, h)| (crop(f, area), *h)).collect(),
-            None => self.frames.clone(),
-        };
-        write_gif(&frames, &self.scene.path(name, "gif"))
-    }
 }

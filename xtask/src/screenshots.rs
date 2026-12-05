@@ -19,6 +19,7 @@ mod debugger;
 mod desktop;
 mod editing;
 mod explorer;
+mod film;
 mod live;
 mod modeling;
 mod results;
