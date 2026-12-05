@@ -1627,7 +1627,11 @@ The review checklist:
   live tests' does (R-TEST-8), a demo server of the same statements, on
   a Unix socket its demo user is trusted on, so no password is made or
   kept, for the scenes of a server: its status, and the monitor of a
-  session waiting on a lock another of this program's holds. The
+  session waiting on a lock another of this program's holds. Its TLS is
+  of an authority, certificates and keys OpenSSL makes as it starts,
+  worth nothing past the run, and its user CERTIFIED signs in by a
+  certificate of that authority alone, so a client certificate held in
+  memory is pictured signing in. The
   assistant asks core's mock model, never a real one; a Live Sessions'
   viewer is this program, through Studio's own guest; the files a scene
   opens are of `xtask/screenshots/`, chosen in the platform's dialog by

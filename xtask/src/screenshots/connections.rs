@@ -14,6 +14,10 @@ use crate::webdriver::{BACKSPACE, CONTROL};
 pub const DEMO_NAME: &str = "Demo shop";
 /// The saved connection of the demo server, as the explorer names it.
 pub const SERVER_NAME: &str = "Demo server";
+/// The saved connection of the demo server's user that signs in by certificate,
+/// of Unix alone, where the demo server runs.
+#[cfg(unix)]
+pub const CERTIFIED_NAME: &str = "Demo server by certificate";
 /// The explorer.
 const EXPLORER: &str = "[role=\"region\"][aria-label=\"Object Explorer\"]";
 /// The dialog open, of which there is one at a time.
