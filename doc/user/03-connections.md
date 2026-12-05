@@ -164,6 +164,12 @@ it expires, then runs the helper again as a connection of it is made or
 reconnected; nothing of it is written. A connection's link never names a
 helper.
 
+![The TLS part of the saved connection Demo server by certificate: Client certificate from set to the keychain, a certificate and its key imported from files, and CN=CERTIFIED and when it ends shown](../images/identity-keychain-light.gif#gh-light-mode-only)
+![The TLS part of the saved connection Demo server by certificate: Client certificate from set to the keychain, a certificate and its key imported from files, and CN=CERTIFIED and when it ends shown](../images/identity-keychain-dark.gif#gh-dark-mode-only)
+
+![The saved connection Demo server by certificate: its client certificate given by a credential helper that prints a JSON file, the connection made by it, and Last given: CN=CERTIFIED shown when the dialog is opened again](../images/identity-helper-light.gif#gh-light-mode-only)
+![The saved connection Demo server by certificate: its client certificate given by a credential helper that prints a JSON file, the connection made by it, and Last given: CN=CERTIFIED shown when the dialog is opened again](../images/identity-helper-dark.gif#gh-dark-mode-only)
+
 ## Passwords and the keychain
 
 Studio keeps a saved connection's password in the operating system's
