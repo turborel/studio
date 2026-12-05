@@ -49,6 +49,9 @@ are in groups:
 ![The New Connection dialog: its name, folder, environment and colour, and a server's URI, hosts, port, user and password](../images/connection-dialog-light.png#gh-light-mode-only)
 ![The New Connection dialog: its name, folder, environment and colour, and a server's URI, hosts, port, user and password](../images/connection-dialog-dark.png#gh-dark-mode-only)
 
+![The New Connection dialog: the database SALES and the role AUDITORS typed into Database and Role](../images/connection-database-role-light.gif#gh-light-mode-only)
+![The New Connection dialog: the database SALES and the role AUDITORS typed into Database and Role](../images/connection-database-role-dark.gif#gh-dark-mode-only)
+
 Each setting is turborel-client's own, of the same name, as Turborel's
 [Connection Settings, Pipelines and Pools](https://github.com/turborel/turborel/blob/main/doc/client/04-library-connections.md)
 describes it. A field left empty is no setting.
