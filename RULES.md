@@ -125,6 +125,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D83 | Workspace views: Developer, Analyst, Administrator and Custom, chosen per connection or as a default, never changing rights |
 | D84 | A managed policy: features locked off for everyone on a machine, deployed the platform's way, read-only to the user |
 | D85 | A client certificate held in memory: kept in the keychain, or given for a time by a credential helper, never written to a file |
+| D86 | How far each running statement has gone, and each table's own work: STATEMENT_PROGRESS each second and TABLE_ACTIVITY with the indexes, of a server that tells them |
 
 ---
 
@@ -151,7 +152,7 @@ Each is told in full in [§7](#7-the-decisions).
 | `core/src/connections/link.rs` | a connection's link read, of what a link may carry (D75) |
 | `core/src/connections/identity.rs`, `identity/` | a client certificate held in memory: of the keychain, of a credential helper, and kept until due (D85) |
 | `core/src/live/` | Live Sessions in the backend: their settings, the workspace filtered, the log and the sessions (D56) |
-| `core/src/activity.rs`, `activity/` | activity: its probes of the server, the flight recorder, and its files (D76); who blocks whom, and the database's clock read (D77) |
+| `core/src/activity.rs`, `activity/` | activity: its probes of the server, the flight recorder, and its files (D76); who blocks whom, and the database's clock read (D77); how far each running statement has gone, and each table's own work (D86) |
 | `core/src/activity/heat.rs`, `alerts.rs` | activity's hot indexes and tables, and its slower statements (D78) |
 | `core/src/admin.rs` | administration: the monitor's views and the acts' statements (D57) |
 | `core/src/debugging.rs`, `debugging/` | the routine debugger: its calls on a server and embedded, what it tells, and the routine's text and line numbering (D73) |
@@ -2242,10 +2243,9 @@ The review checklist:
   runs, is said not to be known.
 - **Statements running long:** each session running a statement for 2
   seconds or more, `LONG_MS`, a fixed constant (R-SAFE-6), the longest
-  first, with how long by the same clock. How far it has got, its rows
-  read against its plan's estimate and on each node, no server tells of
-  a running statement; Studio says it needs a newer server, and never
-  explains another session's statement to guess.
+  first, with how long by the same clock, and how far it has gone, of a
+  server that tells it (D86); one that does not is said to need a newer
+  server. Studio never explains another session's statement to guess.
 - **Acts:** the tree's chosen row has Cancel Statement and End
   Connection, a long statement Cancel Statement, through `runAct` and
   the guards (D57); of a recording opened of a file, none. The backend
@@ -2266,9 +2266,10 @@ The review checklist:
   reading is counted since the one before; the first is where the counts
   begin. An index made again counts from what it shows; one not read
   before counts whole, but after a reading cut at 1000, when where it
-  stood is not known. No server counts a table's own reads and writes,
-  so a table's heat is its indexes' summed, said as through its indexes,
-  and its own is said to need a newer server.
+  stood is not known. A table's heat is its indexes' summed, said as
+  through its indexes, and, of a server that counts them, its own scans,
+  rows read and rows written beside it (D86); of one that does not, its
+  own is said to need a newer server.
 - **When:** on the recording's monitoring connection (D76), with the
   second read when 5 seconds have passed since the last reading, so with
   each second read while the window is hidden or minimised (D81); while recording, whether
@@ -2609,6 +2610,35 @@ The review checklist:
 - *Why:* a key read from a file stays on disk; one in the keychain is
   kept as passwords are (R-SEC-1), and a short-lived certificate from an
   organisation's own issuer needs no file at all.
+
+#### D86. How far each running statement has gone, and each table's own work: STATEMENT_PROGRESS each second and TABLE_ACTIVITY with the indexes, of a server that tells them
+
+- **Found:** as the recording begins, whether the server has
+  STATEMENT_PROGRESS and TABLE_ACTIVITY, each told in its sources
+  (`progress`, `tables`), so a server that has not is said to need a
+  newer one and asked nothing more.
+- **Progress** (`core/src/activity/progress.rs`): STATEMENT_PROGRESS read
+  each second beside the sessions, on the monitoring connection, at
+  most 500 steps, each kept with the session of its connection: its
+  node in the plan, its kind, the member whose part it is, the rows done
+  and the planner's estimate
+  (`[DOC operator/11-monitoring.md How far a statement has gone]`). A
+  step of a connection not among the sessions read is not kept. The
+  long statements say each step in words, the share of the estimate
+  done, at most 100 %, as an estimate may be passed.
+- **Table activity:** TABLE_ACTIVITY's SCANS, ROWS_READ and the rows
+  inserted, updated and deleted, summed as written, read with each
+  reading of the indexes (D78), at most 1000 tables, and counted since
+  the reading before as the indexes are: one whose counts went back, made
+  again or the database opened again, counts from what it shows; one of
+  no change is left out (`[DOC operator/11-monitoring.md Table activity]`).
+  A table is ranked, and its heat stepped, by the rows it read and wrote
+  and those read through its indexes, then its scans and searches.
+- **Kept:** both in the recording, and in its file, as before; a file of
+  a recording made before they were read reads with none.
+- *Why:* how far a long statement has to go, and which tables carry the
+  work, is what an operator asks in an incident; the server counts both
+  where the work is, at no cost to read.
 
 ---
 

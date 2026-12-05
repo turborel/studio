@@ -3,8 +3,10 @@
 //! monitoring connection each `HEAT_MS` and counted since the reading
 //! before, so a reading says which indexes were searched in its seconds; a
 //! table's are those of its indexes summed, the reads made through them
-//! (`[DOC operator/11-monitoring.md Table and index statistics]`). No
-//! server counts a table's own reads and writes, so none is read.
+//! (`[DOC operator/11-monitoring.md Table and index statistics]`). Of a
+//! newer server, each table's own scans, rows read and rows written, of
+//! TABLE_ACTIVITY, are read with them and counted the same way
+//! (`[DOC operator/11-monitoring.md Table activity]`, RULES.md D86).
 
 use std::collections::{HashMap, VecDeque};
 
@@ -38,6 +40,29 @@ const ROW_BYTES: usize = 64;
 const INDEXES: &str = "SELECT TABLE_SCHEMA, TABLE_NAME, INDEX_NAME, SEARCHES, ENTRIES_READ \
      FROM INFORMATION_SCHEMA.INDEX_STATISTICS AS STUDIO_ACTIVITY_PROBE WHERE SEARCHES > 0 ORDER BY SEARCHES DESC";
 
+/// Each table's own counts since the database opened or it was made, the
+/// view named as every probe names it.
+const TABLES: &str = "SELECT TABLE_SCHEMA, TABLE_NAME, SCANS, ROWS_READ, ROWS_INSERTED, ROWS_UPDATED, ROWS_DELETED \
+     FROM INFORMATION_SCHEMA.TABLE_ACTIVITY AS STUDIO_ACTIVITY_PROBE";
+/// The most tables read of a reading.
+pub const MAX_TABLES_READ: u32 = 1_000;
+
+/// A table's own counts as read: its scans, the rows they read, and the
+/// rows written to it.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TableCount {
+    /// Its schema.
+    pub schema: String,
+    /// Its name.
+    pub table: String,
+    /// SCANS.
+    pub scans: u64,
+    /// ROWS_READ.
+    pub rows_read: u64,
+    /// ROWS_INSERTED, ROWS_UPDATED and ROWS_DELETED, summed.
+    pub rows_written: u64,
+}
+
 /// An index's counts as read: its searches and the entries they gave since
 /// the database opened or it was made.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -61,6 +86,8 @@ pub struct Counted {
     pub indexes: Vec<IndexCount>,
     /// Whether more indexes had been searched than those read.
     pub cut: bool,
+    /// Each table's own counts, of a server that counts them.
+    pub tables: Option<Vec<TableCount>>,
 }
 
 /// An index's searches and entries read in a reading's seconds.
@@ -94,6 +121,15 @@ pub struct TableHeat {
     pub entries_read: u64,
     /// Its indexes searched.
     pub indexes: u32,
+    /// Its own scans, of a server that counts them.
+    #[serde(default)]
+    pub scans: u64,
+    /// The rows its scans read.
+    #[serde(default)]
+    pub rows_read: u64,
+    /// The rows inserted, updated and deleted.
+    #[serde(default)]
+    pub rows_written: u64,
 }
 
 /// A reading: the indexes and tables searched since the reading before,
@@ -115,6 +151,10 @@ pub struct Heat {
     pub more_tables: u32,
     /// Whether more indexes had been searched than were read.
     pub cut: bool,
+    /// Whether the tables' own counts were read, of a server that counts
+    /// them (RULES.md D86).
+    #[serde(default)]
+    pub tables_counted: bool,
 }
 
 /// An index's name: its schema, table and name.
@@ -127,6 +167,7 @@ pub struct HeatKept {
     bytes: usize,
     before: HashMap<Key, (u64, u64)>,
     before_cut: bool,
+    before_tables: HashMap<(String, String), (u64, u64, u64)>,
     at: Option<u64>,
 }
 
@@ -137,6 +178,34 @@ pub struct HeatKept {
 /// The server's failure, but of a view it has not.
 pub fn available(manager: &ConnectionManager, monitor: ConnectionId) -> Result<bool> {
     Ok(rows(manager, monitor, INDEXES, (&[], 1))?.is_some())
+}
+
+/// Whether the server has TABLE_ACTIVITY for `monitor` to read.
+///
+/// # Errors
+///
+/// The server's failure, but of a view it has not.
+pub fn tables_available(manager: &ConnectionManager, monitor: ConnectionId) -> Result<bool> {
+    Ok(rows(manager, monitor, TABLES, (&[], 1))?.is_some())
+}
+
+/// Each table's own counts, read on `monitor`, at most `MAX_TABLES_READ`.
+///
+/// # Errors
+///
+/// The server's failure.
+pub fn read_tables(manager: &ConnectionManager, monitor: ConnectionId) -> Result<Vec<TableCount>> {
+    let found = rows(manager, monitor, TABLES, (&[], MAX_TABLES_READ))?.unwrap_or_default();
+    Ok(found
+        .into_iter()
+        .map(|r| TableCount {
+            schema: r.first().cloned().flatten().unwrap_or_default(),
+            table: r.get(1).cloned().flatten().unwrap_or_default(),
+            scans: count(&r, 2),
+            rows_read: count(&r, 3),
+            rows_written: count(&r, 4).saturating_add(count(&r, 5)).saturating_add(count(&r, 6)),
+        })
+        .collect())
 }
 
 /// The indexes searched, read on `monitor`, at most `MAX_INDEXES_READ`.
@@ -159,7 +228,22 @@ pub fn read(manager: &ConnectionManager, monitor: ConnectionId) -> Result<Counte
             entries_read: count(&r, 4),
         })
         .collect();
-    Ok(Counted { indexes, cut })
+    Ok(Counted { indexes, cut, tables: None })
+}
+
+/// A reading of what `sources` say `monitor` sees: the indexes searched,
+/// if INDEX_STATISTICS is there, and each table's own counts, if
+/// TABLE_ACTIVITY is.
+///
+/// # Errors
+///
+/// The server's failure.
+pub fn counted(manager: &ConnectionManager, monitor: ConnectionId, sources: super::probes::Sources) -> Result<Counted> {
+    let mut counted = if sources.indexes { read(manager, monitor)? } else { Counted::default() };
+    if sources.tables {
+        counted.tables = Some(read_tables(manager, monitor)?);
+    }
+    Ok(counted)
 }
 
 /// `found` sorted hottest first, by searches then entries read, then by
@@ -188,6 +272,7 @@ impl HeatKept {
     /// reading before was cut, when it is not counted.
     pub fn record(&mut self, at: u64, counted: Counted) {
         let at = at.max(self.at.unwrap_or(0));
+        let own = counted.tables.map(|tables| self.tables_since(tables));
         let mut now = HashMap::with_capacity(counted.indexes.len());
         let mut indexes = Vec::new();
         for c in counted.indexes {
@@ -207,8 +292,32 @@ impl HeatKept {
         let interval_ms = at.saturating_sub(self.at.unwrap_or(at));
         (self.before, self.before_cut, self.at) = (now, counted.cut, Some(at));
         if !first {
-            self.keep(heat_of(at, interval_ms, indexes, counted.cut));
+            self.keep(heat_of((at, interval_ms), indexes, own, counted.cut));
         }
+    }
+
+    /// Each table's own counts of `tables` since the reading before, kept
+    /// as where they stand: one whose counts went back, made again, or not
+    /// read before, counts from what it shows; those of no change left out.
+    fn tables_since(&mut self, tables: Vec<TableCount>) -> Vec<TableCount> {
+        let mut now = HashMap::with_capacity(tables.len());
+        let mut since = Vec::new();
+        for t in tables {
+            let key = (t.schema.clone(), t.table.clone());
+            let counts = (t.scans, t.rows_read, t.rows_written);
+            let (scans, read, written) = match self.before_tables.get(&key) {
+                Some(&(s, r, w)) if t.scans >= s && t.rows_read >= r && t.rows_written >= w => {
+                    (t.scans.saturating_sub(s), t.rows_read.saturating_sub(r), t.rows_written.saturating_sub(w))
+                }
+                _ => counts,
+            };
+            if scans > 0 || read > 0 || written > 0 {
+                since.push(TableCount { scans, rows_read: read, rows_written: written, ..t });
+            }
+            now.insert(key, counts);
+        }
+        self.before_tables = now;
+        since
     }
 
     /// Keeps `heat`, letting go the readings older than an hour, and the
@@ -256,22 +365,33 @@ impl HeatKept {
 }
 
 /// The reading at `at` of `indexes` searched over `interval_ms`, their
-/// tables summed, each the hottest first.
-fn heat_of(at: u64, interval_ms: u64, indexes: Vec<IndexHeat>, cut: bool) -> Heat {
-    let mut tables: HashMap<(&str, &str), TableHeat> = HashMap::new();
+/// tables summed with each table's `own` counts, if read, each the
+/// hottest first: tables by the rows they read and wrote where their own
+/// counts were read, else by their indexes' searches.
+fn heat_of((at, interval_ms): (u64, u64), indexes: Vec<IndexHeat>, own: Option<Vec<TableCount>>, cut: bool) -> Heat {
+    let mut tables: HashMap<(String, String), TableHeat> = HashMap::new();
+    let blank = |schema: &str, table: &str| TableHeat { schema: schema.to_owned(), table: table.to_owned(), ..TableHeat::default() };
     for i in &indexes {
-        let t = tables.entry((&i.schema, &i.table)).or_insert_with(|| TableHeat {
-            schema: i.schema.clone(),
-            table: i.table.clone(),
-            ..TableHeat::default()
-        });
+        let t = tables.entry((i.schema.clone(), i.table.clone())).or_insert_with(|| blank(&i.schema, &i.table));
         t.searches = t.searches.saturating_add(i.searches);
         t.entries_read = t.entries_read.saturating_add(i.entries_read);
         t.indexes = t.indexes.saturating_add(1);
     }
-    let (tables, more_tables) = hottest(tables.into_values().collect(), |t| (t.searches, t.entries_read, [&t.schema, &t.table, ""]));
+    let tables_counted = own.is_some();
+    for o in own.into_iter().flatten() {
+        let t = tables.entry((o.schema.clone(), o.table.clone())).or_insert_with(|| blank(&o.schema, &o.table));
+        (t.scans, t.rows_read, t.rows_written) = (o.scans, o.rows_read, o.rows_written);
+    }
+    let rank = |t: &TableHeat| {
+        let touched = t.rows_read.saturating_add(t.rows_written).saturating_add(t.entries_read);
+        if tables_counted { (touched, t.scans.saturating_add(t.searches)) } else { (t.searches, t.entries_read) }
+    };
+    let (tables, more_tables) = hottest(tables.into_values().collect(), |t| {
+        let (a, b) = rank(t);
+        (a, b, [&t.schema, &t.table, ""])
+    });
     let (indexes, more_indexes) = hottest(indexes, |i| (i.searches, i.entries_read, [&i.schema, &i.table, &i.index]));
-    Heat { at, interval_ms, indexes, more_indexes, tables, more_tables, cut }
+    Heat { at, interval_ms, indexes, more_indexes, tables, more_tables, cut, tables_counted }
 }
 
 #[cfg(test)]

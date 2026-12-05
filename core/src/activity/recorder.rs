@@ -94,6 +94,10 @@ pub struct SessionAt<T = Arc<str>> {
     pub statement_ms: Option<u64>,
     /// The milliseconds since its transaction began, by the same clock.
     pub transaction_ms: Option<u64>,
+    /// How far its statement has gone, each step of it that counts its
+    /// rows, of a server that tells it (RULES.md D86).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub progress: Vec<super::progress::StepAt>,
 }
 
 /// A statement run in a second, its counts those of the second.
@@ -204,7 +208,13 @@ impl Recorder {
         let at = at.max(self.before.at.unwrap_or(0));
         let point = self.point(at, &read);
         let mut bytes = POINT_BYTES;
-        let sessions = read.sessions.into_iter().map(|row| self.session(row, &read.now, &mut bytes)).collect();
+        let mut sessions: Vec<SessionAt> = read.sessions.into_iter().map(|row| self.session(row, &read.now, &mut bytes)).collect();
+        for row in read.steps {
+            if let Some(s) = sessions.iter_mut().find(|s| s.id == row.connection) {
+                bytes = bytes.saturating_add(ROW_BYTES);
+                s.progress.push(row.step);
+            }
+        }
         let statements = self.statements(read.statements, &mut bytes);
         let detail = Detail { at, sessions, sessions_cut: read.sessions_cut, statements, statements_cut: read.statements_cut };
         self.before.now = Some(read.now);
@@ -272,6 +282,7 @@ impl Recorder {
             waiting_on: next(),
             lock_name: next(),
             lock_holder: next(),
+            progress: Vec::new(),
         };
         *bytes = bytes.saturating_add(ROW_BYTES).saturating_add(text_bytes);
         session
@@ -422,6 +433,7 @@ impl<T> SessionAt<T> {
             lock_holder: self.lock_holder.clone(),
             statement_ms: self.statement_ms,
             transaction_ms: self.transaction_ms,
+            progress: self.progress.clone(),
         }
     }
 }

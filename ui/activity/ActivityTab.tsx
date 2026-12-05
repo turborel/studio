@@ -166,7 +166,7 @@ export function ActivityTab({ connection }: { readonly connection: number }) {
             <AlertsView source={shown.source} at={point.at} live={chosen === null} onChoose={setChosen} />
           )}
           {point !== null && <HeatView source={shown.source} at={point.at} sources={shown.sources} />}
-          {point !== null && <DetailView source={shown.source} at={point.at} />}
+          {point !== null && <DetailView source={shown.source} at={point.at} progress={shown.sources.progress} />}
         </>
       )}
     </div>

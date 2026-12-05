@@ -190,9 +190,13 @@ arrow keys, Home and End move among them. **Show Heat as Table** gives
 them as a table.
 
 **By Table** shows each table's searches and entries read through its
-indexes, and how many of its indexes were searched. No server yet counts
-each table's own reads and writes, so that is said, as needing a newer
-server.
+indexes, and how many of its indexes were searched. Of a server that
+counts each table's own work, in TABLE_ACTIVITY, read with the indexes,
+each table also says its own scans, rows read and rows written per
+second, as "1 scans/s, 1K rows read/s, 10 rows written/s", and the
+tables are ordered, and their heat stepped, by all the rows they read
+and wrote; a table no index was searched of is among them. A server
+that does not count them says so, as needing a newer server.
 
 At most 50 indexes and 50 tables are shown, the hottest, and how many
 more were searched is said, as "and 7 more". Of the indexes searched
@@ -237,10 +241,21 @@ opened of a file has neither.
 Each session running a statement for 2 seconds or longer, the longest
 first: its ID, user, how long it has run by the database's clock, what
 it waits on and its statement, with **Cancel Statement of Session 5**.
-How far a running statement has got, the rows it has read against its
-plan's estimate, and on each node of a query spread over several, no
-server tells yet, and Studio says it needs a newer server. Studio never
-explains another session's statement to guess at it.
+**Progress** says how far it has gone, of STATEMENT_PROGRESS read each
+second: each step of its plan that counts its rows, a scan, an index
+join, a sort, an index's build or a load, by its number in the plan, as
+EXPLAIN orders them, with the rows done against the planner's estimate:
+
+```
+#0 SeqScan: 40,960 rows of about 100,000 (41%)
+#0 SeqScan, member 2's part: rows not told
+```
+
+A query spread over a replica group's members has a line for each
+member's part beside the node's own. The counts move in steps of about
+2,048 rows, and an estimate may be passed. A server that does not tell
+it says it needs a newer server. Studio never explains another
+session's statement to guess at it.
 
 ### Replication
 

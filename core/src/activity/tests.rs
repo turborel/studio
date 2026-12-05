@@ -31,6 +31,7 @@ fn read(calls: u64, groups: &[(&str, Option<&str>, u32)], text: &str) -> Read {
             counts: (calls, calls.saturating_mul(10), calls),
         }],
         statements_cut: false,
+        steps: Vec::new(),
     }
 }
 
@@ -115,8 +116,8 @@ fn a_recording_is_saved_and_opened() {
     recorder.record(1_000, read(1, &[("RUNNING", Some("LOCK"), 1)], "UPDATE T SET V = 3"));
     recorder.record(2_000, read(4, &[], "UPDATE T SET V = 3"));
     let index = |searches| IndexCount { schema: "ANN".into(), table: "T".into(), index: "T_K".into(), searches, entries_read: searches };
-    recorder.heat_mut().record(1_000, Counted { indexes: vec![index(1)], cut: false });
-    recorder.heat_mut().record(2_000, Counted { indexes: vec![index(9)], cut: false });
+    recorder.heat_mut().record(1_000, Counted { indexes: vec![index(1)], cut: false, tables: None });
+    recorder.heat_mut().record(2_000, Counted { indexes: vec![index(9)], cut: false, tables: None });
     activity.insert_for_tests(7, recorder);
     activity.save(7, "orders", &path).unwrap();
     let text = std::fs::read_to_string(&path).unwrap();
@@ -178,4 +179,35 @@ fn a_session_is_timed_by_the_database_clock() {
     let detail = recorder.detail(1_000).unwrap();
     assert_eq!((detail.sessions[0].statement_ms, detail.sessions[0].transaction_ms), (Some(6_500), Some(65_000)));
     assert_eq!((detail.sessions[1].statement_ms, detail.sessions[1].transaction_ms), (None, None));
+}
+
+/// [DESIGN] D86 [DOC operator/11-monitoring.md How far a statement has
+/// gone]: each step of a running statement is kept with its session, a
+/// member's part and its counts as read, one of a connection not read
+/// left out; a recording saved and opened keeps them.
+#[test]
+fn a_statements_steps_are_kept_with_its_session() {
+    use super::progress::step;
+    let cells = |c: &[&str]| -> Vec<Option<String>> { c.iter().map(|v| (!v.is_empty()).then(|| (*v).to_owned())).collect() };
+    let mut second = read(1, &[("RUNNING", None, 1)], "SELECT 1");
+    second.steps = vec![
+        step(&cells(&["7", "0", "SeqScan", "", "4096", "100000"])),
+        step(&cells(&["7", "0", "SeqScan", "2", "", "50000"])),
+        step(&cells(&["9", "1", "Sort", "", "10", ""])),
+    ];
+    let mut recorder = Recorder::new();
+    recorder.record(1_000, second);
+    let detail = recorder.detail(1_000).unwrap();
+    let steps = &detail.sessions[0].progress;
+    assert_eq!(steps.len(), 2, "the step of connection 9 has no session read");
+    assert_eq!(
+        (steps[0].kind.as_str(), steps[0].member.as_deref(), steps[0].rows_done, steps[0].rows_estimated),
+        ("SeqScan", None, Some(4096), Some(100_000))
+    );
+    assert_eq!((steps[1].member.as_deref(), steps[1].rows_done), (Some("2"), None));
+    let json = serde_json::to_string(&detail.sessions[0]).unwrap();
+    assert!(json.contains("\"rowsDone\":4096"), "{json}");
+    let back: super::recorder::SessionAt<String> = serde_json::from_str(&json).unwrap();
+    assert_eq!(back.progress, *steps);
+    assert_eq!(detail.sessions[0].retexted::<String>().progress, *steps);
 }

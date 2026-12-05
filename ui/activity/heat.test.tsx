@@ -13,7 +13,7 @@ afterEach(() => {
 });
 
 /** What a server of an owner lets the recording read. */
-const SOURCES: Sources = { server: true, rows: false, sessions: true, indexes: true };
+const SOURCES: Sources = { server: true, rows: false, sessions: true, indexes: true, progress: false, tables: false };
 
 /** A reading over 5 seconds: three indexes of two tables, given coolest first, and more past those kept. */
 const HEAT: Heat = {
@@ -26,11 +26,12 @@ const HEAT: Heat = {
   ],
   moreIndexes: 7,
   tables: [
-    { schema: "ANN", table: "U", searches: 50, entriesRead: 50, indexes: 1 },
-    { schema: "ANN", table: "T", searches: 25, entriesRead: 520, indexes: 2 },
+    { schema: "ANN", table: "U", searches: 50, entriesRead: 50, indexes: 1, scans: 0, rowsRead: 0, rowsWritten: 0 },
+    { schema: "ANN", table: "T", searches: 25, entriesRead: 520, indexes: 2, scans: 0, rowsRead: 0, rowsWritten: 0 },
   ],
   moreTables: 0,
   cut: true,
+  tablesCounted: false,
 };
 
 /** A statement that took 12.3 ms a call over the last minutes, and 1.1 ms before. */
@@ -96,6 +97,41 @@ describe("hot tables and indexes", () => {
     expect(tables[1]?.textContent).toContain("2 indexes searched");
     expect(screen.getByText(new RegExp(TABLES_NEEDED.replace(/[.']/g, ".")))).toBeTruthy();
     expect(screen.queryByText("and 7 more")).toBeNull();
+  });
+
+  it("give each table's own scans, rows read and rows written, the busiest first, of a server that counts them [DESIGN] D86 [STUDIO Hot tables and indexes]", async () => {
+    const counted: Heat = {
+      ...HEAT,
+      tablesCounted: true,
+      tables: [
+        { schema: "ANN", table: "U", searches: 50, entriesRead: 50, indexes: 1, scans: 0, rowsRead: 0, rowsWritten: 0 },
+        {
+          schema: "ANN",
+          table: "V",
+          searches: 0,
+          entriesRead: 0,
+          indexes: 0,
+          scans: 5,
+          rowsRead: 5000,
+          rowsWritten: 50,
+        },
+      ],
+    };
+    mockBackend({ activity_heat: () => counted });
+    render(<HeatView source={{ kind: "file" }} at={10_000} sources={{ ...SOURCES, indexes: false, tables: true }} />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "By Table" }));
+    const tables = screen.getByRole("list", { name: "Hot tables" }).querySelectorAll("li");
+    expect(tables[0]?.textContent).toContain("ANN.V");
+    expect(tables[0]?.textContent).toContain("1 scans/s, 1K rows read/s, 10 rows written/s");
+    expect(tables[0]?.className).toContain(`activity-heat-${String(HEAT_STEPS)}`);
+    expect(screen.queryByText(new RegExp(TABLES_NEEDED.replace(/[.']/g, ".")))).toBeNull();
+    expect(screen.getByText(/Each table's own scans, rows read and rows written per second/u)).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Show Heat as Table" }));
+    const table = screen.getByRole("table", { name: "Hot tables as a table" });
+    expect(table.querySelector("thead")?.textContent).toContain("Its own per second");
+    const empty = cells({ ...counted, tables: [] }, "tables");
+    expect(empty).toEqual([]);
   });
 
   it("are given as a table, each value as text [DESIGN] D78 [RULE] R-UI-3", async () => {
