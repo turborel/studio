@@ -137,7 +137,7 @@ fn create_view(table: &TableDetail, name: &str) -> String {
 fn create_table(table: &TableDetail, name: &str) -> String {
     let partitioned = table.partitioning.as_ref().map(|p| format!(" PARTITION BY {} ({})", p.strategy, p.key)).unwrap_or_default();
     // A partition takes its columns and checks from its table, and names
-    // none of its own ([DOC sql/23-partitioning.md Syntax]).
+    // none of its own ([DOC sql/24-partitioning.md Syntax]).
     if let Some(of) = &table.partition_of {
         return format!("CREATE TABLE {name} PARTITION OF {} {}{partitioned}{END}", qualified(&of.schema, &of.name), of.bound);
     }

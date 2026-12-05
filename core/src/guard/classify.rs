@@ -375,6 +375,7 @@ fn schema(statement: &SchemaStatement) -> Judged {
     match statement {
         SchemaStatement::Grant(..) => floored(Class::Security, "GRANT"),
         SchemaStatement::Revoke(..) => floored(Class::Security, "REVOKE"),
+        SchemaStatement::SchemaPrivileges(..) => floored(Class::Security, "GRANT or REVOKE on a schema's objects"),
         SchemaStatement::Role(..) => floored(Class::Security, "a role's definition"),
         SchemaStatement::Extension(..) => floored(Class::Administration, "CREATE EXTENSION"),
         SchemaStatement::Table(..)
@@ -423,17 +424,29 @@ fn indexed(index: &IndexStatement) -> Judged {
 /// backups: each under the floor.
 fn users(user: &UserStatement) -> Judged {
     match user {
-        UserStatement::Create { .. } | UserStatement::Alter { .. } | UserStatement::RoleCreator { .. } => {
-            floored(Class::Security, "a user's definition")
-        }
+        UserStatement::Create { .. }
+        | UserStatement::Alter { .. }
+        | UserStatement::SignIn { .. }
+        | UserStatement::RoleCreator { .. }
+        | UserStatement::Protected { .. }
+        | UserStatement::Properties { .. }
+        | UserStatement::Cutoff { .. } => floored(Class::Security, "a user's definition"),
+        UserStatement::StatementLog { .. } => floored(Class::Administration, "SET STATEMENT LOG"),
         UserStatement::Drop { .. } => {
             let what = "DROP USER".to_owned();
             (Class::Security, Some(what.clone()), Some(what))
         }
-        UserStatement::Owner { .. } | UserStatement::Members { .. } => floored(Class::Administration, "ALTER DATABASE"),
+        UserStatement::Owner { .. } | UserStatement::Members { .. } | UserStatement::Primary { .. } => {
+            floored(Class::Administration, "ALTER DATABASE")
+        }
         UserStatement::Backup { .. } => floored(Class::Administration, "BACKUP DATABASE"),
         UserStatement::RestorePoint { .. } => floored(Class::Administration, "CREATE RESTORE POINT"),
         UserStatement::Rescan { .. } => floored(Class::Administration, "RESCAN BACKUP TARGET"),
+        UserStatement::CreateCopy { .. } => floored(Class::Administration, "CREATE DATABASE COPY"),
+        UserStatement::DropCopy { .. } => {
+            let what = "DROP DATABASE COPY".to_owned();
+            (Class::Administration, Some(what.clone()), Some(what))
+        }
     }
 }
 

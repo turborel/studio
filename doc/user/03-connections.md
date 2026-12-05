@@ -30,6 +30,8 @@ are in groups:
 | | Hosts | the servers, comma-separated, each `name`, `name:port`, `[IPv6]:port`, or the path of a Unix socket |
 | | Port | the port of each host that names none |
 | | User | the user to connect as |
+| | Database | the database, of those the server serves, as SQL writes its name; empty, the server's default |
+| | Role | the role the session sets as it signs in; empty, the user's default role |
 | | Password | the user's password |
 | | Save the password in the keychain | keep the password typed, for this connection |
 | TLS | TLS mode | `verify-full`, `verify-ca`, `require`, `prefer` or `disable` |
@@ -48,7 +50,7 @@ are in groups:
 ![The New Connection dialog: its name, folder, environment and colour, and a server's URI, hosts, port, user and password](../images/connection-dialog-dark.png#gh-dark-mode-only)
 
 Each setting is turborel-client's own, of the same name, as Turborel's
-[Settings, Pipelines and Pools](https://github.com/turborel/turborel/blob/main/doc/client/02-library-connections.md)
+[Connection Settings, Pipelines and Pools](https://github.com/turborel/turborel/blob/main/doc/client/04-library-connections.md)
 describes it. A field left empty is no setting.
 
 The dialog's buttons are:
@@ -63,7 +65,13 @@ A connection is saved only with a name, and with a URI, a user or a
 service; until then the dialog says what it lacks, and Save is disabled.
 
 If the connection cannot be made, the window shows why, by its SQLSTATE,
-SQLCODE and message, above the dock, until it is dismissed.
+SQLCODE and message, above the dock, until it is dismissed. A server
+whose database is being opened, as a replica's node starts or takes
+over, refuses for a while (SQLSTATE 08T02), and its hosts are tried
+again, each wait longer, until the connect timeout; connecting waits
+that long at most. A server whose operator holds the database refused
+(SQLSTATE 08T01) is told at once, its message whole, and no other host
+is tried.
 
 ## Where settings come from
 
@@ -75,12 +83,14 @@ has it:
 3. the section of the service file the settings or the environment
    name;
 4. the environment's variables, as TURBOREL_HOST and TURBOREL_USER;
-5. Studio's defaults: TLS mode `verify-full`;
+5. Studio's defaults: TLS mode `verify-full`, as turborel-client's own;
 6. turborel-client's defaults: the host `localhost`, the port 7422.
 
 ```text
-turborel://ann@db1.example:7422,db2.example/?tls_mode=verify-full&tls_roots=/etc/turborel/ca.pem
+turborel://ann@db1.example:7422,db2.example/sales?tls_mode=verify-full&tls_roots=/etc/turborel/ca.pem
 ```
+
+A URI's path names the database, here SALES, as the Database field does.
 
 A URI of another scheme, of a setting turborel-client does not know, or
 settings that name no user, are refused (SQLSTATE 08001).
@@ -96,7 +106,8 @@ A new connection is verified: its TLS mode is `verify-full`, so the
 server's certificate must be signed by an authority trusted and be of
 the server's name. Where no authorities are named, the platform's are
 trusted. A connection to a host that is a path, a Unix socket, or a
-named pipe on Windows, uses no TLS, as only its machine reaches it.
+named pipe on Windows, uses no TLS, as only its machine reaches it, and
+settings that name such hosts alone need no authorities.
 
 ![The New Connection dialog with its TLS part open: the TLS mode verify-full, the authorities, client certificate and key, and the server name db.example](../images/connection-tls-light.png#gh-light-mode-only)
 ![The New Connection dialog with its TLS part open: the TLS mode verify-full, the authorities, client certificate and key, and the server name db.example](../images/connection-tls-dark.png#gh-dark-mode-only)
@@ -110,7 +121,9 @@ A password is proved by SCRAM-SHA-256, and over TLS by
 SCRAM-SHA-256-PLUS, bound to the connection; the password never
 travels. A user with no password is proved by the client certificate,
 if one is named, or else is trusted, as a server does of a client of its
-own machine only if its setting SERVER.TRUST_LOCAL is ON.
+own machine only if its setting SERVER.TRUST_LOCAL is ON. A certificate
+signs in only a user who signs in by certificate; one who signs in by
+password alone is refused it (SQLSTATE 28000).
 
 ## Passwords and the keychain
 
@@ -142,8 +155,9 @@ turborel-studio://connect?url=turborel%3A%2F%2Fann%40db1.example%3A7422%2F%3Ftar
 A link carries where the servers are, the user, and how TLS and the
 connection are made: of the URI's settings, `host`, `port`, `user`,
 `tls_mode`, `tls_system_roots`, `server_name`, `channel_binding`,
-`target`, `load_balance` and `connect_timeout`. It carries nothing
-else, and a link that tries is refused, saying why:
+`target`, `load_balance` and `connect_timeout`, and the database, by
+the URI's path or `database`. It carries nothing else, and a link that
+tries is refused, saying why:
 
 - no password, in the URI's user part or as a setting: one is typed in
   the confirmation, if the server asks for one;
@@ -302,7 +316,8 @@ its own to the server; the statement fails, SQLCODE -920, and is undone.
 
 A connection the server loses, or ends, is shown lost, in the explorer
 and the status bar, and takes no more statements until it is
-reconnected. When the window is shown again, or the network comes back,
+reconnected. Where the server said why before it closed, as "the
+server's operator ended the connection", the window says that. When the window is shown again, or the network comes back,
 Studio checks each open connection, and connects one lost again, unless
 the setting **Check connections as the computer wakes** is off.
 

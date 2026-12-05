@@ -60,10 +60,10 @@
   },
   "overrides": {
     "@linaria/utils": {
-      "minimatch": "11.0.9"
+      "minimatch": "11.0.10"
     },
     "@linaria/react": {
-      "minimatch": "11.0.9"
+      "minimatch": "11.0.10"
     },
     "@glideapps/glide-data-grid": {
       "react": "$react",

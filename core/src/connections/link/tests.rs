@@ -28,6 +28,16 @@ fn a_link_gives_its_hosts_user_and_settings() {
     assert_eq!(view.spec.uri, None);
 }
 
+/// [DESIGN] D75 [CLIENT The connection URI]: a link's path names the
+/// database, of those the server serves, which its settings give.
+#[test]
+fn a_link_names_its_database() {
+    let view = read(&link("turborel://ann@db.example/sales")).unwrap();
+    assert!(view.spec.database.as_deref().is_some_and(|d| d.eq_ignore_ascii_case("sales")), "{:?}", view.spec.database);
+    let view = read(&link("turborel://ann@db.example/?database=HR")).unwrap();
+    assert_eq!(view.spec.database.as_deref(), Some("HR"));
+}
+
 /// [DESIGN] D75 D26 [RULE] R-SEC-3: a link that names no TLS mode is
 /// given `verify-full`, written into its settings, so no environment's
 /// mode weakens it.
@@ -86,7 +96,7 @@ fn a_link_not_well_formed_is_refused() {
         (link("turborel://db.example"), "names no user"),
         (link("turborel://ann@db.example/?colour=red"), "colour"),
         (link("turborel://ann@db.example/?tls_mode=sometimes"), "sometimes"),
-        (link("turborel://ann@db.example/sales"), "path"),
+        (link("turborel://ann@db.example/?role=AUDITOR"), "role"),
         (format!("{CONNECT_LINK}{}", "a".repeat(MAX_LINK_BYTES)), "too long"),
     ];
     for (given, named) in refused {

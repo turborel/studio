@@ -283,7 +283,7 @@ The tools named by "the formatter", "the linters", "the type checker" and
 |---|---|---|
 | R-DEP-1 | No dependency, Rust or npm, of the product or of its tools, **shall** be added without a decision here, saying its use, version, license and readiness. | review |
 | R-DEP-2 | A dependency **shall** be production-grade by its makers' own claims, read in its current documentation: a stable release they support. Licenses are MIT or Apache-2.0, or as `deny.toml` allows with its reason. | review; cargo deny |
-| R-DEP-3 | Versions **shall** be pinned exactly, with Cargo.lock and package-lock.json under version control; a change of a version is a commit of its own. A version taken **shall** have been published two weeks before; a patch release of a crate's own maintainers that fixes a published advisory may be taken before, each so taken named here: RUSTSEC-2026-0592, url 2.5.8 → 2.5.9, with the form_urlencoded 1.2.2 → 1.2.3 it requires, of the same rust-url project, on 2026-11-22; RUSTSEC-2026-0594, cookie 0.18.2 → 0.18.3, which Tauri takes, of the same cookie-rs project, on 2026-11-23. | review |
+| R-DEP-3 | Versions **shall** be pinned exactly, with Cargo.lock and package-lock.json under version control; a change of a version is a commit of its own. A version taken **shall** have been published two weeks before; a patch release of a crate's own maintainers that fixes a published advisory may be taken before, each so taken named here: RUSTSEC-2026-0592, url 2.5.8 → 2.5.9, with the form_urlencoded 1.2.2 → 1.2.3 it requires, of the same rust-url project, on 2026-11-22; RUSTSEC-2026-0594, cookie 0.18.2 → 0.18.3, which Tauri takes, of the same cookie-rs project, on 2026-11-23; RUSTSEC-2026-0628, calamine 0.38.0 → 0.39.0, the release that fixes it, with no patch release of 0.38, on 2026-12-04; GHSA-3924-r96c-gp9w, minimatch 11.0.9 → 11.0.10 under Glide Data Grid's build tool, of the same minimatch project, on 2026-12-04. A version the lock file holds that its maintainers yanked may be replaced before then by the first release after it they have not yanked, and by no other; each so taken is named here, with the version yanked and the notice of its yank: pin-project-lite 0.2.18 → 0.2.19, 0.2.18 and every release before it yanked on crates.io, which Tokio takes, on 2026-12-04. | review |
 
 ### R-SAFE: what a server sends, and what lasts
 
@@ -483,8 +483,8 @@ The review checklist:
 #### D6. Tests and code cite Turborel's documents by their headings
 
 - **`[CLIENT <heading>]`:** a heading of The Client Library,
-  `doc/client/02-library.md`, or of Settings, Pipelines and Pools,
-  `doc/client/02-library-connections.md`, in Turborel's repository.
+  `doc/client/03-library.md`, or of Connection Settings, Pipelines and Pools,
+  `doc/client/04-library-connections.md`, in Turborel's repository.
 - **`[DOC <page> <heading>]`:** a heading of any other page of
   Turborel's manual, by its path under `doc/`, as
   `[DOC sql/07-information-schema.md TABLES]`.
@@ -548,7 +548,7 @@ The review checklist:
   an embedded database is given (D59), `turborel-aes`, `turborel-lz4`
   and `turborel-simd`, from
   github.com/turborel/turborel at commit
-  `5863fe6521d3a2fc89fce6159295fabfca053c00` of `main`; BSD-2-Clause
+  `28d0f65bcc5999d726f88ae52864a72da19ddbd4` of `main`; BSD-2-Clause
   Plus Patent.
 - **Not crates.io:** the 0.0.0 crates published there are frozen and
   never used.
@@ -585,12 +585,12 @@ The review checklist:
 
 - **Chosen:** `@glideapps/glide-data-grid` 6.0.3, MIT, with its peer
   packages `lodash` 4.18.1, `marked` 4.3.0 and
-  `react-responsive-carousel` 3.2.23, from M5; `minimatch` 11.0.9 put
+  `react-responsive-carousel` 3.2.23, from M5; `minimatch` 11.0.10 put
   under its build tool's packages, whose own was found vulnerable, as
-  11.0.4 later was (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4,
-  GHSA-hqmv-qgp3-jx75, fixed in 11.0.8; 11.0.9 its makers' newest
-  published two weeks before, BlueOak-1.0.0, the one the tree's other
-  packages already take), and Studio's React given it (D11); `marked`
+  11.0.4 and 11.0.9 later were (GHSA-cf2h-pxjq-68xw, GHSA-c859-jr93-m5j4,
+  GHSA-hqmv-qgp3-jx75, fixed in 11.0.8; GHSA-3924-r96c-gp9w, fixed in
+  11.0.10, BlueOak-1.0.0, taken as R-DEP-3 names it), and Studio's React
+  given it (D11); `marked`
   stays at 4, the grid's peer.
 - **Readiness:** 6.0.3 is its makers' latest stable release.
 - **Use:** a canvas grid that asks for the cells it draws, so the
@@ -776,9 +776,15 @@ The review checklist:
 
 - **TLS:** `verify-full` where no layer names a mode: given as the
   environment's layer, below the program's settings and a service, so
-  each of those still names its own.
+  each of those still names its own; turborel-client's own default is
+  the same (`[CLIENT TLS by mode]`).
 - **Authorities:** the platform's are trusted where the settings name
-  none, so `verify-full` has authorities to verify by.
+  none and reach a host over TCP, so `verify-full` has authorities to
+  verify by; settings of local sockets alone use no TLS, and trust none.
+- **Where:** the database, of those the server serves, and the role the
+  session sets as it signs in, each a field of the dialog, as
+  turborel-client's `database` and `role`; none, the server's default
+  database and the user's default role.
 - **Name:** the attribute `application` is `Turborel Studio`, unless the
   settings name one.
 - **Layers:** otherwise every setting is turborel-client's, read as it
@@ -1732,7 +1738,7 @@ The review checklist:
   digits is exact only as text; a date as `YYYY-MM-DD`, with its time if
   it has one; TRUE or FALSE; an error as Excel shows it, `#N/A`, which a
   column of a number refuses.
-- **calamine** 0.38.0, MIT, pure Rust, no default features: its own
+- **calamine** 0.39.0, MIT, pure Rust, no default features: its own
   README says it reads files "simple enough" and promises no more; it
   follows semantic versioning, keeps a changelog and an MSRV, and is
   released monthly. Taken for its one use, reading a sheet the user
@@ -2039,16 +2045,27 @@ The review checklist:
   are each told plainly, and the end stops the waiting.
 - **Breakpoints:** by line of the routine's text, set or cleared by a
   click of the gutter, one of a condition by Shift and a click. The
-  text Turborel counts lines of, the routine's definition as written,
-  no view shows: ROUTINE_DEFINITION and ACTION_STATEMENT hold the body
-  alone. So the text is Studio's CREATE of the routine, its head on line
-  1, made in one place (`core/src/debugging/text.rs`, `routine_text`),
-  and each pause is checked against it: the paused line is marked only
-  where a statement may begin there; else the panel says so and marks
-  none (`ui/debugger/lines.ts`).
+  text Turborel counts lines of is the routine's or trigger's whole
+  definition as written, which the debugger reads by its own request,
+  Text (turborel-client's `debug_text`, the embedded `Debugger::text`),
+  shown to a user who may debug it (`core/src/debugging/text.rs`,
+  `debugged_text`): the panel numbers that text, exact. Where it is
+  refused, as to a user who holds no DEBUG, the text is Studio's CREATE
+  of the routine, its head on line 1 (`routine_text`), and each pause is
+  checked against it: the paused line is marked only where a statement
+  may begin there; else the panel says so and marks none
+  (`ui/debugger/lines.ts`).
+- **Conditions:** judged by the target where the breakpoint is hit, so
+  one not true makes no pause. One that cannot be judged there, as of a
+  name not in scope, pauses all the same, and the panel says so with
+  the error the pause carries.
 - **Shown:** the call stack, the innermost frame first, a frame its user
   may not debug by its name alone; the chosen frame's parameters,
   variables and cursors, values as the grid writes them.
+- **Numbered pauses:** each pause carries its number, which the panel
+  says, as "Paused at breakpoint 1, pause 1.", and each step or
+  continue names the pause shown, so one sent as a pause ends by itself
+  is refused, TBD01, and never lets a later pause go.
 - **Steps:** Continue, Step Into, Step Over, Step Out and Interrupt, the
   panel's tools, the **Debug** menu's items and keys of both schemes:
   F8, F11, F10, Shift+F11, Shift+F8 and Shift+F5 to stop by default; F7
@@ -2102,8 +2119,9 @@ The review checklist:
   plug-ins, and kept and told the window as D66's are.
 - **What it carries:** of turborel-client's settings, `host`, `port`,
   `user`, `tls_mode`, `tls_system_roots`, `server_name`,
-  `channel_binding`, `target`, `load_balance` and `connect_timeout`
-  (`LINK_SETTINGS`), and a user, always. Refused, each saying why: a
+  `channel_binding`, `target`, `load_balance`, `connect_timeout` and
+  `database`, as the URI's path names it too (`LINK_SETTINGS`), and a
+  user, always. Refused, each saying why: a
   password, in the user part or as a setting; `passfile`,
   `service_file`, `tls_roots`, `tls_certificate` and `tls_key`, files of
   the user's computer; a host that is a local socket's path, `/` or `\`
@@ -2535,12 +2553,12 @@ The review checklist:
 
 ## 8. References
 
-- Turborel, `doc/client/02-library.md`, *The Client Library*, and
-  `doc/client/02-library-connections.md`, *Settings, Pipelines and
+- Turborel, `doc/client/03-library.md`, *The Client Library*, and
+  `doc/client/04-library-connections.md`, *Connection Settings, Pipelines and
   Pools*: what Studio's connections do.
 - Turborel, `doc/sql/07-information-schema.md`, *The Information
   Schema*: what the explorer reads.
-- Turborel, `doc/client/03-embedding.md`, *The Embedded Library*, and
+- Turborel, `doc/client/06-embedding.md`, *The Embedded Library*, and
   `doc/operator/03-databases.md`, *Databases*: what an embedded database
   does, its folder, its lock, its checkpoints and its recovery.
 - Turborel, `doc/sql/statements/explain.md`, *EXPLAIN*: what the

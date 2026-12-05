@@ -12,7 +12,7 @@ citing it pass (RULES.md R-TRACE-4); else it is **not yet**, and
 Turborel's manual where Turborel defines the behaviour, by page and
 heading as RULES.md D6 writes them. Turborel's manual is read at the
 commit turborel-client is pinned to (RULES.md D10),
-`5863fe6521d3a2fc89fce6159295fabfca053c00`.
+`28d0f65bcc5999d726f88ae52864a72da19ddbd4`.
 
 [Statements](#statements) · [Types](#types) ·
 [The Information Schema](#the-information-schema) ·
@@ -127,9 +127,9 @@ them.
 | S-CLIENT-8 | Settings, their layers and the environment ([CLIENT Where settings come from]) | a saved connection's settings, over the environment's | done |
 | S-CLIENT-9 | The service file ([CLIENT The service file]) | a connection by service | done |
 | S-CLIENT-10 | The password file ([CLIENT The password file]) | a password the keychain does not hold | done |
-| S-CLIENT-11 | Several servers and their roles ([CLIENT Several servers]) | hosts in order or at random, read-write or read-only | done |
+| S-CLIENT-11 | Several servers and their roles ([CLIENT Several servers]) | hosts in order or at random, read-write or read-only; a database opening, refused 08T02, tried again in rounds within the connect timeout, and one held refused, 08T01, told whole, no other host tried | done |
 | S-CLIENT-12 | Cancel ([CLIENT Running statements]) | the toolbar's Cancel, through the canceller, from another thread | done |
-| S-CLIENT-13 | Ending a connection ([CLIENT Connecting]) | terminate on close; a lost connection reconnected on request | done |
+| S-CLIENT-13 | Ending a connection ([CLIENT Connecting]) | terminate on close; a lost connection told by the server's last reply where it sent one, as when its operator ended it, and reconnected on request | done |
 | S-CLIENT-14 | Prepared statements and cursors ([CLIENT Prepared statements]) | a query's rows a page at a time | done |
 | S-CLIENT-15 | The splitter of statements ([CLIENT Controlling the session]) | a script split as the server splits it | done |
 | S-CLIENT-16 | Declared types ([CLIENT Prepared statements]) | each column's type as SQL writes it | done |
@@ -144,6 +144,7 @@ them.
 | S-CLIENT-25 | Ping and reset ([CLIENT Controlling the session]) | checking a connection; a session is not reset | done |
 | S-CLIENT-26 | What a connection asks for ([CLIENT What a connection asks for]) | the attribute `application`, Turborel Studio | done |
 | S-CLIENT-27 | A connection's role ([CLIENT Several servers]) | the status bar's Replica, from the status SERVER_READ_ONLY | done |
+| S-CLIENT-28 | The database and the role a connection names ([CLIENT Connecting by settings]) | the connection dialog's Database and Role, and a link's database, by its path or `database` | done |
 
 ## The embedded library
 
@@ -152,15 +153,15 @@ database in its own process (RULES.md D59).
 
 | ID | Feature | Studio's use | Status |
 |---|---|---|---|
-| S-EMB-1 | A database in a folder, opened or made ([DOC client/03-embedding.md The database]) | Open Database… and New Database…, apart; a folder looked at first | done |
-| S-EMB-2 | A database in memory ([DOC client/03-embedding.md The database]) | New In-Memory Database, marked not saved | done |
+| S-EMB-1 | A database in a folder, opened or made ([DOC client/06-embedding.md The database]) | Open Database… and New Database…, apart; a folder looked at first | done |
+| S-EMB-2 | A database in memory ([DOC client/06-embedding.md The database]) | New In-Memory Database, marked not saved | done |
 | S-EMB-3 | The folder's lock ([DOC operator/03-databases.md A database's directory]) | tried first; a database another process holds refused, its server offered | done |
-| S-EMB-4 | Sessions and their transactions ([DOC client/03-embedding.md Sessions]) | a session on a worker of its own; autocommit as of a server's connection | done |
-| S-EMB-5 | Prepared statements, parameters and cursors ([DOC client/03-embedding.md Prepared statements], [DOC client/03-embedding.md Cursors]) | a query's rows a page at a time; parameters given as text | done |
-| S-EMB-6 | Large objects ([DOC client/03-embedding.md Large objects]) | placed by a locator, as a server places them, and read a chunk at a time | done |
+| S-EMB-4 | Sessions and their transactions ([DOC client/06-embedding.md Sessions]) | a session on a worker of its own; autocommit as of a server's connection | done |
+| S-EMB-5 | Prepared statements, parameters and cursors ([DOC client/06-embedding.md Prepared statements], [DOC client/06-embedding.md Cursors], [DOC client/06-embedding.md Parameters]) | a query's rows a page at a time; parameters given as text, a string sent whole, never cut by Studio, so one compared is compared whole and one past 32767 characters or octets is refused, 07006 | done |
+| S-EMB-6 | Large objects ([DOC client/06-embedding.md Large objects]) | placed by a locator, as a server places them, and read a chunk at a time | done |
 | S-EMB-7 | Closing, with a checkpoint ([DOC operator/03-databases.md Checkpoints]) | on disconnect and on quit, once an open transaction is ended as the user answers | done |
 | S-EMB-8 | Recovery ([DOC operator/03-databases.md Recovery after a crash]) | as the engine recovers; Studio says so | done |
-| S-EMB-9 | Plug-ins ([DOC client/03-embedding.md Engines and other plug-ins]) | those `turboreld` registers; the monitor lists each, and why one is not loaded | done |
+| S-EMB-9 | Plug-ins ([DOC client/06-embedding.md Storage engines and other plug-ins]) | those `turboreld` registers; the monitor lists each, and why one is not loaded | done |
 | S-EMB-10 | The routine debugger ([DOC user/11-debugging.md In a program]) | a second session of the database, attached by `Session::attach`, as a server's debugger connection is | done |
 
 ## Capabilities
@@ -246,7 +247,7 @@ makes them.
 | S-IMPL-3 | Connection statements in a worksheet | refused (S-STMT-11) | done |
 | S-IMPL-4 | How a script is split | as the server splits it (S-STMT-12) | done |
 | S-IMPL-5 | How a value is shown | as text the server's value gives, exact numbers never through a float | done |
-| S-IMPL-6 | TLS of a new connection | verify-full, trusting the platform's authorities where the settings name none, below every layer that names a mode; a local socket uses no TLS | done |
+| S-IMPL-6 | TLS of a new connection | verify-full, trusting the platform's authorities where the settings name none and reach a host over TCP, below every layer that names a mode; a local socket uses no TLS, and settings of local sockets alone trust no authority | done |
 | S-IMPL-7 | The application's name, as the server is told it | Turborel Studio, unless the settings name another | done |
 
 ## Limits

@@ -37,6 +37,19 @@ fn tls_is_verified_by_default() {
     assert!(settings.tls.system_roots);
 }
 
+/// [CLIENT TLS by mode] [DESIGN] D26: settings of a local socket alone
+/// use no TLS, so trust no authority, verify-full still their mode; one
+/// TCP host among them trusts the platform's.
+#[test]
+fn a_local_socket_alone_trusts_no_authority() {
+    let spec = ConnectionSpec { host: Some("/tmp/turborel.sock".into()), user: Some("ann".into()), ..ConnectionSpec::default() };
+    let settings = spec.resolve(None, none).unwrap();
+    assert_eq!(settings.tls_mode, TlsMode::VerifyFull);
+    assert!(!settings.tls.system_roots);
+    let both = ConnectionSpec { host: Some("/tmp/turborel.sock,db.example".into()), ..spec };
+    assert!(both.resolve(None, none).unwrap().tls.system_roots);
+}
+
 /// [CLIENT Where settings come from] The environment's mode is a layer
 /// above Studio's default, and the program's own above both.
 #[test]

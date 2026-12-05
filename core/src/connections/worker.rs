@@ -211,7 +211,7 @@ impl Worker {
         while let Ok((request, reply)) = jobs.recv() {
             let ending = matches!(request, Request::Terminate);
             let answer = self.answer(request);
-            self.tell_if_lost();
+            self.tell_if_lost(answer.as_ref().err());
             // A caller that stopped waiting needs no answer.
             let _ = reply.send(answer);
             if ending {
@@ -275,12 +275,18 @@ impl Worker {
         Ok(SessionState::of(self.connection()?, standing))
     }
 
-    /// Tells the front end once that the connection is lost.
-    fn tell_if_lost(&mut self) {
+    /// Tells the front end once that the connection is lost: by `failed`,
+    /// the request's failure, where it ended the connection, as the
+    /// server's last reply says why before it closes, as when its operator
+    /// ended it (`[DOC client/05-protocol.md The end of a connection]`).
+    fn tell_if_lost(&mut self, failed: Option<&StudioError>) {
         let lost = self.connection.as_ref().is_some_and(Connected::is_lost);
         if lost && !self.told_lost {
             self.told_lost = true;
-            let error = StudioError::lost("[DESIGN] the connection to the server was lost: reconnect to go on");
+            let error = failed
+                .filter(|e| e.ends_connection())
+                .cloned()
+                .unwrap_or_else(|| StudioError::lost("[DESIGN] the connection to the server was lost: reconnect to go on"));
             self.events.emit(Event::Lost { connection: self.id, error });
         }
     }

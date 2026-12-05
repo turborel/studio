@@ -86,8 +86,9 @@ pub fn the_transaction_is_followed(live: &Live) {
 }
 
 /// [CLIENT Connecting] [DOC sql/statements/end-connection.md DESCRIPTION]
-/// A connection the server ends is told lost, once, and connected again by
-/// the settings it was made by.
+/// [DOC client/05-protocol.md The end of a connection] A connection the
+/// server ends is told lost, once, by the server's last reply, which says
+/// why, and connected again by the settings it was made by.
 pub fn a_lost_connection_is_told_and_reconnected(live: &Live) {
     let (manager, events) = live.manager();
     let operator = live.owner(&manager);
@@ -99,8 +100,11 @@ pub fn a_lost_connection_is_told_and_reconnected(live: &Live) {
     crate::run(&manager, operator, &format!("END CONNECTION {server_id}")).unwrap();
     let error = crate::run(&manager, victim, "VALUES (1)").unwrap_err();
     assert!(error.ends_connection(), "{error}");
+    assert!(error.message.contains("operator ended the connection"), "{error}");
     let lost: Vec<_> = events.take().into_iter().filter(|e| matches!(e, Event::Lost { connection, .. } if *connection == victim)).collect();
     assert_eq!(lost.len(), 1);
+    let Some(Event::Lost { error: told, .. }) = lost.first() else { panic!("not lost") };
+    assert_eq!(told.message, error.message);
     assert!(manager.session(victim).unwrap().lost);
     assert!(!manager.reconnect(victim).unwrap().lost);
     assert_eq!(column(&manager, victim, "VALUES (1)"), [Some("1".to_owned())]);

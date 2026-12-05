@@ -507,12 +507,13 @@ dependencies = [
 
 [[package]]
 name = "calamine"
-version = "0.38.0"
+version = "0.39.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f431b67cba6122a1f7d26b7adafc71bbdf07026095fe811f5efc025d8748e1d8"
+checksum = "9398389a38765d5f346e2c6fff6515d2b222b3d1578c1177bc2222e9e5f17710"
 dependencies = [
  "atoi_simd",
  "byteorder",
+ "cfb 0.16.0",
  "codepage",
  "encoding_rs",
  "fast-float2",
@@ -597,6 +598,17 @@ name = "cfb"
 version = "0.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a347dcabdae9c31b0825fd6a8bed285ec9c2acb89c47827126d52fa4f59cece3"
+dependencies = [
+ "fnv",
+ "uuid",
+ "web-time",
+]
+
+[[package]]
+name = "cfb"
+version = "0.16.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fef29b910ef2b9dbecc60168d1568d643c633b0518af970c17e83bd5f6e2c94f"
 dependencies = [
  "fnv",
  "uuid",
@@ -2151,7 +2163,7 @@ version = "0.22.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f4200d433cbd5178df7797c9c2e75b348b728e39631cf14520d1e2fc424201f4"
 dependencies = [
- "cfb",
+ "cfb 0.14.0",
 ]
 
 [[package]]
@@ -3263,9 +3275,9 @@ dependencies = [
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.18"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "piper"
@@ -4865,7 +4877,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -5227,13 +5239,13 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 
 [[package]]
 name = "turborel"
-version = "0.0.0"
-source = "git+https://github.com/turborel/turborel?rev=5863fe6521d3a2fc89fce6159295fabfca053c00#5863fe6521d3a2fc89fce6159295fabfca053c00"
+version = "0.1.0"
+source = "git+https://github.com/turborel/turborel?rev=28d0f65bcc5999d726f88ae52864a72da19ddbd4#28d0f65bcc5999d726f88ae52864a72da19ddbd4"
 
 [[package]]
 name = "turborel-aes"
-version = "0.0.0"
-source = "git+https://github.com/turborel/turborel?rev=5863fe6521d3a2fc89fce6159295fabfca053c00#5863fe6521d3a2fc89fce6159295fabfca053c00"
+version = "0.1.0"
+source = "git+https://github.com/turborel/turborel?rev=28d0f65bcc5999d726f88ae52864a72da19ddbd4#28d0f65bcc5999d726f88ae52864a72da19ddbd4"
 dependencies = [
  "aws-lc-rs",
  "turborel",
@@ -5241,8 +5253,8 @@ dependencies = [
 
 [[package]]
 name = "turborel-client"
-version = "0.0.0"
-source = "git+https://github.com/turborel/turborel?rev=5863fe6521d3a2fc89fce6159295fabfca053c00#5863fe6521d3a2fc89fce6159295fabfca053c00"
+version = "0.1.0"
+source = "git+https://github.com/turborel/turborel?rev=28d0f65bcc5999d726f88ae52864a72da19ddbd4#28d0f65bcc5999d726f88ae52864a72da19ddbd4"
 dependencies = [
  "rustls",
  "rustls-native-certs",
@@ -5252,8 +5264,8 @@ dependencies = [
 
 [[package]]
 name = "turborel-lz4"
-version = "0.0.0"
-source = "git+https://github.com/turborel/turborel?rev=5863fe6521d3a2fc89fce6159295fabfca053c00#5863fe6521d3a2fc89fce6159295fabfca053c00"
+version = "0.1.0"
+source = "git+https://github.com/turborel/turborel?rev=28d0f65bcc5999d726f88ae52864a72da19ddbd4#28d0f65bcc5999d726f88ae52864a72da19ddbd4"
 dependencies = [
  "lz4_flex",
  "turborel",
@@ -5261,8 +5273,8 @@ dependencies = [
 
 [[package]]
 name = "turborel-protocol"
-version = "0.0.0"
-source = "git+https://github.com/turborel/turborel?rev=5863fe6521d3a2fc89fce6159295fabfca053c00#5863fe6521d3a2fc89fce6159295fabfca053c00"
+version = "0.1.0"
+source = "git+https://github.com/turborel/turborel?rev=28d0f65bcc5999d726f88ae52864a72da19ddbd4#28d0f65bcc5999d726f88ae52864a72da19ddbd4"
 dependencies = [
  "aws-lc-rs",
  "turborel",
@@ -5270,8 +5282,8 @@ dependencies = [
 
 [[package]]
 name = "turborel-simd"
-version = "0.0.0"
-source = "git+https://github.com/turborel/turborel?rev=5863fe6521d3a2fc89fce6159295fabfca053c00#5863fe6521d3a2fc89fce6159295fabfca053c00"
+version = "0.1.0"
+source = "git+https://github.com/turborel/turborel?rev=28d0f65bcc5999d726f88ae52864a72da19ddbd4#28d0f65bcc5999d726f88ae52864a72da19ddbd4"
 dependencies = [
  "turborel",
 ]

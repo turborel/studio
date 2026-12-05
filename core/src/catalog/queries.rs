@@ -120,7 +120,7 @@ pub const SEARCH_DEFINITIONS: &str = "SELECT 'VIEW', TABLE_SCHEMA, TABLE_NAME FR
      UNION SELECT 'CONSTRAINT', CONSTRAINT_SCHEMA, CONSTRAINT_NAME FROM INFORMATION_SCHEMA.CHECK_CONSTRAINTS \
      WHERE POSITION(? IN UPPER(CHECK_CLAUSE)) > 0 ORDER BY 2, 3";
 
-/// A partitioned table's strategy and key ([DOC sql/23-partitioning.md The Information Schema]).
+/// A partitioned table's strategy and key ([DOC sql/24-partitioning.md The Information Schema]).
 pub const PARTITIONED: &str =
     "SELECT STRATEGY, KEY_PARTS FROM INFORMATION_SCHEMA.PARTITIONED_TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?";
 

@@ -70,6 +70,15 @@ pub fn connection_dialog_scene(scene: &Scene<'_>) -> Result<()> {
     scene.fill("Name", "Shop, production")?;
     scene.fill("URI", "turborel://demo@db.example:7422/?tls_mode=verify-full")?;
     scene.save_part("connection-dialog", DIALOG)?;
+    // The database of those the server serves, and the role the session
+    // sets as it signs in, typed in turn (RULES.md D26).
+    let mut film = scene.film(Some(scene.area(DIALOG)?));
+    film.frame(80)?;
+    scene.fill("Database", "SALES")?;
+    film.frame(80)?;
+    scene.fill("Role", "AUDITORS")?;
+    film.frame(250)?;
+    film.write("connection-database-role", None)?;
     // The groups of the connection closed and TLS opened, so TLS is in view.
     scene.session.script(
         "for (const d of document.querySelectorAll('[role=dialog] details.field-group')) { d.open = d.querySelector('summary').textContent.includes('TLS'); }",

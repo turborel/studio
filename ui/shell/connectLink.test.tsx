@@ -27,6 +27,8 @@ function spec(given: Partial<ConnectLinkView["spec"]>): ConnectLinkView["spec"] 
     tlsCertificate: null,
     tlsKey: null,
     serverName: null,
+    database: null,
+    role: null,
   };
   return { ...none, ...given };
 }

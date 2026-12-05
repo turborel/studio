@@ -1,21 +1,23 @@
 //! The text of a routine or trigger the debugger shows, and its line
 //! numbering (RULES.md D73). A breakpoint's line and a frame's place count
 //! in the routine's `<SQL-invoked routine>` as written, or the trigger's
-//! `<trigger definition>`, which no view shows: ROUTINE_DEFINITION and
-//! ACTION_STATEMENT hold the body alone. So the text is its CREATE as
-//! Studio writes it of the catalog (`catalog/ddl.rs`), the head on its
-//! first line, and `exact` says it is not the text as written; each pause
-//! is checked against it by `aligned`, and the lines it numbers are shown
-//! only where they hold. This is the one place the text is made, so the
-//! text as written takes its place once Turborel shows it.
+//! `<trigger definition>`, which the debugger reads by a request of its
+//! own and only who may debug it is shown (Turborel's
+//! `user/11-debugging.md`, Two sessions): that text, `exact`, is shown.
+//! Where it is refused, as to a user who holds no DEBUG, the text is its
+//! CREATE as Studio writes it of the catalog (`catalog/ddl.rs`), the head
+//! on its first line, not `exact`; each pause is checked against it by
+//! `aligned`, and the lines it numbers are shown only where they hold.
 
 use serde::Serialize;
 
 use crate::catalog::Catalog;
 use crate::catalog::ddl::{create_routine, create_trigger};
 use crate::catalog::names::qualified;
-use crate::debugging::RoutineKind;
+use crate::connections::manager::ConnectionManager;
+use crate::debugging::{DebugAnswer, DebugCall, RoutineKind, RoutineOf};
 use crate::error::{Result, StudioError};
+use crate::events::ConnectionId;
 
 /// What ends a statement Studio writes, which the text as written has not.
 const END: &str = ";\n";
@@ -58,6 +60,28 @@ pub fn routine_text(catalog: &Catalog<'_>, (kind, schema, name): (RoutineKind, &
         }
     };
     Ok(RoutineText { text: written.map(|w| w.strip_suffix(END).unwrap_or(&w).to_owned()), exact: false })
+}
+
+/// The text the debugger `debugger`, attached to the session of
+/// `connection`, shows of `of`: its definition's whole text as written,
+/// read by the debugger; else, where that is refused, Studio's CREATE of
+/// it of `connection`'s catalog, as `routine_text` gives it.
+///
+/// # Errors
+///
+/// As `routine_text`, where the debugger's text is refused.
+pub fn debugged_text(
+    manager: &ConnectionManager,
+    (connection, debugger): (ConnectionId, ConnectionId),
+    of: RoutineOf,
+) -> Result<RoutineText> {
+    let (kind, table) = (of.kind, of.table.clone());
+    let (schema, name) = (of.schema.clone(), of.name.clone());
+    if let Ok(DebugAnswer::Text { text, .. }) = manager.debug(debugger, DebugCall::Text(of)) {
+        return Ok(RoutineText { text: Some(text), exact: true });
+    }
+    // Refused, as to a user who may not debug it: Studio's own CREATE, checked at each pause.
+    routine_text(&Catalog::of(manager, connection), (kind, &schema, &name), table.as_deref())
 }
 
 /// Whether a frame's place, character `at` of the routine's text, at

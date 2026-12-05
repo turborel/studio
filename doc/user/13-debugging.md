@@ -34,18 +34,26 @@ condition over the frame's parameters and variables, as `PCT > 5`: that
 breakpoint pauses only where it is true. A breakpoint at a line pauses
 each statement that begins on it.
 
-The lines are numbered of the routine's text. Turborel counts them of
-the routine's definition as it was written, which no view shows yet, so
-Studio numbers them of the CREATE it writes of the routine, its head on
-the first line and its body as written below. Where the head was written
-on more lines, the numbers differ: so at each pause Studio checks that
-the paused statement begins where its text says, and where it does not,
-says so and marks no line.
+The session judges a condition itself, each time it comes to the line,
+so one that is not true makes no pause at all. A condition that cannot
+be judged there, as one that names a variable not in scope, pauses the
+session all the same, and the panel says so, with the error: **Paused at
+breakpoint 2, pause 3: its condition could not be judged here:** and why.
+
+The text is the routine's whole definition as it was written, its CREATE
+and all, which the debugger reads of the server, and the lines are
+numbered of it, as Turborel counts them. That text is shown only to a
+user who may debug the routine. Where it is not shown, Studio numbers
+the lines of the CREATE it writes of the routine instead, its head on
+the first line and its body below, and at each pause checks that the
+paused statement begins where that text says; where it does not, the
+panel says so and marks no line.
 
 ## When it pauses
 
-At a pause the panel says why, **Paused at breakpoint 1.** or
-**Paused.** at a step's end, and marks the paused line. Below are:
+At a pause the panel says why and which pause it is, **Paused at
+breakpoint 1, pause 1.** or **Paused, pause 2.** at a step's end, and
+marks the paused line. Below are:
 
 - **Call stack:** each frame, the innermost first, as `#1 PROCEDURE
   DEMO.RAISE_PRICES line 4, column 3`. A frame of a routine you hold no
@@ -67,7 +75,7 @@ At a pause the panel says why, **Paused at breakpoint 1.** or
 | **Step Over** | pauses at the next statement of the same frame, or of the one it returns to | F10 | F8 |
 | **Step Out** | pauses at the next statement of the frame this one returns to | Shift+F11 | Shift+F7 |
 | **Interrupt** | pauses the running session at its next statement | Shift+F8 | Cmd+Shift+F8, Ctrl+Shift+F8 |
-| **Stop Debugging** | detaches; the session goes on as if never debugged | Shift+F5 | Cmd+F2, Ctrl+F2 |
+| **Stop Debugging** | detaches; the session goes on at once, as if never debugged | Shift+F5 | Cmd+F2, Ctrl+F2 |
 
 ![The Debugger of DEMO.RAISE_PRICES after Step Over: paused at line 5, its SET, the UPDATE before it run](../images/debugger-stepped-light.png#gh-light-mode-only)
 ![The Debugger of DEMO.RAISE_PRICES after Step Over: paused at line 5, its SET, the UPDATE before it run](../images/debugger-stepped-dark.png#gh-dark-mode-only)
@@ -76,6 +84,11 @@ They are the panel's tools and the **Debug** menu's items, each enabled
 where the session allows it: the steps and Continue while it is paused,
 Interrupt while it runs. The keys are those of the scheme chosen
 ([Appendix A](../appendix/a-keyboard.md)).
+
+Each pause is numbered, and a step or Continue answers the pause the
+panel shows. One sent as that pause ends by itself, as it times out, is
+refused, so it never lets a later pause go; the panel says so, and the
+next pause is shown when it comes.
 
 ## When a pause ends by itself
 
@@ -86,7 +99,8 @@ five minutes unless set, and then goes on by itself; the panel says
 ends the pause, its statement failing as cancelled, and the panel says
 so. A session that ends detaches its debugger, and the panel says
 **The session ended**; Stop Debugging, or closing the connection, lets
-the session go on.
+the session go on at once, and another debugger may attach to it
+straight away.
 
 ## Who may debug what
 

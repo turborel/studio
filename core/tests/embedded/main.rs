@@ -124,6 +124,7 @@ const TESTS: &[(&str, Test)] = &[
     ("the_assistant_opens_a_session_beside_the_users", opening::the_assistant_opens_a_session_beside_the_users),
     ("a_procedure_is_debugged", debugging::a_procedure_is_debugged),
     ("an_unattached_session_refuses", debugging::an_unattached_session_refuses),
+    ("a_condition_that_cannot_be_judged_pauses", debugging::a_condition_that_cannot_be_judged_pauses),
     ("a_query_is_paged_through_its_cursor", requests::a_query_is_paged_through_its_cursor),
     ("a_tables_statistics_are_read", requests::a_tables_statistics_are_read),
     ("a_data_change_is_explained_running_nothing", requests::a_data_change_is_explained_running_nothing),

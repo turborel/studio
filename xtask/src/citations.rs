@@ -16,7 +16,7 @@ pub const HEADINGS_FILE: &str = "xtask/turborel-headings.tsv";
 /// The parity matrix, whose rows cite Turborel's manual as tests do.
 const CONFORMANCE: &str = "CONFORMANCE.md";
 /// The pages of turborel-client that `[CLIENT …]` cites (D6).
-const CLIENT_PAGES: [&str; 2] = ["client/02-library.md", "client/02-library-connections.md"];
+const CLIENT_PAGES: [&str; 2] = ["client/03-library.md", "client/04-library-connections.md"];
 
 /// A citation of a test.
 #[derive(Debug, Clone, PartialEq, Eq)]

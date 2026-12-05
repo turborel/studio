@@ -4,8 +4,7 @@
 #![allow(clippy::unreachable, reason = "tauri::command's expansion of an async command")]
 
 use tauri::State;
-use turborel_studio_core::catalog::Catalog;
-use turborel_studio_core::debugging::{DebugAnswer, DebugAsk, RoutineOf, RoutineText, routine_text};
+use turborel_studio_core::debugging::{DebugAnswer, DebugAsk, RoutineOf, RoutineText, debugged_text};
 use turborel_studio_core::error::Result;
 use turborel_studio_core::events::ConnectionId;
 
@@ -42,17 +41,20 @@ pub(crate) async fn debug_stop(studio: State<'_, Studio>, debugger: ConnectionId
     blocking(&studio, move |m| m.debug_stop(debugger)).await
 }
 
-/// The text the debugger shows of `routine`: of a routine by its specific
-/// name, or of a trigger on its table.
+/// The text debugging connection `debugger`, attached to `connection`'s
+/// session, shows of `routine`: of a routine by its specific name, or of a
+/// trigger on its table.
 #[tauri::command]
-pub(crate) async fn debug_text(studio: State<'_, Studio>, connection: ConnectionId, routine: RoutineOf) -> Result<RoutineText> {
+pub(crate) async fn debug_text(
+    studio: State<'_, Studio>,
+    connection: ConnectionId,
+    debugger: ConnectionId,
+    routine: RoutineOf,
+) -> Result<RoutineText> {
     bounded("a schema", &routine.schema, MAX_NAME_CHARS)?;
     bounded("a routine", &routine.name, MAX_NAME_CHARS)?;
     if let Some(t) = &routine.table {
         bounded("a table", t, MAX_NAME_CHARS)?;
     }
-    blocking(&studio, move |m| {
-        routine_text(&Catalog::of(m, connection), (routine.kind, &routine.schema, &routine.name), routine.table.as_deref())
-    })
-    .await
+    blocking(&studio, move |m| debugged_text(m, (connection, debugger), routine)).await
 }

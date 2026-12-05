@@ -56,10 +56,9 @@ pub fn the_owners_standing_is_read(live: &Live) {
 }
 
 /// [DESIGN] D82 [DOC operator/11-monitoring.md Who sees what]: a user
-/// granted the role MONITOR the owner created has it applicable, and
-/// nothing else.
+/// granted the built-in role MONITOR has it applicable, and nothing else.
 pub fn a_monitor_holders_standing_is_read(live: &Live) {
-    as_owner(live, &["CREATE ROLE MONITOR", &user("ST_WATCHER"), "GRANT MONITOR TO ST_WATCHER"]);
+    as_owner(live, &[&user("ST_WATCHER"), "GRANT MONITOR TO ST_WATCHER"]);
     let (manager, _) = live.manager();
     let id = connect_as(live, &manager, "ST_WATCHER");
     assert_eq!(standing(&manager, id), Standing { monitor: true, ..Standing::default() });

@@ -58,6 +58,6 @@ fn a_live_tests_citation_is_its_doc_comments() {
 fn the_headings_cited_are_known_by_their_pages() {
     let cited = super::cited_headings(&["xtask/src/citations/tests.rs".to_owned()]).unwrap();
     assert!(cited.contains(&("sql/07-information-schema.md".to_owned(), "TABLES".to_owned())));
-    assert!(cited.contains(&("client/02-library.md".to_owned(), "Running statements".to_owned())));
-    assert!(cited.contains(&("client/02-library-connections.md".to_owned(), "Running statements".to_owned())));
+    assert!(cited.contains(&("client/03-library.md".to_owned(), "Running statements".to_owned())));
+    assert!(cited.contains(&("client/04-library-connections.md".to_owned(), "Running statements".to_owned())));
 }

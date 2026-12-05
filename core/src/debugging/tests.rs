@@ -5,7 +5,7 @@ use turborel::catalog::QualifiedName;
 use turborel::debugger::{Action, CursorShown, Event, Frame, Kind, Named, Origin, Paused, Reason};
 use turborel::value::Value;
 
-use super::{DebugEvent, PauseView, RoutineKind, RoutineText, Step, aligned};
+use super::{DebugAsk, DebugCall, DebugEvent, PauseView, RoutineKind, RoutineText, Step, aligned};
 
 /// A frame of procedure ANN.P, at line `line`, its parameter N of `n`.
 fn frame(name: &str, line: u32, n: Option<i64>) -> Frame {
@@ -34,9 +34,14 @@ fn frame(name: &str, line: u32, n: Option<i64>) -> Frame {
 /// step's end none.
 #[test]
 fn a_pause_is_told_innermost_first() {
-    let paused = Paused { reason: Reason::Breakpoint(2), frames: vec![frame("OUTER", 4, Some(7)), frame("INNER", 2, None)] };
+    let paused = Paused {
+        number: 3,
+        reason: Reason::Breakpoint(2),
+        failed: None,
+        frames: vec![frame("OUTER", 4, Some(7)), frame("INNER", 2, None)],
+    };
     let view = PauseView::from(&paused);
-    assert_eq!(view.breakpoint, Some(2));
+    assert_eq!((view.number, view.breakpoint, view.failed.as_deref()), (3, Some(2), None));
     let names: Vec<_> = view.frames.iter().map(|f| f.name.clone().unwrap_or_default()).collect();
     assert_eq!(names, ["INNER", "OUTER"]);
     let inner = &view.frames[0];
@@ -47,11 +52,29 @@ fn a_pause_is_told_innermost_first() {
     assert_eq!(inner.parameters[0].value, None);
     assert_eq!(view.frames[1].parameters[0].value.as_deref(), Some("7"));
     assert!(inner.cursors[0].open);
-    let stepped = PauseView::from(&Paused { reason: Reason::Step, frames: vec![Frame::default()] });
+    let stepped = PauseView::from(&Paused { number: 4, reason: Reason::Step, failed: None, frames: vec![Frame::default()] });
     assert_eq!((stepped.breakpoint, stepped.frames[0].kind, stepped.frames[0].at), (None, None, None));
     assert_eq!(DebugEvent::from(&Event::TimedOut), DebugEvent::TimedOut);
     assert_eq!(DebugEvent::from(&Event::Cancelled), DebugEvent::Cancelled);
     assert_eq!(DebugEvent::from(&Event::Ended), DebugEvent::Ended);
+}
+
+/// [DOC user/11-debugging.md Stepping] [DESIGN] D73: a pause at a
+/// breakpoint whose condition could not be judged carries the error, so
+/// the window tells it, and its number, which the resume names.
+#[test]
+fn a_condition_that_cannot_be_judged_is_told() {
+    let paused = Paused {
+        number: 9,
+        reason: Reason::Breakpoint(1),
+        failed: Some("column NOPE not found".to_owned()),
+        frames: vec![frame("P", 3, None)],
+    };
+    let view = PauseView::from(&paused);
+    assert_eq!((view.number, view.failed.as_deref()), (9, Some("column NOPE not found")));
+    let asked: DebugAsk = serde_json::from_str(r#"{"ask":"resume","pause":9,"step":"over"}"#).unwrap();
+    assert!(matches!(DebugCall::from(asked), DebugCall::Resume(9, Step::Over)));
+    assert!(serde_json::from_str::<DebugAsk>(r#"{"ask":"resume","step":"over"}"#).is_err());
 }
 
 /// [DOC user/11-debugging.md Stepping] [DESIGN] D73: each step is the
@@ -109,7 +132,7 @@ fn the_windows_asks_are_read() {
     for (text, call) in [
         (r#"{"ask":"clear","number":2}"#, "Clear(2)"),
         (r#"{"ask":"breakpoints"}"#, "Breakpoints"),
-        (r#"{"ask":"resume","step":"out"}"#, "Resume(Out)"),
+        (r#"{"ask":"resume","pause":4,"step":"out"}"#, "Resume(4, Out)"),
         (r#"{"ask":"interrupt"}"#, "Interrupt"),
         (r#"{"ask":"stack"}"#, "Stack"),
         (r#"{"ask":"wait","ms":500}"#, "Wait(500)"),
