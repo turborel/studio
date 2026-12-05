@@ -991,7 +991,7 @@ The review checklist:
 
 #### D38. A run's end notified by the platform, from the backend
 
-- **Chosen:** `tauri-plugin-notification` 2.8.0, Tauri's own; Apache-2.0
+- **Chosen:** `tauri-plugin-notification` 2.8.1, Tauri's own; Apache-2.0
   or MIT; its makers' stable 2.x release.
 - **Backend only:** the command `notify_finished` shows it, its title and
   body bounded; the plug-in's commands are granted to no window.
