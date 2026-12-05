@@ -10,6 +10,7 @@ pub mod blocking;
 pub mod clock;
 pub mod heat;
 pub mod probes;
+pub mod progress;
 pub mod recorder;
 
 use std::collections::{BTreeMap, HashMap};
@@ -175,9 +176,9 @@ impl Activity {
         let (monitor, sources) = (recording.monitor, recording.sources);
         // The hot indexes are read each `heat::HEAT_MS`, not each second
         // (RULES.md D78).
-        let due = sources.indexes && recording.recorder.heat().due(at);
+        let due = (sources.indexes || sources.tables) && recording.recorder.heat().due(at);
         let read = probes::read(manager, monitor, sources, since.as_deref())
-            .and_then(|read| Ok((read, if due { Some(heat::read(manager, monitor)?) } else { None })));
+            .and_then(|read| Ok((read, if due { Some(heat::counted(manager, monitor, sources)?) } else { None })));
         match read {
             Ok((read, counted)) => {
                 if let Some(counted) = counted {

@@ -6,7 +6,7 @@
  * ([DOC operator/11-monitoring.md What each session does]), so a session
  * idle in its transaction, the commonest holder of a lock, has none.
  */
-import type { Detail, SessionAt } from "../ipc/activity";
+import type { Detail, SessionAt, StepAt } from "../ipc/activity";
 
 /** A statement running this long, in milliseconds, is shown among the long ones: 2 seconds. */
 export const LONG_MS = 2000;
@@ -24,7 +24,7 @@ export const NO_STATEMENT_IDLE =
   "its statement is not known: the server tells a session's statement only while it runs, and this one is idle in its transaction";
 /** Said where a running session's statement was not read. */
 export const NO_STATEMENT = "its statement was not read";
-/** Said of a running statement's progress, which no server tells yet. */
+/** Said of a running statement's progress, of a server that does not tell it. */
 export const NEEDS_NEWER_SERVER =
   "Needs a newer server: this server does not tell a running statement's progress, the rows it has read against its plan's estimate, nor of a query spread over several nodes, on each node.";
 
@@ -79,4 +79,16 @@ export function longRunning(detail: Detail): SessionAt[] {
   return detail.sessions
     .filter((s) => s.state === "RUNNING" && s.statementMs !== null && s.statementMs >= LONG_MS)
     .sort((a, b) => (b.statementMs ?? 0) - (a.statementMs ?? 0));
+}
+
+/** A step of a running statement in words: its node and kind, a member's part, and its rows against the estimate (RULES.md D86). */
+export function stepSaid(step: StepAt): string {
+  const of = step.member === null ? "" : `, member ${step.member}'s part`;
+  const done = step.rowsDone === null ? "rows not told" : `${step.rowsDone.toLocaleString("en")} rows`;
+  const estimated = step.rowsEstimated === null ? "" : ` of about ${step.rowsEstimated.toLocaleString("en")}`;
+  const share =
+    step.rowsDone === null || step.rowsEstimated === null || step.rowsEstimated === 0
+      ? ""
+      : ` (${String(Math.min(100, Math.round((step.rowsDone / step.rowsEstimated) * 100)))}%)`;
+  return `#${String(step.node)} ${step.kind}${of}: ${done}${estimated}${share}`;
 }

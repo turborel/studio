@@ -77,6 +77,7 @@ function Grid({ shown, by }: { readonly shown: readonly HeatCell[]; readonly by:
           >
             <strong>{c.name}</strong>
             <span>{c.of}</span>
+            {c.own !== null && <span>{c.own}</span>}
             <span>{searches}</span>
             <span>{entries}</span>
           </li>
@@ -102,6 +103,7 @@ function Table({ shown, by }: { readonly shown: readonly HeatCell[]; readonly by
                 {c}
               </th>
             ))}
+            {shown.some((c) => c.own !== null) && <th scope="col">Its own per second</th>}
             <th scope="col">Searches per second{through}</th>
             <th scope="col">Entries read per second{through}</th>
           </tr>
@@ -111,6 +113,7 @@ function Table({ shown, by }: { readonly shown: readonly HeatCell[]; readonly by
             <tr key={c.key}>
               <th scope="row">{c.name}</th>
               <td>{by === "indexes" ? c.of.replace(/^on /, "") : c.of}</td>
+              {c.own !== null && <td>{c.own}</td>}
               <td>{c.searches}</td>
               <td>{c.entries}</td>
             </tr>
@@ -169,11 +172,17 @@ function Reading({ heat }: { readonly heat: Heat }) {
       <Choices by={by} asTable={asTable} onBy={setBy} onTable={setAsTable} />
       {by === "tables" && (
         <p className="hint">
-          A table&apos;s reads are those made through its indexes. Its own reads and writes per second: {TABLES_NEEDED}
+          {heat.tablesCounted
+            ? "Each table's own scans, rows read and rows written per second, beside its reads through its indexes, the busiest first."
+            : `A table's reads are those made through its indexes. Its own reads and writes per second: ${TABLES_NEEDED}`}
         </p>
       )}
       {shown.length === 0 ? (
-        <p className="hint">No index was searched in those seconds.</p>
+        <p className="hint">
+          {by === "tables"
+            ? "No table was read or written in those seconds."
+            : "No index was searched in those seconds."}
+        </p>
       ) : asTable ? (
         <Table shown={shown} by={by} />
       ) : (
@@ -220,7 +229,7 @@ export function HeatView(props: { readonly source: Source; readonly at: number; 
   return (
     <section className="activity-heat" aria-label="Hot tables and indexes">
       <h4>Hot tables and indexes</h4>
-      {!props.sources.indexes ? (
+      {!props.sources.indexes && !props.sources.tables ? (
         <p className="hint">This database has no INDEX_STATISTICS to read the indexes&apos; searches of.</p>
       ) : typeof read === "string" ? (
         <p className="hint">{read}</p>

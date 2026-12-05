@@ -109,6 +109,8 @@ each as the session's user may see it.
 | S-VIEW-25 | TABLE_STATISTICS, INDEX_STATISTICS | the monitor's tables and indexes, the analyzer's unused indexes and sizes, each index's distinct keys and selectivity in the analyzer and the explorer, a table's rows now for the statistics' rules, the reports of sizes, and activity's hot indexes and tables, each index's searches and entries read per second (RULES.md D78) ([DOC operator/11-monitoring.md Table and index statistics]) | done |
 | S-VIEW-26 | TABLE_OPTIONS | a base table's engine and its options of a value of their own, shown and written in its definition by USING and WITH ([DOC appendix/g-table-options.md Appendix G: Table Options *(extension)*]) | done |
 | S-VIEW-27 | COLUMN_STATISTICS | the explorer's statistics of a table's columns, and the analyzer's STATS-MISSING and STATS-STALE ([DOC sql/07-information-schema.md Column statistics]) | done |
+| S-VIEW-28 | STATEMENT_PROGRESS | activity's statements running long, each step of each one's plan, and each member's part, its rows done against the estimate (RULES.md D86) ([DOC operator/11-monitoring.md How far a statement has gone]) | done |
+| S-VIEW-29 | TABLE_ACTIVITY | activity's hot tables, each table's own scans, rows read and rows written per second, ranked by them (RULES.md D86) ([DOC operator/11-monitoring.md Table activity]) | done |
 
 ## turborel-client
 

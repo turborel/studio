@@ -15,6 +15,10 @@ export interface Sources {
   readonly sessions: boolean;
   /** INDEX_STATISTICS, which the hot indexes are read of (RULES.md D78). */
   readonly indexes: boolean;
+  /** STATEMENT_PROGRESS, how far each running statement has gone (RULES.md D86). */
+  readonly progress: boolean;
+  /** TABLE_ACTIVITY, each table's own scans, rows read and rows written (RULES.md D86). */
+  readonly tables: boolean;
 }
 
 /** A second of the timeline, each count since the point before. */
@@ -55,6 +59,20 @@ export interface SessionAt {
   readonly statementMs: number | null;
   /** The milliseconds since its transaction began, by the same clock. */
   readonly transactionMs: number | null;
+  /** How far its statement has gone, each step that counts its rows, of a server that tells it (RULES.md D86). */
+  readonly progress?: readonly StepAt[];
+}
+
+/** A step of a running statement: its node of the plan, a member's part of it, and its rows so far against the estimate. */
+export interface StepAt {
+  /** Its number in the plan, from 0, as EXPLAIN orders them. */
+  readonly node: number;
+  /** SeqScan, IndexScan, IndexOnlyScan, IndexJoin or Sort, or CREATE INDEX or LOAD. */
+  readonly kind: string;
+  /** The replica group's member whose part this is; null of the node's own. */
+  readonly member: string | null;
+  readonly rowsDone: number | null;
+  readonly rowsEstimated: number | null;
 }
 
 /** A session in the tree of who blocks whom (D77), and the sessions waiting on it. */
@@ -106,6 +124,10 @@ export interface TableHeat {
   readonly entriesRead: number;
   /** Its indexes searched. */
   readonly indexes: number;
+  /** Its own scans, rows read and rows written, of a server that counts them (RULES.md D86). */
+  readonly scans: number;
+  readonly rowsRead: number;
+  readonly rowsWritten: number;
 }
 
 /** A reading of the hot indexes and tables, the hottest first. */
@@ -122,6 +144,8 @@ export interface Heat {
   readonly moreTables: number;
   /** Whether more indexes had been searched than were read. */
   readonly cut: boolean;
+  /** Whether each table's own counts were read, of a server that counts them (RULES.md D86). */
+  readonly tablesCounted: boolean;
 }
 
 /** A statement that got slower over the last minutes (RULES.md D78). */

@@ -11,7 +11,7 @@ fn index(table: &str, index: &str, searches: u64, entries: u64) -> IndexCount {
 
 /// A reading of `indexes`, not cut.
 fn counted(indexes: Vec<IndexCount>) -> Counted {
-    Counted { indexes, cut: false }
+    Counted { indexes, cut: false, tables: None }
 }
 
 /// [DESIGN] D78 [DOC operator/11-monitoring.md Table and index statistics]:
@@ -43,7 +43,7 @@ fn a_reading_counts_since_the_one_before() {
 #[test]
 fn a_count_that_goes_back_or_was_not_read_is_judged() {
     let mut heat = HeatKept::default();
-    heat.record(0, Counted { indexes: vec![index("T", "T_K", 50, 50)], cut: true });
+    heat.record(0, Counted { indexes: vec![index("T", "T_K", 50, 50)], cut: true, tables: None });
     heat.record(HEAT_MS, counted(vec![index("T", "T_K", 3, 6), index("T", "T_V", 900, 900)]));
     let read = heat.at(HEAT_MS).unwrap();
     assert_eq!(read.indexes.iter().map(|i| (i.index.as_str(), i.searches)).collect::<Vec<_>>(), [("T_K", 3)]);
@@ -88,4 +88,33 @@ fn readings_are_kept_an_hour() {
 #[test]
 fn the_heats_query_is_named_as_a_probe() {
     assert!(super::INDEXES.contains(crate::activity::probes::PROBE_NAME));
+}
+
+/// ANN's table `table`'s own counts so far.
+fn table(table: &str, scans: u64, read: u64, written: u64) -> super::TableCount {
+    super::TableCount { schema: "ANN".into(), table: table.into(), scans, rows_read: read, rows_written: written }
+}
+
+/// [DESIGN] D86 [DOC operator/11-monitoring.md Table activity]: each
+/// table's own scans, rows read and rows written are counted since the
+/// reading before, beside its indexes' searches, a table read by no index
+/// among them; tables rank by the rows they touched; a count that went
+/// back counts whole, and a table of no change is left out.
+#[test]
+fn a_tables_own_counts_are_read_since() {
+    let mut heat = HeatKept::default();
+    let reading = |indexes, tables| Counted { indexes, cut: false, tables: Some(tables) };
+    heat.record(0, reading(vec![index("T", "T_K", 10, 10)], vec![table("T", 1, 10, 0), table("U", 2, 100, 5), table("V", 0, 0, 0)]));
+    heat.record(HEAT_MS, reading(vec![index("T", "T_K", 12, 30)], vec![table("T", 1, 10, 0), table("U", 5, 400, 9), table("V", 1, 2, 0)]));
+    let read = heat.at(HEAT_MS).unwrap();
+    assert!(read.tables_counted);
+    let tables: Vec<_> = read.tables.iter().map(|t| (t.table.as_str(), t.scans, t.rows_read, t.rows_written, t.searches)).collect();
+    assert_eq!(tables, [("U", 3, 300, 4, 0), ("T", 0, 0, 0, 2), ("V", 1, 2, 0, 0)]);
+    heat.record(2 * HEAT_MS, reading(Vec::new(), vec![table("U", 1, 7, 0)]));
+    let gone_back = heat.at(2 * HEAT_MS).unwrap();
+    assert_eq!(gone_back.tables.iter().map(|t| (t.table.as_str(), t.rows_read)).collect::<Vec<_>>(), [("U", 7)]);
+    let mut old = HeatKept::default();
+    old.record(0, counted(vec![index("T", "T_K", 1, 1)]));
+    old.record(HEAT_MS, counted(vec![index("T", "T_K", 2, 2)]));
+    assert!(!old.at(HEAT_MS).unwrap().tables_counted, "a server of no TABLE_ACTIVITY");
 }

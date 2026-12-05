@@ -122,8 +122,15 @@ function useSessionActs(connection: number | null): [SessionAct | null, string] 
   return [act, told];
 }
 
+/** What the detail of a second is given: its source and time, and whether the server tells how far each running statement has gone (RULES.md D86). */
+interface DetailProps {
+  readonly source: Source;
+  readonly at: number;
+  readonly progress?: boolean;
+}
+
 /** The detail of the second at `at` of `source`, read as it is chosen. */
-export function DetailView({ source, at }: { readonly source: Source; readonly at: number }) {
+export function DetailView({ source, at, progress = false }: DetailProps) {
   const [read, setRead] = useState<Detail | string | null>(null);
   const connection = source.kind === "connection" ? source.connection : null;
   const [act, told] = useSessionActs(connection);
@@ -158,7 +165,7 @@ export function DetailView({ source, at }: { readonly source: Source; readonly a
       <h4>Who blocks whom at {clock(read.at)}</h4>
       <BlockingTree detail={read} act={act} />
       <h4>Statements running {duration(LONG_MS)} or longer</h4>
-      <LongStatements detail={read} act={act} />
+      <LongStatements detail={read} act={act} progress={progress} />
       <h4>Sessions at {clock(read.at)}</h4>
       <Sessions detail={read} />
       <h4>Statements run in that second</h4>

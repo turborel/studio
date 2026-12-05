@@ -125,6 +125,14 @@ pub struct Sources {
     pub sessions: bool,
     /// INDEX_STATISTICS, which the hot indexes are read of (RULES.md D78).
     pub indexes: bool,
+    /// STATEMENT_PROGRESS, how far each running statement has gone, which
+    /// newer servers tell (RULES.md D86).
+    #[serde(default)]
+    pub progress: bool,
+    /// TABLE_ACTIVITY, each table's scans, rows read and rows written,
+    /// which newer servers count (RULES.md D86).
+    #[serde(default)]
+    pub tables: bool,
 }
 
 /// The server's counts read of a second.
@@ -185,6 +193,8 @@ pub struct Read {
     pub statements: Vec<StatementRow>,
     /// Whether there were more statements than those read.
     pub statements_cut: bool,
+    /// The steps of the statements running, if the server tells them.
+    pub steps: Vec<super::progress::StepRow>,
 }
 
 /// `found` cut to `cap` rows, and whether it held more.
@@ -217,7 +227,8 @@ pub(super) fn count(row: &[Cell], i: usize) -> u64 {
 }
 
 /// What the server lets `monitor` read: SERVER's rows, and of them the rows
-/// read and written; CONNECTIONS; INDEX_STATISTICS. SERVER, the owner's
+/// read and written; CONNECTIONS; INDEX_STATISTICS; STATEMENT_PROGRESS and
+/// TABLE_ACTIVITY, which newer servers have. SERVER, the owner's
 /// alone, is not read at all unless `owner` may be the session's (RULES.md
 /// D82), so no probe reads a view the session sees no rows of.
 ///
@@ -237,7 +248,9 @@ pub fn sources(manager: &ConnectionManager, monitor: ConnectionId, owner: bool) 
     };
     let sessions = rows(manager, monitor, GROUPS, (&[], 1))?.is_some();
     let indexes = super::heat::available(manager, monitor)?;
-    Ok(Sources { server, rows: server && rows_counted, sessions, indexes })
+    let progress = sessions && super::progress::available(manager, monitor)?;
+    let tables = super::heat::tables_available(manager, monitor)?;
+    Ok(Sources { server, rows: server && rows_counted, sessions, indexes, progress, tables })
 }
 
 /// The server's counts, if `sources` say the monitor sees them.
@@ -311,5 +324,6 @@ pub fn read(manager: &ConnectionManager, monitor: ConnectionId, sources: Sources
         }
         None => (Vec::new(), false),
     };
-    Ok(Read { now, calls, counts, groups, sessions, sessions_cut, statements, statements_cut })
+    let steps = if sources.progress { super::progress::read(manager, monitor)?.0 } else { Vec::new() };
+    Ok(Read { now, calls, counts, groups, sessions, sessions_cut, statements, statements_cut, steps })
 }

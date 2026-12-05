@@ -18,4 +18,6 @@ doc/user/07-editing-data.md	run-sql-file	a SQL file run
 doc/user/09-analyzer.md	plan-compare	a what-if index made, explained and dropped
 doc/user/10-assistant.md	assistant-question	a question asked of the assistant
 doc/user/11-live-sessions.md	live-suggestion	a viewer's suggestion opened in a worksheet
+doc/user/12-administration.md	activity-hot-tables	hot tables with each table's own work
+doc/user/12-administration.md	activity-progress	a long statement's progress
 doc/user/13-debugging.md	debugger-pauses	numbered pauses and a breakpoint's condition not judged

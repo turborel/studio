@@ -4,7 +4,7 @@ import { catalogBackend, opened, settle, within } from "../test/catalog";
 import { treeRows } from "./BlockingTree";
 import { DetailView } from "./DetailView";
 import { LongStatements } from "./LongStatements";
-import { doing, duration, longRunning, NEEDS_NEWER_SERVER, NO_STATEMENT_IDLE, statementOf } from "./sessions";
+import { doing, duration, longRunning, NEEDS_NEWER_SERVER, NO_STATEMENT_IDLE, statementOf, stepSaid } from "./sessions";
 
 afterEach(() => {
   cleanup();
@@ -230,6 +230,28 @@ describe("statements running long", () => {
     expect(doing(session("1", { state: "IDLE" }))).toBe("");
     expect(statementOf(session("1", {}))).toEqual({ unknown: "its statement was not read" });
     expect(longRunning({ ...SECOND, sessions: [session("1", { statementMs: 1999 })] })).toEqual([]);
+  });
+
+  it("shows how far each long statement has gone, each step and each member's part, of a server that tells it [DESIGN] D86 [STUDIO Statements running long]", () => {
+    const steps = [
+      { node: 0, kind: "SeqScan", member: null, rowsDone: 40960, rowsEstimated: 100000 },
+      { node: 0, kind: "SeqScan", member: "2", rowsDone: null, rowsEstimated: null },
+      { node: 3, kind: "Sort", member: null, rowsDone: 250, rowsEstimated: 200 },
+    ];
+    const running = session("6", { statementMs: 5_000, progress: steps });
+    const waiting = session("7", { statementMs: 5_000 });
+    render(<LongStatements detail={{ ...SECOND, sessions: [running, waiting] }} act={null} progress />);
+    const list = screen.getByRole("list", { name: "Progress of session 6" });
+    expect(Array.from(list.querySelectorAll("li")).map((l) => l.textContent)).toEqual([
+      "#0 SeqScan: 40,960 rows of about 100,000 (41%)",
+      "#0 SeqScan, member 2's part: rows not told",
+      "#3 Sort: 250 rows of about 200 (100%)",
+    ]);
+    expect(screen.getByText("No step that counts its rows yet.")).toBeTruthy();
+    expect(screen.queryByText(NEEDS_NEWER_SERVER)).toBeNull();
+    expect(stepSaid({ node: 1, kind: "LOAD", member: null, rowsDone: 5, rowsEstimated: 0 })).toBe(
+      "#1 LOAD: 5 rows of about 0",
+    );
   });
 
   it("shows a long statement of no user named nor text told, what it waits on, and no acts of a file's recording [DESIGN] D77 [RULE] R-UI-4", () => {

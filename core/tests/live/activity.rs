@@ -110,6 +110,7 @@ pub fn hot_indexes_are_recorded(live: &Live) {
     assert_eq!((hot.schema.as_str(), hot.table.as_str(), hot.searches, hot.entries_read), ("ANN", "HO_T", 25, 25));
     let table = read.tables.iter().find(|t| t.table == "HO_T").unwrap();
     assert!(table.searches >= 25 && table.indexes >= 1, "{table:?}");
+    tables_are_counted(&manager, (&activity, user), "HO_T");
     let (monitor, began, reads) = (live.owner(&manager), Instant::now(), 20_u32);
     for _ in 0..reads {
         heat::read(&manager, monitor).unwrap();
@@ -117,6 +118,25 @@ pub fn hot_indexes_are_recorded(live: &Live) {
     println!("live: the hot indexes read in {:?} on average", began.elapsed() / reads);
     activity.stop(&manager, user);
     run(&manager, user, "DROP TABLE ANN.HO_T CASCADE").unwrap();
+}
+
+/// [DESIGN] D86 [DOC operator/11-monitoring.md Table activity] [DOC
+/// operator/11-monitoring.md How far a statement has gone]: a server of
+/// TABLE_ACTIVITY and STATEMENT_PROGRESS is read of both; a scan of
+/// `table` and rows written to it are counted in the next reading as its
+/// own, beside its indexes'.
+fn tables_are_counted(manager: &ConnectionManager, (activity, user): (&Activity, ConnectionId), table: &str) {
+    use turborel_studio_core::activity::heat::HEAT_MS;
+    let sources = activity.start(manager, user).unwrap();
+    assert!(sources.tables && sources.progress, "{sources:?}");
+    let source = Source::Connection { connection: user };
+    run(manager, user, &format!("SELECT COUNT(*) FROM ANN.{table} WHERE K + 0 >= 0")).unwrap();
+    run(manager, user, &format!("UPDATE ANN.{table} SET V = V WHERE K = 1")).unwrap();
+    activity.sample(manager, user, 100 * HEAT_MS).unwrap();
+    let read = activity.heat(source, u64::MAX).unwrap().expect("a reading");
+    assert!(read.tables_counted, "{read:?}");
+    let own = read.tables.iter().find(|t| t.table == table).unwrap_or_else(|| panic!("{read:?}"));
+    assert!(own.scans >= 1 && own.rows_read >= 1 && own.rows_written >= 1, "{own:?}");
 }
 
 /// [DESIGN] D78 [DOC operator/11-monitoring.md Statement statistics]: a
