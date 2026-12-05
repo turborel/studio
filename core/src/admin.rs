@@ -453,6 +453,22 @@ fn behaviour(cascade: bool) -> &'static str {
 }
 
 impl Act {
+    /// Whether the act is of users, roles or privileges, run on a session
+    /// of its own; the others act on the user's session, or on what it is
+    /// connected to (RULES.md D89).
+    pub fn apart(&self) -> bool {
+        !matches!(
+            self,
+            Act::EndConnection { .. }
+                | Act::CancelConnection { .. }
+                | Act::SetSession { .. }
+                | Act::SetDatabase { .. }
+                | Act::CreateCopy(_)
+                | Act::DropCopy { .. }
+                | Act::ReplicationMembers { .. }
+        )
+    }
+
     /// The statement of the act, a secret, as it holds a password.
     ///
     /// # Errors
@@ -526,12 +542,14 @@ impl Act {
 /// Runs `act` on `connection` through its guards: what it gave, or what
 /// to confirm, unless `confirmed`; none if the managed policy locks the
 /// acts off (D84). An act that destroys asks first, with whatever else
-/// the guards ask of its statement.
+/// the guards ask of its statement. An act of users, roles or privileges
+/// runs on a connection beside `connection`, closed after (D89).
 ///
 /// # Errors
 ///
 /// SQLCODE -910 of an act out of its bounds, or of the acts locked off;
-/// the guards' refusal, or the server's.
+/// the guards' refusal, or the server's, as the beside connection is
+/// made too.
 pub fn run(manager: &ConnectionManager, connection: ConnectionId, act: &Act, confirmed: bool) -> Result<RunAnswer> {
     manager.policy().check(crate::policy::Lock::AdminActs, "the administration acts")?;
     let statement = act.statement()?;
@@ -542,8 +560,27 @@ pub fn run(manager: &ConnectionManager, connection: ConnectionId, act: &Act, con
         confirm.destroys.push(destroys);
         return Ok(RunAnswer::Confirm(confirm));
     }
-    manager.run(connection, statement.expose(), confirmed)
+    if !act.apart() {
+        return manager.run(connection, statement.expose(), confirmed);
+    }
+    // An act of users, roles or privileges runs on a session of its own,
+    // each statement its own transaction, so a transaction open on the
+    // user's, as the explorer's reads leave one, never refuses it; the
+    // answer's session is the user's (RULES.md D89).
+    let apart = manager.open_beside_writing(connection, Some(ADMINISTRATION_APPLICATION))?.connection;
+    let ran = manager.set_autocommit(apart, true).and_then(|_| manager.run(apart, statement.expose(), confirmed));
+    let closed = manager.close(apart);
+    let mut answer = ran?;
+    closed?;
+    if let RunAnswer::Ran(ran) = &mut answer {
+        ran.session = manager.session(connection)?;
+    }
+    Ok(answer)
 }
+
+/// The name an act's own session tells the server, so it is known apart
+/// in CONNECTIONS.
+pub const ADMINISTRATION_APPLICATION: &str = "turborel-studio administration";
 
 pub mod rights;
 pub mod stores;

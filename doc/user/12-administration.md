@@ -454,10 +454,10 @@ user's log, a holder of USER_ADMIN those of the users it manages.
 ![The user ANN's menu: Log Statements chosen, ANN's statements run, and Show Statement Log… listing them, the latest first](../images/user-statement-log-light.gif#gh-light-mode-only)
 ![The user ANN's menu: Log Statements chosen, ANN's statements run, and Show Statement Log… listing them, the latest first](../images/user-statement-log-dark.gif#gh-dark-mode-only)
 
-Each of these acts, as every act of users, is a statement the server
-runs outside a transaction: with one open, it is refused with SQLSTATE
-25000, and Studio shows the refusal. Commit or roll back first, or turn
-**Autocommit** on.
+Each of these acts, as every act of users, roles and privileges, runs
+on a short session of its own, of your user, each its own transaction,
+so a transaction open on yours never stands in its way and is left as
+it was. A refusal of the server's is shown, with its SQLSTATE.
 
 **Refuse Certificates Issued Before Now** stops the user's certificates
 issued so far from signing it in, as after a key is lost; certificates
