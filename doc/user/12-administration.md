@@ -324,6 +324,9 @@ and reconnect once it serves, a login meanwhile refused with SQLSTATE
 
 ### Where backups may go, and copies
 
+![The monitor's Backups of the demo server: where backups may go, as the node sets no BACKUP.TARGETS, and its copies, of which there are none, with Make a copy](../images/monitor-backups-light.png#gh-light-mode-only)
+![The monitor's Backups of the demo server: where backups may go, as the node sets no BACKUP.TARGETS, and its copies, of which there are none, with Make a copy](../images/monitor-backups-dark.png#gh-dark-mode-only)
+
 
 Below the backups, **Where backups may go** says the node's
 BACKUP.TARGETS, the targets every backup is bound to, which only the
