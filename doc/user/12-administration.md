@@ -175,10 +175,18 @@ SELECT V FROM T WHERE K = ? got 11 times slower: 12.3 ms a call over the last 5 
 A statement of another user whose text you may not see is named by its
 user. **When It Slowed** shows the first second whose calls took 3 times
 as long, and **Its Slowest Second** the second whose calls took the
-longest each, pausing the timeline there. No server yet tells which plan
-each call ran, so each alert says the plans cannot be shown side by side;
-Studio never runs EXPLAIN of a statement by itself. While the recording
-is followed live, the alerts are found again each 5 seconds.
+longest each, pausing the timeline there. Of a server that buckets each
+call's time, STATEMENT_LATENCY, an alert also gives the percentiles of
+its calls on each side, each the bound of the bucket it falls in, the
+buckets doubling:
+
+```
+Its calls over the last 5 minutes: half under 8.2 ms, 95 in 100 under 16.4 ms, 99 in 100 under 32.8 ms; before: half under 1.0 ms, 95 in 100 under 1.0 ms, 99 in 100 under 2.0 ms.
+```
+
+The mean decides what is slower. Studio never runs EXPLAIN of a
+statement by itself. While the recording is followed live, the alerts
+are found again each 5 seconds.
 
 #### Hot tables and indexes
 

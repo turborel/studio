@@ -5,7 +5,7 @@
 
 use std::time::{Duration, Instant};
 
-use turborel_studio_core::activity::recorder::Point;
+use turborel_studio_core::activity::recorder::{Point, StatementAt};
 use turborel_studio_core::activity::{Activity, Second, Source};
 use turborel_studio_core::admin::{self, Act};
 use turborel_studio_core::connections::manager::{ConnectionManager, RunAnswer};
@@ -16,7 +16,8 @@ use crate::{Live, run};
 /// [DESIGN] D76 [DOC operator/11-monitoring.md What each session does]: a
 /// recording on its own connection counts the statements run between
 /// seconds, the session waiting on a lock and the one holding it, and keeps
-/// each second's sessions and statements; the monitor's own session is
+/// each second's sessions and statements, a statement's calls by the
+/// bucket of their time among them; the monitor's own session is
 /// left out; stopped, its connection is closed.
 pub fn activity_is_recorded(live: &Live) {
     let (manager, _) = live.manager();
@@ -57,9 +58,11 @@ pub fn activity_is_recorded(live: &Live) {
     let all = activity.view(Source::Connection { connection: user }, "test").unwrap().points;
     let ran: Vec<_> =
         all.iter().filter_map(|p| Some(activity.detail(Source::Connection { connection: user }, p.at).unwrap()?.detail)).collect();
-    assert!(
-        ran.iter().flat_map(|d| &d.statements).any(|s| s.text.as_deref() == Some("SELECT V FROM ANN.AC_T WHERE K = ?") && s.calls >= 1)
-    );
+    let kept = |s: &&StatementAt<String>| s.text.as_deref() == Some("SELECT V FROM ANN.AC_T WHERE K = ?") && s.calls >= 1;
+    let select = ran.iter().flat_map(|d| &d.statements).find(kept).expect("the user's statement is kept");
+    // [DESIGN] D78: its calls are kept by the bucket of their time too
+    // ([DOC operator/11-monitoring.md Statement statistics]).
+    assert_eq!(select.latency.iter().map(|(_, c)| c).sum::<u64>(), select.calls, "{select:?}");
     let began = Instant::now();
     let samples = 20_u32;
     for i in 0..samples {

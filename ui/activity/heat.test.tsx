@@ -4,7 +4,7 @@ import { MonitorPanel } from "../admin/MonitorPanel";
 import { catalogBackend, opened, refused, settle, within } from "../test/catalog";
 import { mockBackend } from "../test/backend";
 import { AlertsView } from "./AlertsView";
-import { ALERTS_MS, asOf, msACall, said, times, told } from "./alerts";
+import { ALERTS_MS, asOf, msACall, percentilesSaid, said, timeSaid, times, told } from "./alerts";
 import { cells, HEAT_STEPS, more, step } from "./heat";
 import { HeatView } from "./HeatView";
 
@@ -45,6 +45,8 @@ const ALERT: Alert = {
   earlierMicros: 220_000,
   slowedAt: 3000,
   slowestAt: 4000,
+  recentPercentiles: { median: 8192, p95: 16_384, p99: null },
+  earlierPercentiles: { median: 512, p95: 1024, p99: 2048 },
 };
 
 /** A point at `at`, of a statement a second. */
@@ -241,6 +243,21 @@ describe("slower statements", () => {
     expect(asOf(ALERTS_MS * 3 + 1, true)).toBe(ALERTS_MS * 3);
   });
 
+  it("give each side's percentiles, of the buckets of their calls' times, where recorded [DESIGN] D78 [DOC operator/11-monitoring.md Statement statistics]", () => {
+    expect(percentilesSaid(ALERT)).toBe(
+      "Its calls over the last 5 minutes: half under 8.2 ms, 95 in 100 under 16.4 ms, 99 in 100 33.6 s or more; " +
+        "before: half under 512 µs, 95 in 100 under 1.0 ms, 99 in 100 under 2.0 ms.",
+    );
+    expect(percentilesSaid({ ...ALERT, earlierPercentiles: null })).toBeNull();
+    expect(percentilesSaid({ ...ALERT, recentPercentiles: null })).toBeNull();
+    expect([timeSaid(1), timeSaid(999), timeSaid(1000), timeSaid(2_097_152)]).toEqual([
+      "1 µs",
+      "999 µs",
+      "1.0 ms",
+      "2.1 s",
+    ]);
+  });
+
   it("each choose the second it slowed, or its slowest, on the timeline [DESIGN] D78 [STUDIO Slower statements]", async () => {
     const asked = mockBackend({ activity_alerts: () => [ALERT] });
     const chosen: number[] = [];
@@ -249,6 +266,7 @@ describe("slower statements", () => {
     expect(asked.find((a) => a.command === "activity_alerts")?.args).toEqual({ source: { kind: "file" }, at: 10_000 });
     expect(screen.getByText(/got 11 times slower/)).toBeTruthy();
     expect(screen.getByText(/Run by ANN\./u)).toBeTruthy();
+    expect(screen.getByText(/^Its calls over the last 5 minutes: half under 8\.2 ms/u)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /When It Slowed/ }));
     fireEvent.click(screen.getByRole("button", { name: /Its Slowest Second/ }));
     expect(chosen).toEqual([3000, 4000]);

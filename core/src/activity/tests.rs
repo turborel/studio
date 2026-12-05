@@ -29,6 +29,7 @@ fn read(calls: u64, groups: &[(&str, Option<&str>, u32)], text: &str) -> Read {
             user: "ANN".into(),
             text: Some("SELECT ?".into()),
             counts: (calls, calls.saturating_mul(10), calls),
+            buckets: vec![(4, calls)],
         }],
         statements_cut: false,
         steps: Vec::new(),
@@ -37,11 +38,11 @@ fn read(calls: u64, groups: &[(&str, Option<&str>, u32)], text: &str) -> Read {
 
 /// [DESIGN] D76: each point counts what happened since the one before:
 /// none of the first, the calls, transactions and a statement's runs in
-/// its second; the sessions counted by state and by what they wait on.
+/// its second, and their buckets of time (D78); the sessions counted by state and by what they wait on.
 #[test]
 fn a_point_counts_its_second() {
     let mut recorder = Recorder::new();
-    recorder.baseline(vec![StatementRow { id: "A1".into(), user: "ANN".into(), text: None, counts: (4, 40, 4) }]);
+    recorder.baseline(vec![StatementRow { id: "A1".into(), user: "ANN".into(), text: None, counts: (4, 40, 4), buckets: vec![(4, 4)] }]);
     let first = recorder.record(1_000, read(5, &[("IDLE", None, 3)], "X"));
     assert_eq!((first.calls, first.committed, first.interval_ms, first.idle), (None, None, 0, 3));
     let groups =
@@ -52,6 +53,7 @@ fn a_point_counts_its_second() {
     assert_eq!(second.rows_read, None, "of a server that counts none");
     let detail = recorder.detail(2_000).unwrap();
     assert_eq!((detail.statements[0].calls, detail.statements[0].micros), (4, 40));
+    assert_eq!(detail.statements[0].latency, [(4, 4)], "D78: its calls by the bucket of their time, in the second");
     assert_eq!(recorder.detail(1_500).unwrap().at, 1_000, "the latest second before");
     assert_eq!(recorder.detail(999), None);
     let session = &detail.sessions[0];
@@ -68,6 +70,7 @@ fn a_count_that_goes_back_is_none() {
     let after = recorder.record(2_000, read(3, &[], "X"));
     assert_eq!((after.calls, after.committed), (None, None));
     assert_eq!(recorder.detail(2_000).unwrap().statements[0].calls, 3);
+    assert_eq!(recorder.detail(2_000).unwrap().statements[0].latency, [(4, 3)], "its buckets begin again too");
     recorder.record(3_000, read(3, &[], "X"));
     assert_eq!(recorder.detail(3_000).unwrap().statements, []);
 }
