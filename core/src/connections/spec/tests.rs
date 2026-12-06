@@ -50,6 +50,19 @@ fn a_local_socket_alone_trusts_no_authority() {
     assert!(both.resolve(None, none).unwrap().tls.system_roots);
 }
 
+/// [CLIENT Connecting by settings] A saved connection's cluster range is
+/// sent as it connects; one that is no number from 1 is refused as the
+/// client refuses it.
+#[test]
+fn a_range_is_a_setting() {
+    let spec = ConnectionSpec { host: Some("db.example".into()), user: Some("ann".into()), ..ConnectionSpec::default() };
+    assert_eq!(spec.resolve(None, none).unwrap().range, None);
+    let ranged = ConnectionSpec { range: Some("3".into()), ..spec.clone() };
+    assert_eq!(ranged.resolve(None, none).unwrap().range, Some(3));
+    let wrong = ConnectionSpec { range: Some("0".into()), ..spec };
+    assert!(wrong.resolve(None, none).is_err());
+}
+
 /// [CLIENT Where settings come from] The environment's mode is a layer
 /// above Studio's default, and the program's own above both.
 #[test]

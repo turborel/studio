@@ -47,7 +47,7 @@ const RAN: Ran = {
     kind: "rows",
     result: 1,
     columns: [{ name: "ID", typeWritten: "INTEGER", typeName: null, notNull: false }],
-    page: { from: 0, rows: [["1"]], rowsRead: 1, complete: true, lobs: [] },
+    page: { from: 0, rows: [["1"]], rowsRead: 1, complete: true, ended: false, lobs: [] },
   },
   warnings: [],
   serverTime: null,

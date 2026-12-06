@@ -27,6 +27,7 @@
 )]
 
 mod child;
+mod cursors;
 mod debugging;
 mod files;
 mod imports;
@@ -113,6 +114,7 @@ type Test = fn(&Scratch);
 
 /// Every embedded test, by name.
 const TESTS: &[(&str, Test)] = &[
+    ("a_grid_across_commit_and_rollback_is_closed", cursors::a_grid_across_commit_and_rollback_is_closed),
     ("a_new_database_is_made_and_opened_again", opening::a_new_database_is_made_and_opened_again),
     ("what_is_no_database_is_not_opened", opening::what_is_no_database_is_not_opened),
     ("a_database_another_process_holds_is_refused", opening::a_database_another_process_holds_is_refused),

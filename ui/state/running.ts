@@ -235,6 +235,7 @@ function begun(
     columns: [],
     rows: [],
     complete: true,
+    ended: false,
     warnings: [],
     error: null,
     serverTime: null,
@@ -257,6 +258,7 @@ async function finished(store: Store, id: string, base: RunResult, ran: Ran, mil
           columns: outcome.columns,
           rows: outcome.page.rows,
           complete: outcome.page.complete,
+          ended: outcome.page.ended,
           lobs: lobKeys(outcome.page),
         }
       : {};
@@ -495,7 +497,13 @@ export async function fetchMore(store: Store, id: string, runId: number): Promis
       ...x,
       runs: x.runs.map((r) =>
         r.id === runId
-          ? { ...r, rows: [...r.rows, ...page.rows], complete: page.complete, lobs: [...r.lobs, ...lobKeys(page)] }
+          ? {
+              ...r,
+              rows: [...r.rows, ...page.rows],
+              complete: page.complete,
+              ended: page.ended,
+              lobs: [...r.lobs, ...lobKeys(page)],
+            }
           : r,
       ),
     }));

@@ -129,6 +129,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D87 | The roles of every database, and a user's standing: USER_ADMIN's reach, protected and pinned users, the log of statements, certificates cut off, and privileges on all or future objects |
 | D88 | Where backups go, copies in a store, the cluster's nodes and a group made in place, each read of the server's own views and settings |
 | D89 | The acts of users, roles and privileges run on a session of their own |
+| D90 | A result across its transaction's end: its cursor closed with it and said so, Studio's own reads keeping it, its large objects held past a commit |
 
 ---
 
@@ -554,7 +555,7 @@ The review checklist:
   an embedded database is given (D59), `turborel-aes`, `turborel-lz4`
   and `turborel-simd`, from
   github.com/turborel/turborel at commit
-  `28d0f65bcc5999d726f88ae52864a72da19ddbd4` of `main`; BSD-2-Clause
+  `654941acbeabf4065d4e25fc0dc9a9e4fae30aea` of `main`; BSD-2-Clause
   Plus Patent.
 - **Not crates.io:** the 0.0.0 crates published there are frozen and
   never used.
@@ -790,7 +791,11 @@ The review checklist:
 - **Where:** the database, of those the server serves, and the role the
   session sets as it signs in, each a field of the dialog, as
   turborel-client's `database` and `role`; none, the server's default
-  database and the user's default role.
+  database and the user's default role. The range of a cluster the
+  connection is for, `range`, a field of the dialog's More, a number
+  from 1: a node that does not write it refuses with SQLSTATE 08T03 and
+  its writer's address, which turborel-client connects to next
+  (`[CLIENT Connecting by settings]`).
 - **Name:** the attribute `application` is `Turborel Studio`, unless the
   settings name one.
 - **Layers:** otherwise every setting is turborel-client's, read as it
@@ -2734,6 +2739,49 @@ The review checklist:
 - **Checked:** a live test, the user's connection in a transaction of
   its own, a protect, a log and a cutoff made, its transaction still
   open after.
+
+#### D90. A result across its transaction's end: its cursor closed with it and said so, Studio's own reads keeping it, its large objects held past a commit
+
+- **The server's rule:** a transaction's end closes every cursor opened
+  in it, whatever ends it: COMMIT, ROLLBACK, a rollback of class 40, or
+  under autocommit the next statement's end. A Fetch then fails with
+  SQLSTATE 24000, and running the statement again opens it anew
+  (`[DOC client/05-protocol.md Fetch 'F']`). An embedded database's
+  session closes them so at COMMIT and ROLLBACK.
+- **A grid so closed:** its Fetch's 24000 is no error. The rows read
+  before the end are all the result gives: the page says it ended
+  (`Page::ended`, `core/src/connections/pages.rs`), the rows read stay
+  browsable, the result closes as any other, and the bar under the rows
+  says its transaction ended before the rest were read, and to run the
+  statement again to read them all. Rows are never read again behind the
+  user's back, as a statement run again may give other rows. A
+  comparison of tables cut short so is refused, saying to compare again.
+- **Studio's own reads:** the catalog's, a statement's columns and
+  parameters, the session's standing, an export and a script's rows run
+  on the user's connection; under autocommit, each would end the
+  transaction a grid's cursor holds, closing it with no act of the
+  user's. While a result's cursor is open, each runs within that
+  transaction instead, and autocommit is as the user left it after
+  (`Worker::keeping`). The user's own statements end it as the server
+  says.
+- **Large objects:** each value a page brings by its locator is held
+  past its transaction's commit as it comes, and freed as its result
+  closes, so the viewer reads it after a COMMIT
+  (`[DOC client/03-library.md Large objects]`). A rollback lets it go
+  even so; its read then says to run the statement again.
+- **Connections ended:** class 28 ends a connection exactly when its
+  SQLCODE is -919, as turborel-client's `ends_connection` judges, so a
+  refusal of a range a certificate does not bind (28T02, -104) leaves it
+  (`StudioError::ends_connection`).
+- *Why:* a transaction ended, by the user or a statement Studio ran,
+  is no failure of the grid, and a holder of open grids should not lose
+  them to the explorer's reads.
+- **Checked:** live tests of a grid across COMMIT and across ROLLBACK,
+  of the explorer's, a description's and a parameter's reads keeping a
+  grid under autocommit and the user's next statement closing it, and of
+  a large object read after a COMMIT and refused after a ROLLBACK; an
+  embedded test of a grid across both; front end tests of a pinned grid
+  across both, the bar's words, and a comparison cut short.
 
 ---
 

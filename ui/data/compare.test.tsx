@@ -113,6 +113,7 @@ describe("the compare dialog", () => {
                   : [["1", "Pen", "2.50"]],
                 rowsRead: 1,
                 complete: target,
+                ended: false,
                 lobs: [],
               },
             },
@@ -122,7 +123,14 @@ describe("the compare dialog", () => {
           },
         };
       },
-      fetch_rows: () => ({ from: 1, rows: [["2", "Ink", "3.00"]], rowsRead: 2, complete: true, lobs: [] }),
+      fetch_rows: () => ({
+        from: 1,
+        rows: [["2", "Ink", "3.00"]],
+        rowsRead: 2,
+        complete: true,
+        ended: false,
+        lobs: [],
+      }),
     });
     const store = await opened();
     within(store, <DataDialog task={{ kind: "compare", connection: 1, schema: "ANN", table: "PRICES" }} />);
@@ -150,7 +158,7 @@ describe("the compare dialog", () => {
     });
   });
 
-  it("says why tables are not compared: no key shared, a table not read, or too many rows [DESIGN] D45", async () => {
+  it("says why tables are not compared: no key shared, a table not read, too many rows, or rows cut short by a transaction's end [DESIGN] D45 [DESIGN] D90", async () => {
     let answer: unknown = {
       kind: "ran",
       answer: {
@@ -161,16 +169,21 @@ describe("the compare dialog", () => {
       },
     };
     let detail: unknown = table("PRICES_COPY", [["ID", "INTEGER"]], false);
+    let ended = false;
     catalogBackend({
       catalog_table: (args) => (args["name"] === "PRICES" ? SOURCE : detail),
       run_statement: () => answer,
-      fetch_rows: () => ({
-        from: 1,
-        rows: Array.from({ length: MAX_COMPARED_ROWS + 1 }, () => ["1", "x", "1"]),
-        rowsRead: MAX_COMPARED_ROWS + 2,
-        complete: false,
-        lobs: [],
-      }),
+      fetch_rows: () =>
+        ended
+          ? { from: 1, rows: [], rowsRead: 1, complete: true, ended: true, lobs: [] }
+          : {
+              from: 1,
+              rows: Array.from({ length: MAX_COMPARED_ROWS + 1 }, () => ["1", "x", "1"]),
+              rowsRead: MAX_COMPARED_ROWS + 2,
+              complete: false,
+              ended: false,
+              lobs: [],
+            },
     });
     const store = await opened();
     within(store, <DataDialog task={{ kind: "compare", connection: 1, schema: "ANN", table: "PRICES" }} />);
@@ -193,7 +206,7 @@ describe("the compare dialog", () => {
           kind: "rows",
           result: 1,
           columns: [],
-          page: { from: 0, rows: [["1", "x", "1"]], rowsRead: 1, complete: false, lobs: [] },
+          page: { from: 0, rows: [["1", "x", "1"]], rowsRead: 1, complete: false, ended: false, lobs: [] },
         },
         warnings: [],
         serverTime: null,
@@ -202,6 +215,12 @@ describe("the compare dialog", () => {
     };
     await compare();
     expect(screen.getByText(`ANN.PRICES has more than ${String(MAX_COMPARED_ROWS)} rows: compare fewer.`)).toBeTruthy();
+    ended = true;
+    await compare();
+    expect(
+      screen.getByText("The transaction ended before every row of ANN.PRICES was read: compare again."),
+    ).toBeTruthy();
+    ended = false;
     detail = refused({ message: "no such table" });
     await compare();
     expect(screen.getByText("no such table")).toBeTruthy();

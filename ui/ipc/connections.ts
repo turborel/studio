@@ -26,6 +26,8 @@ export interface ConnectionSpec {
   serverName?: string;
   database?: string;
   role?: string;
+  /** The range of a cluster the connection is for, a number from 1 (turborel-client's `range`). */
+  range?: string;
 }
 
 /** A failure's or a notice's diagnostics, as the server gave them. */
@@ -131,6 +133,8 @@ export interface Page {
   readonly rows: readonly (readonly Cell[])[];
   readonly rowsRead: number;
   readonly complete: boolean;
+  /** Whether the transaction's end closed the cursor before every row was read, so the rows read are all there are. */
+  readonly ended: boolean;
   /** The cells of these rows that are large objects not sent whole: each its row in the result and its column. */
   readonly lobs: readonly (readonly [number, number])[];
 }

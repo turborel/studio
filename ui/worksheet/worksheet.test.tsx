@@ -69,7 +69,7 @@ function ran(rows: string[][] | null): Ran {
             kind: "rows",
             result: 1,
             columns: [{ name: "PLAN", typeWritten: "VARCHAR(100)", typeName: null, notNull: false }],
-            page: { from: 0, rows, rowsRead: rows.length, complete: true, lobs: [] },
+            page: { from: 0, rows, rowsRead: rows.length, complete: true, ended: false, lobs: [] },
           },
     warnings: [],
     serverTime: null,
@@ -397,11 +397,11 @@ describe("a worksheet's panel", () => {
             kind: "rows",
             result: 1,
             columns: [{ name: null, typeWritten: "INTEGER", typeName: null, notNull: false }],
-            page: { from: 0, rows: [["1"], [null]], rowsRead: 2, complete: false, lobs: [] },
+            page: { from: 0, rows: [["1"], [null]], rowsRead: 2, complete: false, ended: false, lobs: [] },
           },
         },
       }),
-      fetch_rows: () => ({ from: 2, rows: [["3"]], rowsRead: 3, complete: true, lobs: [] }),
+      fetch_rows: () => ({ from: 2, rows: [["3"]], rowsRead: 3, complete: true, ended: false, lobs: [] }),
     });
     expect(screen.getByText("No result yet: run a statement to see its rows.")).toBeTruthy();
     await act(() => runCurrent(store));

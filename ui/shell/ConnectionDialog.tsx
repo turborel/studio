@@ -261,6 +261,7 @@ function Security({ form, setSpec, set }: FieldsProps) {
         {field("Target (any, read-write or read-only)", "target")}
         {field("Load balance (disable or random)", "loadBalance")}
         {field("Connect timeout (seconds)", "connectTimeout")}
+        {field("Cluster range (a number from 1)", "range")}
       </Group>
     </>
   );

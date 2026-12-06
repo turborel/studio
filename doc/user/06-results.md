@@ -163,9 +163,9 @@ the value's text is:
 A large object longer than its row holds is sent by its locator, and its
 cell says what it is, as `<CHARACTER LARGE OBJECT of 90000 characters>`.
 The viewer reads it whole, at most its first 16 MiB, and says so if it
-is longer. A locator holds while its transaction lasts, or, under
-autocommit, while its result is open; read after, the viewer says that
-the value could not be read, and why.
+is longer. Studio holds each locator as its row comes, so the value is
+read after its transaction commits, until the result closes; a rollback
+lets it go, and the viewer then says to run the statement again.
 
 ## Spatial values
 

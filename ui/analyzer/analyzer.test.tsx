@@ -100,7 +100,7 @@ function ran(rows: string[][] | null, session: SessionState = SESSION): Ran {
             kind: "rows",
             result: 1,
             columns: [{ name: "PLAN", typeWritten: "VARCHAR(100)", typeName: null, notNull: false }],
-            page: { from: 0, rows, rowsRead: rows.length, complete: true, lobs: [] },
+            page: { from: 0, rows, rowsRead: rows.length, complete: true, ended: false, lobs: [] },
           },
     warnings: [],
     serverTime: null,

@@ -31,8 +31,6 @@ use crate::events::{ConnectionId, Event, EventSink};
 const NOT_PREPARABLE: &str = "42000";
 /// What makes the next transaction of a read-only connection READ ONLY.
 const SET_READ_ONLY: &str = "SET TRANSACTION READ ONLY";
-/// The SQLSTATE of a cursor not open, as one a transaction's end closed.
-const CURSOR_NOT_OPEN: &str = "24000";
 
 /// What a worker is asked.
 #[derive(Debug)]
@@ -195,9 +193,9 @@ impl Worker {
     fn read_standing(&mut self) {
         let Some(connection) = self.connection.as_mut() else { return };
         let (autocommit, active) = (connection.autocommit(), connection.in_transaction());
-        if !active {
-            connection.set_autocommit(true);
-        }
+        // Where one is active, as a result's cursor keeps one under
+        // autocommit, the read is of it and does not end it (RULES.md D90).
+        connection.set_autocommit(!active);
         let read = Standing::read(&mut |sql| match connection.query(sql)? {
             turborel_client::connection::Outcome::Rows { rows, .. } => Ok(rows.iter().map(crate::connections::cells::cells).collect()),
             turborel_client::connection::Outcome::Done(_) => Ok(Vec::new()),
@@ -236,7 +234,7 @@ impl Worker {
                 }
                 self.run(&sql, &values).map(|ran| Reply::Ran(Box::new(ran)))
             }
-            Request::Parameters(sql) => self.parameters(&sql).map(Reply::Parameters),
+            Request::Parameters(sql) => self.keeping(|w| w.parameters(&sql)).map(Reply::Parameters),
             Request::Rows { result, from, count } => self.rows(result, from, count).map(Reply::Page),
             Request::CloseResult(result) => self.close_result(result).map(|()| Reply::Done),
             Request::Session => self.session().map(Reply::Session),
@@ -246,17 +244,38 @@ impl Worker {
             }
             Request::Ping => self.connection()?.ping().map(|()| Reply::Done).map_err(StudioError::from),
             Request::Debug(call) => crate::debugging::server_call(self.connection()?, call).map(Reply::Debugged),
-            Request::Catalog { sql, params, cap } => self.catalog(&sql, &params, cap).map(Reply::Rows),
-            Request::Describe(sql) => self.describe(&sql).map(Reply::Columns),
+            Request::Catalog { sql, params, cap } => self.keeping(|w| w.catalog(&sql, &params, cap)).map(Reply::Rows),
+            Request::Describe(sql) => self.keeping(|w| w.describe(&sql)).map(Reply::Columns),
             Request::Value { result, row, column } => self.value(result, row, column).map(Reply::Value),
-            Request::Export { sql, path, format } => self.export(&sql, &path, format).map(Reply::Exported),
-            Request::ScriptRows { sql, prefix, path } => self.script_rows(&sql, &prefix, &path).map(Reply::Exported),
+            Request::Export { sql, path, format } => self.keeping(|w| w.export(&sql, &path, format)).map(Reply::Exported),
+            Request::ScriptRows { sql, prefix, path } => self.keeping(|w| w.script_rows(&sql, &prefix, &path)).map(Reply::Exported),
             Request::Import { spec, stop, tell } => {
                 let watch = Watch { stop: &stop, tell: &*tell.0 };
                 run_import(self.connection()?, &spec, Some(&watch)).map(Reply::Imported)
             }
             Request::Terminate => self.terminate().map(|()| Reply::Done),
         }
+    }
+
+    /// Whether a result's cursor is open, so a transaction holds it.
+    fn reading(&self) -> bool {
+        self.results.values().any(|r| r.statement.is_some() && !r.pages.read().1)
+    }
+
+    /// `work`, one of Studio's own reads on the user's connection, done
+    /// without ending a transaction a result's cursor holds: under
+    /// autocommit, each of its statements would end it, and the cursor
+    /// with it, so while one is open they run in it (RULES.md D90).
+    fn keeping<T>(&mut self, work: impl FnOnce(&mut Self) -> Result<T>) -> Result<T> {
+        let keep = self.reading() && self.connection()?.autocommit();
+        if keep {
+            self.connection()?.set_autocommit(false);
+        }
+        let done = work(self);
+        if keep {
+            self.connection()?.set_autocommit(true);
+        }
+        done
     }
 
     /// Makes the next transaction READ ONLY, unless one is active
@@ -382,6 +401,7 @@ impl Worker {
         let result = self.next_result;
         self.next_result = self.next_result.saturating_add(1);
         let page = pages.rows(0, PAGE_ROWS, &mut || Err(StudioError::misuse("[DESIGN] the first page is read")))?;
+        self.hold(&mut pages);
         let columns = columns.iter().map(ColumnInfo::from).collect();
         self.results.insert(result, OpenResult { statement, pages });
         Ok(Outcome::Rows { result, columns, page })
@@ -393,21 +413,37 @@ impl Worker {
         let connection = connection.as_mut().ok_or_else(|| StudioError::lost("[DESIGN] the connection is ended"))?;
         let open = results.get_mut(&result).ok_or_else(|| StudioError::misuse(format!("[DESIGN] result {result} is not open")))?;
         let statement = open.statement.as_ref();
-        open.pages.rows(from, count, &mut || {
+        let page = open.pages.rows(from, count, &mut || {
             let statement = statement.ok_or_else(|| StudioError::misuse("[DESIGN] the result came whole"))?;
             let batch = connection.fetch(statement, PAGE_ROWS)?;
             Ok((batch.rows, batch.more))
-        })
+        })?;
+        let mut fresh = open.pages.new_lobs();
+        crate::connections::values::hold_all(connection, &mut fresh);
+        Ok(page)
+    }
+
+    /// Holds the large objects `pages` gave since last asked, so each may
+    /// be read after its transaction commits (RULES.md D90).
+    fn hold(&mut self, pages: &mut Pages) {
+        let mut fresh = pages.new_lobs();
+        if let Some(connection) = self.connection.as_mut() {
+            crate::connections::values::hold_all(connection, &mut fresh);
+        }
     }
 
     /// Closes `result`: its cursor, if still open, and its statement.
     fn close_result(&mut self, result: ResultId) -> Result<()> {
         let open = self.results.remove(&result).ok_or_else(|| StudioError::misuse(format!("[DESIGN] result {result} is not open")))?;
-        let Some(statement) = open.statement else { return Ok(()) };
         let connection = self.connection()?;
+        for lob in open.pages.all_lobs() {
+            // A locator a rollback or another end let go needs no freeing.
+            let _ = connection.free_lob(lob);
+        }
+        let Some(statement) = open.statement else { return Ok(()) };
         if !open.pages.read().1 {
             match connection.close(&statement) {
-                Err(failure) if failure.sqlstate != CURSOR_NOT_OPEN => return Err(failure.into()),
+                Err(failure) if failure.sqlstate != crate::connections::pages::CURSOR_CLOSED => return Err(failure.into()),
                 Ok(()) | Err(_) => {}
             }
         }
@@ -442,7 +478,13 @@ impl Worker {
         while u64::try_from(bytes.len()).unwrap_or(u64::MAX) < wanted {
             let from = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
             let count = wanted.saturating_sub(from).min(CHUNK_BYTES);
-            let chunk = connection.read_lob(lob, (from, count), false)?;
+            let chunk = connection.read_lob(lob, (from, count), false).map_err(|failure| {
+                if failure.sqlstate == crate::connections::values::LOCATOR_NOT_VALID {
+                    StudioError::new(failure.sqlcode, &failure.sqlstate, crate::connections::values::LOCATOR_GONE)
+                } else {
+                    StudioError::from(failure)
+                }
+            })?;
             if chunk.is_empty() {
                 break;
             }

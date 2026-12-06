@@ -84,6 +84,7 @@ function ran(rows: number): RunResult {
     columns: [{ name: "N", typeWritten: "INTEGER", typeName: "INTEGER", notNull: false }],
     rows: Array.from({ length: rows }, (_, i) => [i === 0 ? null : String(i)]),
     complete: true,
+    ended: false,
     warnings: [],
     error: null,
     serverTime: null,

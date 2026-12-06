@@ -1,4 +1,4 @@
-# The headings of Turborel's manual at 28d0f65bcc5999d726f88ae52864a72da19ddbd4, copied by `cargo xtask headings` (RULES.md D6).
+# The headings of Turborel's manual at 654941acbeabf4065d4e25fc0dc9a9e4fae30aea, copied by `cargo xtask headings` (RULES.md D6).
 appendix/g-table-options.md	Appendix G: Table Options *(extension)*
 client/03-library.md	Connecting
 client/03-library.md	Timeouts
@@ -23,6 +23,7 @@ client/04-library-connections.md	Replacing credentials
 client/04-library-connections.md	The SCRAM key cache
 client/05-protocol.md	The end of a connection
 client/05-protocol.md	Query 'Q'
+client/05-protocol.md	Fetch 'F'
 client/05-protocol.md	Status 'T'
 client/06-embedding.md	The database
 client/06-embedding.md	Sessions

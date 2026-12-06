@@ -210,6 +210,14 @@ and its values, NULL so written. A result shows the rows read so far, a
 page of 500 at first; **Read more** reads the next 500. A result is
 closed as the worksheet runs again.
 
+A transaction's end closes every result read in it: COMMIT, ROLLBACK,
+or under **Autocommit** the next statement you run. A result not read
+to its end then keeps the rows read, and says below them that its
+transaction ended before the rest were read; run the statement again to
+read them all. The explorer's reads and Studio's own others never end
+it, so a result open under **Autocommit** stays readable while you
+browse.
+
 **Messages** tells each statement's outcome as it ran: the rows it gave,
 `+` after their count where more are to be read, or the rows it changed
 and the identity values it generated, and its time, on the server where

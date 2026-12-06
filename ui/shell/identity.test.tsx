@@ -46,6 +46,13 @@ describe("a client certificate held in memory", () => {
     expect(formOf({ ...KEPT, identity: { from: "helper", command: "h" } }).helperCommand).toBe("h");
   });
 
+  it("keeps a cluster range, an advanced setting, in the saved connection [CLIENT Connecting by settings]", () => {
+    const form = formOf({ ...KEPT, spec: { ...KEPT.spec, range: "3" } });
+    expect(form.spec.range).toBe("3");
+    expect(savedOf(form).spec.range).toBe("3");
+    expect(savedOf({ ...form, spec: { ...form.spec, range: "" } }).spec.range).toBeUndefined();
+  });
+
   it("imports one into the keychain, shows what it says, never its key, and forgets it [DESIGN] D85 [RULE] R-SEC-1", async () => {
     let kept: typeof VIEW | null = null;
     const asked = mockBackend({

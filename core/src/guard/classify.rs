@@ -403,7 +403,8 @@ fn schema(statement: &SchemaStatement) -> Judged {
         | SchemaStatement::GqlGraph(..)
         | SchemaStatement::XmlSchema(..)
         | SchemaStatement::XQueryModule(..)
-        | SchemaStatement::AlterXQueryModule(..) => plain(Class::ChangeSchema),
+        | SchemaStatement::AlterXQueryModule(..)
+        | SchemaStatement::Comment(..) => plain(Class::ChangeSchema),
     }
 }
 

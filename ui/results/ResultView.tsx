@@ -466,13 +466,17 @@ function ResultMain(parts: Parts) {
   }
 }
 
-/** The bar below a result: the rows read, its time, and whether more may be read. */
+/** Said of a result whose transaction's end closed its cursor before every row was read (RULES.md D90). */
+export const ENDED = "its transaction ended before the rest were read: run the statement again to read them all";
+
+/** The bar below a result: the rows read, its time, whether more may be read, and whether its transaction's end closed it. */
 function ResultBar({ id, run, view }: Parts) {
   const store = useStore();
   return (
     <div className="result-bar">
       <span className="hint">
         {String(run.rows.length)} rows read{run.complete ? "" : ", more to read"}
+        {run.ended ? `; ${ENDED}` : ""}
         {run.millis === null ? "" : `; ${String(Math.round(run.millis))} ms`}
         {run.query === null ? "" : "; sorted or filtered"}
         {view.freeze > 0 ? `; ${String(view.freeze)} columns frozen` : ""}
