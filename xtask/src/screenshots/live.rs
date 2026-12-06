@@ -102,10 +102,12 @@ impl Drop for Viewer {
 /// Shares the presenter's first worksheet in the session.
 fn share_worksheet(scene: &Scene<'_>) -> Result<()> {
     let script = format!(
-        "const f = [...document.querySelectorAll('{0} fieldset')].find((f) => f.querySelector('legend')?.textContent.includes('Shared tabs')); const c = f?.querySelector('label.check input'); if (!c) return false; if (!c.checked) c.click(); return true;",
+        "const f = [...document.querySelectorAll('{0} fieldset')].find((f) => f.querySelector('legend')?.textContent.includes('Shared tabs')); const c = f?.querySelector('label.check input'); if (!c) return false; if (!c.checked) {{ c.click(); return false; }} return true;",
         PANEL.replace('\'', "\\'")
     );
-    scene.until(&script, "the panel offered no tab to share")
+    // Asked again until the tab is shared, so a click the panel's redraw
+    // lost is made again.
+    scene.until(&script, "the panel offered no tab to share, or did not share it")
 }
 
 /// A viewer asks to join and is admitted, let suggest, and suggests a
@@ -117,6 +119,7 @@ pub fn suggestion_scene(scene: &Scene<'_>) -> Result<()> {
     scene.session.wait_for("section[aria-label=\"Asking to join\"]")?;
     scene.save_part("live-admit", "section[aria-label=\"Asking to join\"]")?;
     scene.click_exact("section[aria-label=\"Asking to join\"] button", "Admit")?;
+    scene.wait_text("[aria-label=\"Participants\"] li.live-participant", VIEWER)?;
     scene.click_text("[aria-label=\"Participants\"] li.live-participant label.check", "May suggest")?;
     share_worksheet(scene)?;
     let tab = viewer.tab()?;
