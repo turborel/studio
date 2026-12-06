@@ -13,8 +13,8 @@
 use serde::{Deserialize, Serialize};
 use turborel_client::settings::Host;
 use turborel_client::settings::{
-    APPLICATION_NAME, CHANNEL_BINDING, CONNECT_TIMEOUT, DATABASE, HOST, LOAD_BALANCE, Options, PASSFILE, PASSWORD, PORT, ROLE, SERVER_NAME,
-    SERVICE, SERVICE_FILE, Settings, TARGET, TLS_CERTIFICATE, TLS_KEY, TLS_MODE, TLS_ROOTS, TLS_SYSTEM_ROOTS, USER,
+    APPLICATION_NAME, CHANNEL_BINDING, CONNECT_TIMEOUT, DATABASE, HOST, LOAD_BALANCE, Options, PASSFILE, PASSWORD, PORT, RANGE, ROLE,
+    SERVER_NAME, SERVICE, SERVICE_FILE, Settings, TARGET, TLS_CERTIFICATE, TLS_KEY, TLS_MODE, TLS_ROOTS, TLS_SYSTEM_ROOTS, USER,
 };
 
 use crate::error::{Result, StudioError};
@@ -84,12 +84,17 @@ pub struct ConnectionSpec {
     /// default role.
     #[serde(default)]
     pub role: Option<String>,
+    /// `range`: the range of a cluster the connection is for, a number
+    /// from 1; a node that does not write it sends the connection on to the
+    /// one that does (`[CLIENT Connecting by settings]`).
+    #[serde(default)]
+    pub range: Option<String>,
 }
 
 impl ConnectionSpec {
     /// Each field with the setting it is, in the order of turborel-client's
     /// table.
-    fn fields(&self) -> [(&'static str, Option<&String>); 18] {
+    fn fields(&self) -> [(&'static str, Option<&String>); 19] {
         [
             (HOST, self.host.as_ref()),
             (PORT, self.port.as_ref()),
@@ -109,6 +114,7 @@ impl ConnectionSpec {
             (SERVER_NAME, self.server_name.as_ref()),
             (DATABASE, self.database.as_ref()),
             (ROLE, self.role.as_ref()),
+            (RANGE, self.range.as_ref()),
         ]
     }
 

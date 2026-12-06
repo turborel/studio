@@ -51,7 +51,7 @@ describe("a table's actions", () => {
               typeName: null,
               notNull: false,
             })),
-            page: { from: 0, rows: [], rowsRead: 0, complete: true, lobs: [] },
+            page: { from: 0, rows: [], rowsRead: 0, complete: true, ended: false, lobs: [] },
           },
           warnings: [],
           serverTime: null,

@@ -45,6 +45,7 @@ are in groups:
 | | Target | `any`, `read-write` or `read-only` |
 | | Load balance | `disable`, or `random` to try the hosts in an order drawn for each connection |
 | | Connect timeout | whole seconds each step of connecting waits; 0 for no limit |
+| | Cluster range | the range of a cluster the connection is for, a number from 1: a node that does not write it sends the connection on to the node that does; empty, any node's |
 
 ![The New Connection dialog: its name, folder, environment and colour, and a server's URI, hosts, port, user, database, role and password](../images/connection-dialog-light.png#gh-light-mode-only)
 ![The New Connection dialog: its name, folder, environment and colour, and a server's URI, hosts, port, user, database, role and password](../images/connection-dialog-dark.png#gh-dark-mode-only)

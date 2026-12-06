@@ -109,6 +109,7 @@ function ran(): RunResult {
     columns: [{ name: "N", typeWritten: "INTEGER", typeName: null, notNull: false }],
     rows: [["7"]],
     complete: true,
+    ended: false,
     warnings: [],
     error: null,
     serverTime: null,

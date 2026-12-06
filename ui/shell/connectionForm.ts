@@ -36,6 +36,7 @@ export const SPEC_FIELDS = [
   "user",
   "database",
   "role",
+  "range",
   "tlsMode",
   "tlsRoots",
   "tlsSystemRoots",

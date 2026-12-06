@@ -79,7 +79,7 @@ function ranRows(columns: readonly ColumnInfo[], rows: string[][]): Ran {
       kind: "rows",
       result: 7,
       columns,
-      page: { from: 0, rows, rowsRead: rows.length, complete: true, lobs: [] },
+      page: { from: 0, rows, rowsRead: rows.length, complete: true, ended: false, lobs: [] },
     },
     warnings: [],
     serverTime: null,

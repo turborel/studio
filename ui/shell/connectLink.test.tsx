@@ -29,6 +29,7 @@ function spec(given: Partial<ConnectLinkView["spec"]>): ConnectLinkView["spec"] 
     serverName: null,
     database: null,
     role: null,
+    range: null,
   };
   return { ...none, ...given };
 }

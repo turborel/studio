@@ -6,6 +6,7 @@ import { changeWorksheet, openWorksheet, worksheetOf } from "../state/worksheets
 import { SESSION } from "../test/backend";
 import { catalogBackend, must, opened, refused, settle, within } from "../test/catalog";
 import { Panes } from "../worksheet/Panes";
+import { ENDED } from "./ResultView";
 import { StatusBar } from "../shell/StatusBar";
 
 /** The columns of the result the tests run. */
@@ -56,6 +57,7 @@ function ranRows(result: number): Ran {
         rows: ROWS,
         rowsRead: 3,
         complete: true,
+        ended: false,
         lobs: [
           [0, 3],
           [0, 4],
@@ -347,6 +349,15 @@ describe("a result's values", () => {
     fireEvent.contextMenu(cell(3, 0));
     await choose("View Value");
     expect(screen.getByText("The value could not be read: the locator is no longer valid")).toBeTruthy();
+  });
+
+  it("says below the rows that their transaction's end closed the result, as no error [DESIGN] D90", async () => {
+    const { store, id } = await ranResult();
+    act(() => {
+      changeWorksheet(store, id, (w) => ({ ...w, runs: w.runs.map((r) => ({ ...r, complete: true, ended: true })) }));
+    });
+    expect(screen.getByText(new RegExp(`; ${ENDED}`, "u"))).toBeTruthy();
+    expect(worksheetOf(store.current(), id)?.messages.some((m) => m.kind === "error")).toBe(false);
   });
 
   it("draws a result's spatial values on a plane, and its rows as a graph [DESIGN] D39", async () => {

@@ -79,6 +79,7 @@ function gave(
             rows,
             rowsRead: rows.length,
             complete: true,
+            ended: false,
             lobs: [],
           },
         }

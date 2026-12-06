@@ -26,7 +26,7 @@ function rowsRan(rows: (string | null)[][], complete = true, column = "N"): { ki
         kind: "rows",
         result: 3,
         columns: [{ name: column, typeWritten: "INTEGER", typeName: "INTEGER", notNull: false }],
-        page: { from: 0, rows, rowsRead: rows.length, complete, lobs: [] },
+        page: { from: 0, rows, rowsRead: rows.length, complete, ended: false, lobs: [] },
       },
       warnings: [],
       serverTime: { total: 2000, queued: 0, locks: 0 },
@@ -291,7 +291,7 @@ describe("a run", () => {
           // eslint-disable-next-line @typescript-eslint/only-throw-error -- the backend rejects with Studio's error, not an Error
           throw failing(null);
         }
-        return { from: 1, rows: [["2"]], rowsRead: 2, complete: true, lobs: [] };
+        return { from: 1, rows: [["2"]], rowsRead: 2, complete: true, ended: false, lobs: [] };
       },
     });
     const [store, id] = await sheet("");
@@ -312,6 +312,28 @@ describe("a run", () => {
     expect(worksheetOf(store.current(), id)?.messages.at(-1)?.kind).toBe("error");
   });
 
+  it("keeps a grid open across COMMIT, and across ROLLBACK, as closed by its end: its rows read, no error [DESIGN] D90 [DOC client/05-protocol.md Fetch 'F']", async () => {
+    for (const end of ["COMMIT", "ROLLBACK"]) {
+      const asked = catalogBackend({
+        run_statement: (args) => (String(args["sql"]) === end ? DONE : rowsRan([["1"]], false)),
+        fetch_rows: () => ({ from: 1, rows: [], rowsRead: 1, complete: true, ended: true, lobs: [] }),
+      });
+      const [store, id] = await sheet("");
+      await runStatements(store, id, [whole("SELECT N FROM T")]);
+      const grid0 = worksheetOf(store.current(), id)?.runs[0]?.id ?? -1;
+      // A grid pinned stays as another statement runs, here the end of its transaction.
+      changeWorksheet(store, id, (w) => ({ ...w, runs: w.runs.map((r) => ({ ...r, pinned: true })) }));
+      await runStatements(store, id, [whole(end)]);
+      await fetchMore(store, id, grid0);
+      const grid = worksheetOf(store.current(), id)?.runs.find((r) => r.id === grid0);
+      expect(grid).toMatchObject({ rows: [["1"]], complete: true, ended: true });
+      expect(worksheetOf(store.current(), id)?.messages.some((m) => m.kind === "error")).toBe(false);
+      expect(asked.filter((a) => a.command === "fetch_rows")).toHaveLength(1);
+      await fetchMore(store, id, grid0);
+      expect(asked.filter((a) => a.command === "fetch_rows")).toHaveLength(1);
+    }
+  });
+
   it("closes the results of the run before, that are not read whole [CLIENT Prepared statements]", async () => {
     const asked = catalogBackend({ run_statement: () => rowsRan([["1"]], false), close_result: () => null });
     const [store, id] = await sheet("");
@@ -330,6 +352,7 @@ describe("a run", () => {
         rows: [["SeqScan ANN.T  (rows=4, cost=3.7)  (actual rows=4)"], ["-- ran: 4 rows"]],
         rowsRead: 3,
         complete: true,
+        ended: false,
         lobs: [],
       }),
     });

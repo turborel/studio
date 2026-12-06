@@ -324,7 +324,7 @@ const RAN: Ran = {
       { name: "KIND", typeWritten: "VARCHAR(10)", typeName: null, notNull: false },
       { name: "READS", typeWritten: "BIGINT", typeName: null, notNull: false },
     ],
-    page: { from: 0, rows: [["LOG", "21"]], rowsRead: 1, complete: true, lobs: [] },
+    page: { from: 0, rows: [["LOG", "21"]], rowsRead: 1, complete: true, ended: false, lobs: [] },
   },
   warnings: [],
   serverTime: null,

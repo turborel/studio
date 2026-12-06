@@ -160,6 +160,24 @@ pub fn from_base64(text: &str) -> Result<Vec<u8>> {
     Ok(out)
 }
 
+/// The SQLSTATE of a large object's locator not valid, as one its
+/// transaction's end let go ([DOC client/03-library.md Large objects]).
+pub(crate) const LOCATOR_NOT_VALID: &str = "0F001";
+
+/// Holds each of `lobs` past its transaction's commit; one already let go
+/// is let be, as its read then says ([DOC client/03-library.md Large
+/// objects]).
+pub(crate) fn hold_all(connection: &mut turborel_client::agent::Connected, lobs: &mut Vec<Lob>) {
+    for lob in lobs.drain(..) {
+        let _ = connection.hold_lob(&lob);
+    }
+}
+
+/// What a large object's read says once its transaction's end let its
+/// locator go, as a rollback does even of one held (RULES.md D90).
+pub(crate) const LOCATOR_GONE: &str =
+    "[DESIGN] the value's transaction was rolled back, which let its locator go: run the statement again to read it";
+
 #[cfg(test)]
 mod tests {
     use turborel::value::lob::{Lob, LobKind};

@@ -87,6 +87,7 @@ export async function requery(store: Store, id: string, runId: number, change: (
       outcome: ran.outcome,
       rows: page.rows,
       complete: page.complete,
+      ended: page.ended,
       lobs: lobKeys(page),
       millis: performance.now() - clock,
       serverTime: ran.serverTime,

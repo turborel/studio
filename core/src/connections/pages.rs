@@ -34,11 +34,18 @@ pub struct Page {
     pub rows_read: u64,
     /// Whether every row has been read, so `rows_read` is the result's.
     pub complete: bool,
+    /// Whether the cursor was closed by its transaction's end before every
+    /// row was read, so `rows_read` are all there will be (RULES.md D90).
+    pub ended: bool,
     /// The cells of these rows that are large objects that came by their
     /// locators, each its row in the result and its column: each such
     /// cell's text says what it is, and a viewer reads it whole.
     pub lobs: Vec<(u64, usize)>,
 }
+
+/// The SQLSTATE of a cursor not open, as one its transaction's end closed
+/// is ([DOC client/05-protocol.md Fetch 'F']).
+pub const CURSOR_CLOSED: &str = "24000";
 
 /// What gives a result's next batch: its rows, and whether more follow.
 pub type Next<'a> = &'a mut dyn FnMut() -> Result<(Vec<Row>, bool)>;
@@ -53,6 +60,10 @@ pub struct Pages {
     cache: VecDeque<(usize, Arc<Vec<Vec<Cell>>>)>,
     rows_read: u64,
     complete: bool,
+    ended: bool,
+    /// The large objects of the rows read that came by their locators and
+    /// are not yet given by `new_lobs`.
+    fresh: Vec<Lob>,
     /// The large objects of the rows read that came by their locators, not
     /// whole, by row and column, so a viewer reads them whole.
     lobs: BTreeMap<(u64, usize), Lob>,
@@ -72,6 +83,8 @@ impl Pages {
             cache: VecDeque::new(),
             rows_read: 0,
             complete: !more,
+            ended: false,
+            fresh: Vec::new(),
             lobs: BTreeMap::new(),
         };
         pages.add(first, more)?;
@@ -88,6 +101,7 @@ impl Pages {
                     && lob.locator().is_some()
                 {
                     self.lobs.insert((at, column), lob.clone());
+                    self.fresh.push(lob.clone());
                 }
             }
         }
@@ -135,8 +149,16 @@ impl Pages {
         }
         let until = from.saturating_add(u64::from(count));
         while self.rows_read < until && !self.complete {
-            let (rows, more) = next()?;
-            self.add(&rows, more)?;
+            match next() {
+                Ok((rows, more)) => self.add(&rows, more)?,
+                // A transaction's end closed the cursor: the rows read are
+                // all it gives ([DOC client/05-protocol.md Fetch 'F']).
+                Err(e) if e.sqlstate == CURSOR_CLOSED => {
+                    self.complete = true;
+                    self.ended = true;
+                }
+                Err(e) => return Err(e),
+            }
         }
         let mut found = Vec::new();
         let first = self.starts.partition_point(|start| *start <= from).saturating_sub(1);
@@ -151,7 +173,7 @@ impl Pages {
             found.extend(page.iter().skip(skip).take(wanted).cloned());
         }
         let lobs = self.lobs.range((from, 0)..(until, 0)).map(|(at, _)| *at).collect();
-        Ok(Page { from, rows: found, rows_read: self.rows_read, complete: self.complete, lobs })
+        Ok(Page { from, rows: found, rows_read: self.rows_read, complete: self.complete, ended: self.ended, lobs })
     }
 
     /// The large object of row `row`, column `column`, if it came by its
@@ -163,6 +185,22 @@ impl Pages {
     /// The rows read so far, and whether they are all.
     pub fn read(&self) -> (u64, bool) {
         (self.rows_read, self.complete)
+    }
+
+    /// The large objects that came by their locators since this was last
+    /// asked, so each may be held past its transaction's commit.
+    pub fn new_lobs(&mut self) -> Vec<Lob> {
+        std::mem::take(&mut self.fresh)
+    }
+
+    /// Every large object of the rows read that came by its locator.
+    pub fn all_lobs(&self) -> impl Iterator<Item = &Lob> {
+        self.lobs.values()
+    }
+
+    /// Whether the cursor was closed by its transaction's end.
+    pub fn ended(&self) -> bool {
+        self.ended
     }
 }
 

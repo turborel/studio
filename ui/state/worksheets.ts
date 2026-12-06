@@ -30,6 +30,8 @@ export interface RunResult {
   readonly columns: readonly ColumnInfo[];
   readonly rows: readonly (readonly Cell[])[];
   readonly complete: boolean;
+  /** Whether its transaction's end closed the cursor before every row was read (RULES.md D90). */
+  readonly ended: boolean;
   readonly warnings: readonly StudioError[];
   readonly error: StudioError | null;
   readonly serverTime: ServerTime | null;

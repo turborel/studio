@@ -30,6 +30,7 @@ mod assistant;
 mod catalog;
 mod certs;
 mod connect;
+mod cursors;
 mod data;
 mod debugging;
 mod guards;
@@ -129,6 +130,9 @@ type Test = fn(&Live);
 
 /// Every live test, by name.
 const TESTS: &[(&str, Test)] = &[
+    ("a_grid_across_commit_and_rollback_is_closed", cursors::a_grid_across_commit_and_rollback_is_closed),
+    ("studios_reads_keep_a_grids_cursor", cursors::studios_reads_keep_a_grids_cursor),
+    ("a_large_object_outlives_a_commit", cursors::a_large_object_outlives_a_commit),
     ("connect_over_tls_by_scram", connect::connect_over_tls_by_scram),
     ("an_untrusted_certificate_is_refused", connect::an_untrusted_certificate_is_refused),
     ("a_password_is_refused_over_plain_tcp", connect::a_password_is_refused_over_plain_tcp),

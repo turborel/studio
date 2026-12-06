@@ -38,7 +38,7 @@ function staffRan(rows: (string | null)[][], result = 3): { kind: "ran"; answer:
           { name: "ID", typeWritten: "INTEGER", typeName: "INTEGER", notNull: true },
           { name: "NAME", typeWritten: "VARCHAR(20)", typeName: "VARCHAR", notNull: false },
         ],
-        page: { from: 0, rows, rowsRead: rows.length, complete: true, lobs: [] },
+        page: { from: 0, rows, rowsRead: rows.length, complete: true, ended: false, lobs: [] },
       },
       warnings: [],
       serverTime: null,

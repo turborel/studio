@@ -133,12 +133,17 @@ export async function readSide(of: TableOf, compared: Compared): Promise<Rows> {
   const outcome = answer.answer.outcome;
   let rows: Rows = outcome.page.rows;
   let complete = outcome.page.complete;
+  let ended = false;
   while (!complete && rows.length <= MAX_COMPARED_ROWS) {
     const page = await fetchRows(of.connection, outcome.result, rows.length, FETCH);
     rows = [...rows, ...page.rows];
     complete = page.complete;
+    ended = page.ended;
   }
   await closeResult(of.connection, outcome.result).catch(() => null);
+  if (ended) {
+    throw new Error(`The transaction ended before every row of ${of.schema}.${of.table} was read: compare again.`);
+  }
   if (rows.length > MAX_COMPARED_ROWS) {
     throw new Error(`${of.schema}.${of.table} has more than ${String(MAX_COMPARED_ROWS)} rows: compare fewer.`);
   }

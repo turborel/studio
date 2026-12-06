@@ -340,6 +340,7 @@ describe("the explorer's menus", () => {
       "turborel://a%20b@db1,%2Frun%2Ft.sock/?port=7500&tls_mode=verify-full",
     );
     expect(uriOf({ host: "db" })).toBe("turborel://db");
+    expect(uriOf({ host: "db", database: "SALES", range: "3" })).toBe("turborel://db/?database=SALES&range=3");
   });
 });
 

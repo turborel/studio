@@ -146,7 +146,15 @@ async function kept(
     ...x,
     runs: x.runs.map((r) =>
       r.id === run.id
-        ? { ...r, outcome: ran.outcome, rows: page.rows, complete: page.complete, lobs: lobKeys(page), millis }
+        ? {
+            ...r,
+            outcome: ran.outcome,
+            rows: page.rows,
+            complete: page.complete,
+            ended: page.ended,
+            lobs: lobKeys(page),
+            millis,
+          }
         : r,
     ),
   }));

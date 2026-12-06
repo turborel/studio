@@ -87,6 +87,7 @@ export function uriOf(spec: ConnectionSpec): string {
     ["server_name", spec.serverName],
     ["database", spec.database],
     ["role", spec.role],
+    ["range", spec.range],
   ];
   const query = settings
     .filter(([, v]) => v !== undefined && v !== "")
