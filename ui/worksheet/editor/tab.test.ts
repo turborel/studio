@@ -134,8 +134,11 @@ describe("Tab in the editor", () => {
 
   it("leaves the editor after Escape, so the keyboard alone moves the focus on [DESIGN] D40", () => {
     const view = editor("x\n");
+    // CodeMirror tells Tab and Escape by the legacy code a browser still
+    // sets on each key event; the test's events carry it as a browser's do.
     const key = (name: string, code: number) => {
-      const event = new KeyboardEvent("keydown", { key: name, keyCode: code, bubbles: true, cancelable: true });
+      const event = new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true });
+      Object.defineProperty(event, "keyCode", { value: code });
       view.contentDOM.dispatchEvent(event);
       return event;
     };
