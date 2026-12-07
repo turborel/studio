@@ -633,7 +633,7 @@ The review checklist:
 #### D16. The keychain through keyring-core and each platform's store
 
 - **Chosen:** `keyring-core` 1.1.0, with `apple-native-keyring-store`
-  1.0.2 (the macOS Keychain), `windows-native-keyring-store` 1.1.0 (the
+  1.0.3 (the macOS Keychain), `windows-native-keyring-store` 1.1.0 (the
   Windows Credential Manager) and `zbus-secret-service-keyring-store`
   1.0.1 (the Secret Service, on Linux and the other Unix systems), each
   chosen by `cfg`; MIT or Apache-2.0.

@@ -46,7 +46,7 @@ rcgen = { version = "=0.14.10", default-features = false, features = ["aws_lc_rs
 # platform's own store, as the keyring crate's makers advise an
 # application to link them.
 keyring-core = "=1.1.0"
-apple-native-keyring-store = { version = "=1.0.2", features = ["keychain"] }
+apple-native-keyring-store = { version = "=1.0.3", features = ["keychain"] }
 windows-native-keyring-store = "=1.1.0"
 zbus-secret-service-keyring-store = { version = "=1.0.1", features = ["crypto-rust"] }
 # The managed policy's readers (RULES.md D84), each of its platform alone:
