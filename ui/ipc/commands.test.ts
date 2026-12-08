@@ -6,11 +6,11 @@ describe("the commands", () => {
     const asked: string[] = [];
     mockIPC((command) => {
       asked.push(command);
-      return { version: "0.0.0", turborelCommit: "654941acbeabf4065d4e25fc0dc9a9e4fae30aea", home: "/home/ann" };
+      return { version: "0.1.0", turborelCommit: "c361187de7c95cf70cc3c0dcfac5a8509cf1a713", home: "/home/ann" };
     });
     await expect(appInfo()).resolves.toEqual({
-      version: "0.0.0",
-      turborelCommit: "654941acbeabf4065d4e25fc0dc9a9e4fae30aea",
+      version: "0.1.0",
+      turborelCommit: "c361187de7c95cf70cc3c0dcfac5a8509cf1a713",
       home: "/home/ann",
     });
     expect(asked).toEqual(["app_info"]);

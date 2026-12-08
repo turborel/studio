@@ -139,7 +139,7 @@ describe("the replica group as nodes", () => {
     expect(screen.getByRole("region", { name: "Cluster" })).toBeTruthy();
   });
 
-  it("says the node's place in its cluster, its log and page nodes and its range, and an owner recovery staged [DESIGN] D88 [DOC operator/14-cluster.md Three kinds of node]", async () => {
+  it("says the node's place in its cluster, its log and page nodes, its ranges and its default, its ranges and nodes as it knows them, and an owner recovery staged [DESIGN] D88 [DOC operator/14-cluster.md Three kinds of node] [DOC operator/14-cluster.md Several ranges on one node] [DOC operator/14-cluster.md What a node shows]", async () => {
     const cluster = SETTINGS([
       ["CLUSTER.ROLE", "COMPUTE"],
       ["CLUSTER.LOG_NODES", "1=log1:7430, 2=log2:7430,3=log3:7430"],
@@ -152,14 +152,37 @@ describe("the replica group as nodes", () => {
       rows: [["RECOVERED", "2026-12-01 10:00:00", "2026-12-01 10:00:05", "4096"]],
       absent: false,
     };
-    await replication((view) => (view === "settings" ? cluster : view === "ownerRecovery" ? recovery : THREE));
+    const ranges: ViewRows = {
+      columns: ["RANGE_ID", "STATE", "WRITER_ADDRESS"],
+      rows: [["3", "SERVING", "c3.example:7422"]],
+      absent: false,
+    };
+    const nodes: ViewRows = {
+      columns: ["NODE_KIND", "NODE_NUMBER", "ADDRESS", "IS_SELF"],
+      rows: [["LOG", "1", "log1:7430", "NO"]],
+      absent: false,
+    };
+    const views: Record<string, ViewRows> = {
+      settings: cluster,
+      ownerRecovery: recovery,
+      clusterRanges: ranges,
+      clusterNodes: nodes,
+    };
+    await replication((view) => views[view] ?? THREE);
     const said = screen.getByRole("list", { name: "This node in its cluster" }).textContent;
-    expect(said).toContain("a compute node");
+    expect(said).toContain("a compute node, keeping nothing of its own, writing its ranges");
     expect(said).toContain("Log nodes: 1=log1:7430, 2=log2:7430, 3=log3:7430.");
     expect(said).toContain("Page nodes: pages1:7440.");
-    expect(said).toContain("It writes range 3.");
+    expect(said).toContain("It writes range 3, each the database RANGE_ and its number.");
+    expect(said).toContain("A session naming no range enters range 3, its only one.");
     expect(said).toContain("Its clients reach it at c3.example:7422.");
     expect(screen.getByRole("table", { name: "Owner recovery" }).textContent).toContain("RECOVERED");
+    expect(screen.getByRole("table", { name: "Ranges" }).textContent).toContain("SERVING");
+    expect(screen.getByRole("table", { name: "Nodes" }).textContent).toContain("log1:7430");
+    const compute = (more: [string, string][]) =>
+      clusterSaid(SETTINGS([["CLUSTER.ROLE", "COMPUTE"], ["CLUSTER.RANGES", "1,2"], ...more]));
+    expect(compute([])).toContain("It has no default range: a session naming no range is refused with SQLSTATE 08T05.");
+    expect(compute([["CLUSTER.DEFAULT_RANGE", "2"]])).toContain("A session naming no range enters range 2.");
     expect(
       clusterSaid(
         SETTINGS([

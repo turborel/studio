@@ -3,7 +3,7 @@
 [Contents](README.md)
 
 The files Studio keeps, each a JSON document of format version 1, which
-its `format` holds. During the alpha a format changes in place, and a
+its `format` holds. Until the first release is published a format changes in place, and a
 file of another version is refused, saying so.
 
 Studio keeps them in a folder of the user's own, which only the user may

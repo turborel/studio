@@ -25,7 +25,9 @@ export type ViewName =
   | "tableStatistics"
   | "indexStatistics"
   | "ownerRecovery"
-  | "databaseCopies";
+  | "databaseCopies"
+  | "clusterNodes"
+  | "clusterRanges";
 
 /** A view's rows, each cell as text, a null null. */
 export interface ViewRows {

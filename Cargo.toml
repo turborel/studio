@@ -6,7 +6,7 @@ members = ["core", "live", "src-tauri", "xtask"]
 
 [workspace.package]
 # The Turborel release Studio is made for (RULES.md D5, VERSIONING.md).
-version = "0.0.0"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.99.1"
 license = "BSD-2-Clause-Patent"
@@ -20,18 +20,18 @@ png = "0.18.1"
 gif = "0.14.2"
 # Turborel's own client library, at a pinned commit of Turborel's main
 # (RULES.md D10). The crates.io 0.0.0 crates are frozen and never used.
-turborel-client = { git = "https://github.com/turborel/turborel", rev = "654941acbeabf4065d4e25fc0dc9a9e4fae30aea", features = ["tls", "scram", "system-roots"] }
-turborel = { git = "https://github.com/turborel/turborel", rev = "654941acbeabf4065d4e25fc0dc9a9e4fae30aea" }
-turborel-protocol = { git = "https://github.com/turborel/turborel", rev = "654941acbeabf4065d4e25fc0dc9a9e4fae30aea" }
+turborel-client = { git = "https://github.com/turborel/turborel", rev = "c361187de7c95cf70cc3c0dcfac5a8509cf1a713", features = ["tls", "scram", "system-roots"] }
+turborel = { git = "https://github.com/turborel/turborel", rev = "c361187de7c95cf70cc3c0dcfac5a8509cf1a713" }
+turborel-protocol = { git = "https://github.com/turborel/turborel", rev = "c361187de7c95cf70cc3c0dcfac5a8509cf1a713" }
 # Embedded databases (RULES.md D59): the plug-ins turboreld registers with a
 # database, so Studio opens the databases a server opens: LZ4, the ciphers,
 # hashes and keyring of its keys directory, and the SIMD kernels.
-turborel-aes = { git = "https://github.com/turborel/turborel", rev = "654941acbeabf4065d4e25fc0dc9a9e4fae30aea" }
-turborel-lz4 = { git = "https://github.com/turborel/turborel", rev = "654941acbeabf4065d4e25fc0dc9a9e4fae30aea" }
-turborel-simd = { git = "https://github.com/turborel/turborel", rev = "654941acbeabf4065d4e25fc0dc9a9e4fae30aea" }
+turborel-aes = { git = "https://github.com/turborel/turborel", rev = "c361187de7c95cf70cc3c0dcfac5a8509cf1a713" }
+turborel-lz4 = { git = "https://github.com/turborel/turborel", rev = "c361187de7c95cf70cc3c0dcfac5a8509cf1a713" }
+turborel-simd = { git = "https://github.com/turborel/turborel", rev = "c361187de7c95cf70cc3c0dcfac5a8509cf1a713" }
 # The IPC's and the files' encoding (RULES.md D17).
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = { version = "=1.0.154", features = ["raw_value"] }
+serde_json = { version = "=1.0.157", features = ["raw_value"] }
 # Excel sheets imported (RULES.md D63): calamine, pure Rust, MIT, read
 # through its cell reader, a row at a time.
 calamine = { version = "=0.39.0", default-features = false }

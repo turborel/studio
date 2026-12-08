@@ -15,8 +15,8 @@ use serde::de::DeserializeOwned;
 
 use crate::error::{Result, StudioError};
 
-/// The one format version of every file Studio writes, during the alpha
-/// (R-FMT-1).
+/// The one format version of every file Studio writes, until the first
+/// release is published (R-FMT-1).
 pub const FORMAT: u32 = 1;
 /// The key of a file's format version.
 pub const FORMAT_KEY: &str = "format";

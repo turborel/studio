@@ -149,6 +149,7 @@ const TESTS: &[(&str, Test)] = &[
     ("each_format_is_imported", imports::each_format_is_imported),
     ("an_import_is_limited_and_cancelled", imports::an_import_is_limited_and_cancelled),
     ("a_file_runs_by_its_transactions_and_error_policy", files::a_file_runs_by_its_transactions_and_error_policy),
+    ("a_database_is_scripted_and_run_again", files::a_database_is_scripted_and_run_again),
     ("a_file_leaves_autocommit_as_it_was", files::a_file_leaves_autocommit_as_it_was),
     ("a_file_is_judged_whole_by_the_guards", files::a_file_is_judged_whole_by_the_guards),
     ("a_file_tells_its_progress_and_is_cancelled", files::a_file_tells_its_progress_and_is_cancelled),

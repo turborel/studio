@@ -170,3 +170,36 @@ pub fn a_file_tells_its_progress_and_is_cancelled(scratch: &Scratch) {
     assert!(manager.cancel_file(id).unwrap_err().message.contains("no file runs"));
     manager.close(id).unwrap();
 }
+
+/// [DESIGN] D91 [DOC sql/statements/script-database.md DESCRIPTION]: a
+/// database's script, as SCRIPT DATABASE WITH DATA writes it, each
+/// statement ended, run back by Run SQL File into a new database, makes
+/// its table and rows again; of one schema alone, it names that schema's.
+pub fn a_database_is_scripted_and_run_again(scratch: &Scratch) {
+    let (manager, _) = scratch.manager();
+    let source = with_table(scratch, &manager);
+    run(&manager, source, "INSERT INTO T VALUES (1), (2), (3)").unwrap();
+    run(&manager, source, "CREATE VIEW BIG AS SELECT N FROM T WHERE N > 1").unwrap();
+    let path = scratch.path("scripted").with_extension("sql");
+    let written = manager.script_database(source, (&[], true, false), &path).unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(written > 0 && text.starts_with("-- The statements SCRIPT DATABASE gave"), "{text}");
+    assert!(text.contains("CREATE VIEW"), "{text}");
+    manager.close(source).unwrap();
+    let copy = open(&manager, &spec(&scratch.path("copy"), true)).unwrap().connection;
+    manager.set_autocommit(copy, true).unwrap();
+    // A new database already has its owner's schema, which the script
+    // makes too: that one statement fails, and the rest run.
+    let options = FileOptions { transactions: Transactions::Autocommit, stop_on_error: false };
+    let report = ran(&manager, copy, &path, options);
+    assert_eq!(report.ending, Ending::Finished, "{report:?}");
+    assert!(report.log.iter().all(|f| f.statement.starts_with("CREATE SCHEMA")), "{report:?}");
+    assert_eq!(emptied(&manager, copy), ["1", "2", "3"]);
+    let schema = run(&manager, copy, "VALUES (CURRENT_USER)").unwrap();
+    let Outcome::Rows { page, .. } = schema.outcome else { panic!("no rows") };
+    let named = page.rows[0][0].clone().unwrap();
+    let one = scratch.path("one").with_extension("sql");
+    manager.script_database(copy, (&[named], false, false), &one).unwrap();
+    assert!(!std::fs::read_to_string(&one).unwrap().contains("INSERT INTO"), "no rows without WITH DATA");
+    manager.close(copy).unwrap();
+}

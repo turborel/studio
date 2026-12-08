@@ -23,7 +23,8 @@ export type DataTask =
   | { readonly kind: "createTable"; readonly connection: number; readonly schema: string }
   | { readonly kind: "generate"; readonly connection: number; readonly schema: string }
   | { readonly kind: "compareSchemas"; readonly connection: number; readonly schema: string }
-  | { readonly kind: "runSqlFile"; readonly connection: number };
+  | { readonly kind: "runSqlFile"; readonly connection: number }
+  | { readonly kind: "scriptDatabase"; readonly connection: number; readonly schema: string | null };
 
 /** A name as a delimited identifier. */
 export function quoted(name: string): string {

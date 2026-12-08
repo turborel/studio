@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-save-database-script"
+description = "Enables the save_database_script command without any pre-configured scope."
+commands.allow = ["save_database_script"]
+
+[[permission]]
+identifier = "deny-save-database-script"
+description = "Denies the save_database_script command without any pre-configured scope."
+commands.deny = ["save_database_script"]

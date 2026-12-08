@@ -212,6 +212,12 @@ impl EmbeddedWorker {
                 let session = self.session()?;
                 script_rows(session, &sql, &prefix, &path).map(Reply::Exported).map_err(|e| failed(session, e))
             }
+            Request::ScriptDatabase { sql, path, archive } => {
+                let session = self.session()?;
+                crate::embedded::transfer::script_database(session, &sql, (&path, archive))
+                    .map(Reply::Exported)
+                    .map_err(|e| failed(session, e))
+            }
             Request::Import { spec, stop, tell } => {
                 let session = self.session()?;
                 let watch = crate::connections::imports::Watch { stop: &stop, tell: &*tell.0 };

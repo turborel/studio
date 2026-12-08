@@ -210,6 +210,38 @@ pub fn import(session: &Session, spec: &ImportSpec, watch: Option<&Watch<'_>>) -
     })
 }
 
+/// Writes each statement of `sql`, a SCRIPT DATABASE, on `session` to
+/// `path`, in order (RULES.md D91), each large object read whole: how
+/// many.
+///
+/// # Errors
+///
+/// The query's; the file's.
+pub fn script_database(session: &Session, sql: &str, (path, archive): (&std::path::Path, bool)) -> Result<u64> {
+    use crate::connections::scripted::{readable, whole};
+    crate::connections::script::write_with((path, archive), |sink| {
+        // SCRIPT DATABASE is run directly, as a statement that is not
+        // prepared ([DOC sql/statements/script-database.md RULES]).
+        let turborel::db::Direct::Rows(mut cursor) = session.direct(sql)? else {
+            return Err(StudioError::misuse("[DESIGN] SCRIPT DATABASE gave no rows"));
+        };
+        while let Some(row) = cursor.fetch()? {
+            let row = row
+                .into_iter()
+                .map(|v| match v {
+                    Value::Lob(lob) if lob.inline().is_none() => {
+                        readable(lob.octets())?;
+                        Ok(whole(lob.kind(), &lob.reader().read(0, lob.octets())?))
+                    }
+                    other => Ok(other),
+                })
+                .collect::<Result<Vec<_>>>()?;
+            sink(&row);
+        }
+        Ok(())
+    })
+}
+
 /// Writes the rows of the query `sql` on `session` at the end of the
 /// script `path` (RULES.md D65), each an INSERT begun with `prefix`, each
 /// large object read whole, as they come: how many.

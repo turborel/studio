@@ -3,7 +3,7 @@
 How Turborel Studio's releases are numbered, which Turborel each is made
 for, and how a release is published.
 
-[Release numbers](#release-numbers) · [Alpha](#alpha) ·
+[Release numbers](#release-numbers) · [Before the first release](#before-the-first-release) ·
 [The server](#the-server) · [Where the version is](#where-the-version-is) ·
 [Publishing](#publishing)
 
@@ -23,15 +23,18 @@ A Studio of a release works with a server of the same release. A fix of
 Studio alone, between Turborel's releases, waits for the next release's
 number.
 
-## Alpha
+## Before the first release
 
-Turborel is in alpha, version **0.0.0**, until its first release, and so
-is Studio. While the version is 0.y.z nothing is promised: Studio's
-behaviour and its files may change in any build. Its files (a model,
-saved connections, settings, the layout and the assistant's log) each
-carry a format version of 1, and during the alpha a format changes in
-place, with no reader of an older layout kept (RULES.md R-FMT-1). The
-first stable release is **1.0.0**, with Turborel's.
+Turborel's first release is **0.1.0**, and Studio's version is 0.1.0,
+the release it is made for. Until the maintainers publish it, nothing
+is promised of Studio: its behaviour and its files may change in any
+build. Its files (a model, saved connections, settings, the layout and
+the assistant's log) each carry a format version of 1, and until then a
+format changes in place, with no reader of an older layout kept
+(RULES.md R-FMT-1). From the release on, Studio keeps the promise
+Turborel's
+[VERSIONING.md](https://github.com/turborel/turborel/blob/main/VERSIONING.md)
+makes of each release's number.
 
 ## The server
 
@@ -42,7 +45,7 @@ version 1, asking for the capabilities that commit's client asks for.
 
 | Studio | Turborel | Protocol |
 |---|---|---|
-| 0.0.0 (alpha) | 0.0.0 (alpha) | 1 |
+| 0.1.0 | 0.1.0 | 1 |
 
 ## Where the version is
 

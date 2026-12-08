@@ -4063,9 +4063,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
@@ -4877,7 +4877,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -5240,12 +5240,12 @@ checksum = "e421abadd41a4225275504ea4d6566923418b7f05506fbc9c0fe86ba7396114b"
 [[package]]
 name = "turborel"
 version = "0.1.0"
-source = "git+https://github.com/turborel/turborel?rev=654941acbeabf4065d4e25fc0dc9a9e4fae30aea#654941acbeabf4065d4e25fc0dc9a9e4fae30aea"
+source = "git+https://github.com/turborel/turborel?rev=c361187de7c95cf70cc3c0dcfac5a8509cf1a713#c361187de7c95cf70cc3c0dcfac5a8509cf1a713"
 
 [[package]]
 name = "turborel-aes"
 version = "0.1.0"
-source = "git+https://github.com/turborel/turborel?rev=654941acbeabf4065d4e25fc0dc9a9e4fae30aea#654941acbeabf4065d4e25fc0dc9a9e4fae30aea"
+source = "git+https://github.com/turborel/turborel?rev=c361187de7c95cf70cc3c0dcfac5a8509cf1a713#c361187de7c95cf70cc3c0dcfac5a8509cf1a713"
 dependencies = [
  "aws-lc-rs",
  "turborel",
@@ -5254,7 +5254,7 @@ dependencies = [
 [[package]]
 name = "turborel-client"
 version = "0.1.0"
-source = "git+https://github.com/turborel/turborel?rev=654941acbeabf4065d4e25fc0dc9a9e4fae30aea#654941acbeabf4065d4e25fc0dc9a9e4fae30aea"
+source = "git+https://github.com/turborel/turborel?rev=c361187de7c95cf70cc3c0dcfac5a8509cf1a713#c361187de7c95cf70cc3c0dcfac5a8509cf1a713"
 dependencies = [
  "rustls",
  "rustls-native-certs",
@@ -5265,7 +5265,7 @@ dependencies = [
 [[package]]
 name = "turborel-lz4"
 version = "0.1.0"
-source = "git+https://github.com/turborel/turborel?rev=654941acbeabf4065d4e25fc0dc9a9e4fae30aea#654941acbeabf4065d4e25fc0dc9a9e4fae30aea"
+source = "git+https://github.com/turborel/turborel?rev=c361187de7c95cf70cc3c0dcfac5a8509cf1a713#c361187de7c95cf70cc3c0dcfac5a8509cf1a713"
 dependencies = [
  "lz4_flex",
  "turborel",
@@ -5274,7 +5274,7 @@ dependencies = [
 [[package]]
 name = "turborel-protocol"
 version = "0.1.0"
-source = "git+https://github.com/turborel/turborel?rev=654941acbeabf4065d4e25fc0dc9a9e4fae30aea#654941acbeabf4065d4e25fc0dc9a9e4fae30aea"
+source = "git+https://github.com/turborel/turborel?rev=c361187de7c95cf70cc3c0dcfac5a8509cf1a713#c361187de7c95cf70cc3c0dcfac5a8509cf1a713"
 dependencies = [
  "aws-lc-rs",
  "turborel",
@@ -5283,14 +5283,14 @@ dependencies = [
 [[package]]
 name = "turborel-simd"
 version = "0.1.0"
-source = "git+https://github.com/turborel/turborel?rev=654941acbeabf4065d4e25fc0dc9a9e4fae30aea#654941acbeabf4065d4e25fc0dc9a9e4fae30aea"
+source = "git+https://github.com/turborel/turborel?rev=c361187de7c95cf70cc3c0dcfac5a8509cf1a713#c361187de7c95cf70cc3c0dcfac5a8509cf1a713"
 dependencies = [
  "turborel",
 ]
 
 [[package]]
 name = "turborel-studio"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -5305,7 +5305,7 @@ dependencies = [
 
 [[package]]
 name = "turborel-studio-core"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "apple-native-keyring-store",
  "aws-lc-rs",
@@ -5332,7 +5332,7 @@ dependencies = [
 
 [[package]]
 name = "turborel-studio-live"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "aws-lc-rs",
  "quinn",
@@ -6182,7 +6182,7 @@ dependencies = [
 
 [[package]]
 name = "xtask"
-version = "0.0.0"
+version = "0.1.0"
 dependencies = [
  "gif",
  "png",

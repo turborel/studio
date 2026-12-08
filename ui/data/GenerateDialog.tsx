@@ -187,6 +187,25 @@ function useScript(connection: number, schema: string, picked: () => readonly Sc
   return { told, data, setData, open, save };
 }
 
+/** The button that opens the script of schema `schema` as the server writes it (RULES.md D91). */
+function ServerScriptButton({ connection, schema }: { readonly connection: number; readonly schema: string }) {
+  const store = useStore();
+  return (
+    <button
+      type="button"
+      title="The whole schema, as the server writes it, SCRIPT DATABASE"
+      onClick={() => {
+        store.update((now) => ({
+          ...now,
+          dialog: { kind: "data", task: { kind: "scriptDatabase", connection, schema } },
+        }));
+      }}
+    >
+      As the Server Writes It…
+    </button>
+  );
+}
+
 /** The dialog that generates a script of schema `schema`'s objects chosen. */
 export function GenerateDialog({ connection, schema }: { readonly connection: number; readonly schema: string }) {
   const store = useStore();
@@ -227,6 +246,7 @@ export function GenerateDialog({ connection, schema }: { readonly connection: nu
         <button type="button" disabled={chosen.size === 0} onClick={() => void save()}>
           Save Script…
         </button>
+        <ServerScriptButton connection={connection} schema={schema} />
       </div>
     </Modal>
   );

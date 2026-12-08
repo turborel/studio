@@ -7,6 +7,7 @@ import { CompareDialog } from "./CompareDialog";
 import { GenerateDialog } from "./GenerateDialog";
 import { ImportDialog } from "./ImportDialog";
 import { RunSqlFileDialog } from "./RunSqlFileDialog";
+import { ScriptDatabaseDialog } from "./ScriptDatabaseDialog";
 import { SchemaCompareDialog } from "../model/SchemaCompare";
 import { AlterTableDialog, CreateTableDialog } from "./TableDialogs";
 import type { DataTask } from "./tasks";
@@ -34,5 +35,7 @@ export function DataDialog({ task }: { readonly task: DataTask }) {
       return <SchemaCompareDialog connection={task.connection} schema={task.schema} />;
     case "runSqlFile":
       return <RunSqlFileDialog connection={task.connection} />;
+    case "scriptDatabase":
+      return <ScriptDatabaseDialog connection={task.connection} schema={task.schema} />;
   }
 }
