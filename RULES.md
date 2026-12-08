@@ -474,7 +474,8 @@ The review checklist:
 - **CI:** `verify` and a Tauri build on Linux, macOS and Windows; the
   live tests against the nightly image, coverage and the audit on Linux.
   Every action is pinned by its full commit SHA, and Dependabot proposes
-  each bump.
+  each bump, of a crate, a package or an action, once its release is 14
+  days old, its cooldown R-DEP-3's two weeks.
 - *Why:* one command, the same everywhere, is what a contributor runs
   and what CI holds them to.
 
