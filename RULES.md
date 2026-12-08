@@ -660,7 +660,7 @@ The review checklist:
 
 - **Chosen:** `vite` 8.3.8 with `@vitejs/plugin-react` 6.3.0;
   `typescript` 6.0.3; `eslint` 10.15.0 with `@eslint/js`,
-  `typescript-eslint` 8.73.0, `eslint-plugin-react-hooks` and `globals`;
+  `typescript-eslint` 8.74.0, `eslint-plugin-react-hooks` and `globals`;
   `prettier` 3.10.1; `vitest` 5.1.1 with `@vitest/coverage-v8`, `jsdom`
   and `@testing-library/react`. MIT, TypeScript Apache-2.0.
 - **TypeScript 6.0:** the newest that typescript-eslint supports;
