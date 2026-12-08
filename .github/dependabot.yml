@@ -1,7 +1,9 @@
 # Dependabot proposes each bump of the Rust crates, the npm packages and
 # the workflows' actions (RULES.md D4, R-DEP-3). Each is applied as a
 # commit of its own, with the decision in RULES.md that names its version
-# changed with it.
+# changed with it. Each block's cooldown holds a release back until it has
+# been out 14 days, as R-DEP-3 asks of every version taken, so no
+# proposal comes before its version may be taken.
 version: 2
 updates:
   - package-ecosystem: cargo
@@ -11,6 +13,8 @@ updates:
     labels: ["dependencies"]
     commit-message:
       prefix: build
+    cooldown:
+      default-days: 14
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -18,6 +22,8 @@ updates:
     labels: ["dependencies"]
     commit-message:
       prefix: build
+    cooldown:
+      default-days: 14
     ignore:
       # marked stays at 4, Glide Data Grid's peer (D13).
       - dependency-name: "marked"
@@ -40,3 +46,5 @@ updates:
     labels: ["dependencies"]
     commit-message:
       prefix: ci
+    cooldown:
+      default-days: 14
