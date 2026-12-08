@@ -416,3 +416,6 @@ user is told so, and the dialog saves nothing. A new database already
 has its owner's schema, so the script's CREATE SCHEMA of it fails there:
 run the script choosing **Go on, logging its line and SQLSTATE** when a
 statement fails.
+
+![The Script Schema DEMO dialog: what it writes, the tables' rows asked for as INSERT statements, and Save Script](../images/script-database-light.png#gh-light-mode-only)
+![The Script Schema DEMO dialog: what it writes, the tables' rows asked for as INSERT statements, and Save Script](../images/script-database-dark.png#gh-dark-mode-only)
