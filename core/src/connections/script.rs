@@ -85,33 +85,52 @@ pub fn statement(schemas: &[String], data: bool) -> Result<String> {
     Ok(sql)
 }
 
+/// Whether `statement` sets one of the database's ARCHIVE settings, as
+/// a whole database's script writes them as the database was started:
+/// run into another database, it would send that one's log to the same
+/// archive as the source's.
+pub fn sets_archive(statement: &str) -> bool {
+    let words: Vec<&str> = statement.split_whitespace().take(3).collect();
+    matches!(words.as_slice(), [set, database, name, ..]
+        if set.eq_ignore_ascii_case("SET") && database.eq_ignore_ascii_case("DATABASE")
+            && name.get(..8).is_some_and(|p| p.eq_ignore_ascii_case("ARCHIVE.")))
+}
+
 /// A script's row as the line it is written as: its statement, ended by
-/// a semicolon, then a blank line; none of a row with no statement.
-pub fn line(row: &[Value]) -> Option<String> {
+/// a semicolon, then a blank line; none of a row with no statement, nor,
+/// unless `archive`, of one that sets an ARCHIVE setting.
+pub fn line(row: &[Value], archive: bool) -> Option<String> {
     let text = match row.get(STATEMENT)? {
         Value::Null => return None,
         Value::Lob(lob) => String::from_utf8_lossy(lob.inline()?).into_owned(),
         other => other.to_string(),
     };
     let text = text.trim_end();
+    if !archive && sets_archive(text) {
+        return None;
+    }
     Some(if text.ends_with(';') { format!("{text}\n\n") } else { format!("{text};\n\n") })
 }
 
 /// Writes to `path` each statement of the rows `read` gives the sink it
-/// is handed, in order, after a line that says what they are: how many.
+/// is handed, in order, after a line that says what they are, those that
+/// set an ARCHIVE setting left out unless `archive`: how many.
 ///
 /// # Errors
 ///
 /// The rows' failure, as of a user who is not the owner nor holds
 /// BACKUP; the file's.
-pub(crate) fn write_with(path: &std::path::Path, read: impl FnOnce(&mut dyn FnMut(&[Value])) -> Result<()>) -> Result<u64> {
+pub(crate) fn write_with(
+    (path, archive): (&std::path::Path, bool),
+    read: impl FnOnce(&mut dyn FnMut(&[Value])) -> Result<()>,
+) -> Result<u64> {
     let failed = |e: std::io::Error| StudioError::misuse(format!("[DESIGN] cannot write {}: {e}", path.display()));
     let mut file = std::io::BufWriter::new(std::fs::File::create(path).map_err(failed)?);
     file.write_all(HEADER.as_bytes()).map_err(failed)?;
     let mut count = 0_u64;
     let mut wrote: std::io::Result<()> = Ok(());
     read(&mut |row| {
-        if let (Ok(()), Some(text)) = (&wrote, line(row)) {
+        if let (Ok(()), Some(text)) = (&wrote, line(row, archive)) {
             wrote = file.write_all(text.as_bytes());
             count = count.saturating_add(1);
         }
@@ -130,8 +149,8 @@ pub(crate) fn write_with(path: &std::path::Path, read: impl FnOnce(&mut dyn FnMu
 /// # Errors
 ///
 /// As `write_with`'s.
-pub(crate) fn write(connection: &mut Connected, sql: &str, path: &std::path::Path) -> Result<u64> {
-    write_with(path, |sink| {
+pub(crate) fn write(connection: &mut Connected, sql: &str, (path, archive): (&std::path::Path, bool)) -> Result<u64> {
+    write_with((path, archive), |sink| {
         let mut held = Held { sink, held: Vec::new() };
         connection.query_into(sql, &mut held)?;
         for row in std::mem::take(&mut held.held) {

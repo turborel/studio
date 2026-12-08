@@ -181,7 +181,7 @@ pub fn a_database_is_scripted_and_run_again(scratch: &Scratch) {
     run(&manager, source, "INSERT INTO T VALUES (1), (2), (3)").unwrap();
     run(&manager, source, "CREATE VIEW BIG AS SELECT N FROM T WHERE N > 1").unwrap();
     let path = scratch.path("scripted").with_extension("sql");
-    let written = manager.script_database(source, (&[], true), &path).unwrap();
+    let written = manager.script_database(source, (&[], true, false), &path).unwrap();
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(written > 0 && text.starts_with("-- The statements SCRIPT DATABASE gave"), "{text}");
     assert!(text.contains("CREATE VIEW"), "{text}");
@@ -199,7 +199,7 @@ pub fn a_database_is_scripted_and_run_again(scratch: &Scratch) {
     let Outcome::Rows { page, .. } = schema.outcome else { panic!("no rows") };
     let named = page.rows[0][0].clone().unwrap();
     let one = scratch.path("one").with_extension("sql");
-    manager.script_database(copy, (&[named], false), &one).unwrap();
+    manager.script_database(copy, (&[named], false, false), &one).unwrap();
     assert!(!std::fs::read_to_string(&one).unwrap().contains("INSERT INTO"), "no rows without WITH DATA");
     manager.close(copy).unwrap();
 }

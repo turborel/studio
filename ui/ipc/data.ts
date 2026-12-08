@@ -191,17 +191,16 @@ export function saveGeneratedScript(
 
 /**
  * Saves the script SCRIPT DATABASE gives of `connection`'s database, of `schema` alone if given, the tables' rows as
- * INSERTs if `data`, where the platform's dialog chooses: where and how many statements, or null if cancelled.
+ * INSERTs if `data`, its ARCHIVE settings kept if `archive`, where the platform's dialog chooses: where and how many
+ * statements, or null if cancelled.
  */
 export function saveDatabaseScript(
   connection: number,
-  schema: string | null,
-  data: boolean,
+  request: { readonly schema: string | null; readonly data: boolean; readonly archive: boolean },
 ): Promise<{ readonly path: string; readonly statements: number } | null> {
   return invoke<{ readonly path: string; readonly statements: number } | null>("save_database_script", {
     connection,
-    schema,
-    data,
+    request,
   });
 }
 

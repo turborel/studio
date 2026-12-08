@@ -3,7 +3,7 @@ import { SchemaActions } from "../explorer/TableActions";
 import { catalogBackend, OBJECTS, opened, refused, settle, within } from "../test/catalog";
 import { DataDialog } from "./DataDialog";
 import { savedText, scriptedObjects } from "./GenerateDialog";
-import { scriptSaid } from "./ScriptDatabaseDialog";
+import { ARCHIVE_NOTE, scriptSaid } from "./ScriptDatabaseDialog";
 
 describe("a schema's script generated", () => {
   it("writes the definitions of the objects chosen, types first and routines last [DESIGN] D44", async () => {
@@ -122,9 +122,9 @@ describe("a schema's script generated", () => {
     });
     expect(asked.find((a) => a.command === "save_database_script")?.args).toEqual({
       connection: 1,
-      schema: "ANN",
-      data: true,
+      request: { schema: "ANN", data: true, archive: false },
     });
+    expect(dialog.queryByText(ARCHIVE_NOTE)).toBeNull();
     expect(screen.getByText("Saved 12 statements as /data/ANN.sql.")).toBeTruthy();
     fail = true;
     await act(async () => {
@@ -133,5 +133,23 @@ describe("a schema's script generated", () => {
     });
     expect(screen.getByText("not the owner")).toBeTruthy();
     expect(scriptSaid(null)).toBe("");
+  });
+
+  it("leaves a whole database's archive settings out unless kept, saying why [DESIGN] D91", async () => {
+    const asked = catalogBackend({ save_database_script: () => null });
+    const store = await opened();
+    cleanup();
+    within(store, <DataDialog task={{ kind: "scriptDatabase", connection: 1, schema: null }} />);
+    const dialog = inside(screen.getByRole("dialog", { name: "Script Database" }));
+    expect(dialog.getByText(ARCHIVE_NOTE)).toBeTruthy();
+    fireEvent.click(dialog.getByRole("checkbox", { name: "Keep the archive's settings" }));
+    await act(async () => {
+      fireEvent.click(dialog.getByRole("button", { name: "Save Script…" }));
+      await settle();
+    });
+    expect(asked.find((a) => a.command === "save_database_script")?.args).toEqual({
+      connection: 1,
+      request: { schema: null, data: false, archive: true },
+    });
   });
 });

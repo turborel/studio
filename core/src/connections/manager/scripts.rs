@@ -84,16 +84,17 @@ impl ConnectionManager {
     /// Writes the script of the database `id` is connected to, as SCRIPT
     /// DATABASE gives it, to `path`: of the schemas `schemas`, every one
     /// but the system's if none, their rows as INSERTs if `data`; how many
-    /// statements (RULES.md D91).
+    /// statements (RULES.md D91). A statement that sets one of the
+    /// database's ARCHIVE settings is left out unless `archive`.
     ///
     /// # Errors
     ///
     /// SQLCODE -910 for an unknown connection or a schema's name that
     /// holds a NUL; the server's, as of a user who is not the owner nor
     /// holds BACKUP; the file's.
-    pub fn script_database(&self, id: ConnectionId, (schemas, data): (&[String], bool), path: &Path) -> Result<u64> {
+    pub fn script_database(&self, id: ConnectionId, (schemas, data, archive): (&[String], bool, bool), path: &Path) -> Result<u64> {
         let sql = crate::connections::script::statement(schemas, data)?;
-        match self.ask(id, Request::ScriptDatabase { sql, path: path.to_owned() })? {
+        match self.ask(id, Request::ScriptDatabase { sql, path: path.to_owned(), archive })? {
             Reply::Exported(count) => Ok(count),
             _ => Err(unexpected()),
         }

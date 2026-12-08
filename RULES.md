@@ -2809,6 +2809,12 @@ The review checklist:
 - **Standing:** the database owner's or a holder of BACKUP's (D82); the
   dialog says so to another user, and the server refuses one all the
   same.
+- **The archive's settings:** a whole database's script sets its
+  ARCHIVE settings as the database was started; run into another
+  database, they would send its log to the source's archive. A
+  statement that sets one, `SET DATABASE ARCHIVE.…`, is left out unless
+  **Keep the archive's settings** is chosen, which the dialog says
+  (`script::sets_archive`).
 - **Not WITH DATA FILES:** the CSV files of D65 and Import already carry
   rows file by file; the server's own files are `turborel`'s `\dump`.
 - **Beside D65:** Generate Script writes what Studio reads of each

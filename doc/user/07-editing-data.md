@@ -409,7 +409,10 @@ object made by its owner, a COMMIT before each change of user. Each is
 written whole, ended by a semicolon, a blank line between them, so
 **Run SQL File…** runs the script back, by the database's owner, into
 an empty database. **With the tables' rows, as INSERT statements**
-writes each row too. Passwords are never written: a user who signed in
+writes each row too. A whole database's script leaves out the
+archive's settings, ARCHIVE.TARGET and the rest, as run into another
+database they would send its log to this one's archive; **Keep the
+archive's settings** writes them. Passwords are never written: a user who signed in
 by a password signs in by certificate until the owner gives it one
 again. It is the database owner's, or a holder of BACKUP's; another
 user is told so, and the dialog saves nothing. A new database already

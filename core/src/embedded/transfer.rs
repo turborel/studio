@@ -217,9 +217,9 @@ pub fn import(session: &Session, spec: &ImportSpec, watch: Option<&Watch<'_>>) -
 /// # Errors
 ///
 /// The query's; the file's.
-pub fn script_database(session: &Session, sql: &str, path: &std::path::Path) -> Result<u64> {
+pub fn script_database(session: &Session, sql: &str, (path, archive): (&std::path::Path, bool)) -> Result<u64> {
     use crate::connections::scripted::{readable, whole};
-    crate::connections::script::write_with(path, |sink| {
+    crate::connections::script::write_with((path, archive), |sink| {
         // SCRIPT DATABASE is run directly, as a statement that is not
         // prepared ([DOC sql/statements/script-database.md RULES]).
         let turborel::db::Direct::Rows(mut cursor) = session.direct(sql)? else {

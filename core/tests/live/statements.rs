@@ -460,7 +460,7 @@ pub fn a_database_is_scripted(live: &Live) {
     let dir = std::env::temp_dir().join(format!("studio-script-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("database.sql");
-    let written = manager.script_database(id, (&[], true), &path).unwrap();
+    let written = manager.script_database(id, (&[], true, false), &path).unwrap();
     let text = std::fs::read_to_string(&path).unwrap();
     assert!(written > 0, "{text}");
     assert!(text.contains("SCRIPTED") && text.contains("INSERT INTO"), "{text}");

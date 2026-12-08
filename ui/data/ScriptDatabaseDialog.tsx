@@ -17,27 +17,32 @@ export function scriptSaid(saved: { readonly path: string; readonly statements: 
   return saved === null ? "" : `Saved ${String(saved.statements)} statements as ${saved.path}.`;
 }
 
-/** Whether the tables' rows are written too. */
-function RowsChoice({ data, onData }: { readonly data: boolean; readonly onData: (data: boolean) => void }) {
+/** A choice of the script's, a box labelled `label`. */
+function Choice(props: { readonly label: string; readonly on: boolean; readonly onOn: (on: boolean) => void }) {
   return (
     <label className="check">
       <input
         type="checkbox"
-        checked={data}
+        checked={props.on}
         onChange={(e) => {
-          onData(e.target.checked);
+          props.onOn(e.target.checked);
         }}
       />
-      With the tables&apos; rows, as INSERT statements
+      {props.label}
     </label>
   );
 }
+
+/** Said of the archive's settings, left out of a whole database's script unless kept. */
+export const ARCHIVE_NOTE =
+  "The archive's settings, ARCHIVE.TARGET and the rest, are left out: run into another database, they would send its log to this one's archive.";
 
 /** The dialog that saves connection `connection`'s database's script, of `schema` alone if given. */
 export function ScriptDatabaseDialog(props: { readonly connection: number; readonly schema: string | null }) {
   const store = useStore();
   const why = withheld(useStanding(props.connection), "backup");
   const [data, setData] = useState(false);
+  const [archive, setArchive] = useState(false);
   const [told, setTold] = useState("");
   const close = () => {
     store.update((now) => ({ ...now, dialog: null }));
@@ -45,7 +50,7 @@ export function ScriptDatabaseDialog(props: { readonly connection: number; reado
   const save = async () => {
     setTold("Writing the script…");
     try {
-      setTold(scriptSaid(await saveDatabaseScript(props.connection, props.schema, data)));
+      setTold(scriptSaid(await saveDatabaseScript(props.connection, { schema: props.schema, data, archive })));
     } catch (thrown: unknown) {
       setTold(
         typeof thrown === "object" && thrown !== null && "message" in thrown ? String(thrown.message) : String(thrown),
@@ -60,7 +65,13 @@ export function ScriptDatabaseDialog(props: { readonly connection: number; reado
         {props.schema === null ? "settings, users and roles" : "grants"}, in an order that runs, each by its owner.
         Passwords are never written; a user is made again to sign in by certificate until one is given.
       </p>
-      <RowsChoice data={data} onData={setData} />
+      <Choice label="With the tables' rows, as INSERT statements" on={data} onOn={setData} />
+      {props.schema === null && (
+        <>
+          <p className="hint">{ARCHIVE_NOTE}</p>
+          <Choice label="Keep the archive's settings" on={archive} onOn={setArchive} />
+        </>
+      )}
       {why !== null && <p className="hint">{why}</p>}
       {told !== "" && (
         <p className={told.startsWith("Saved") || told.startsWith("Writing") ? "hint" : "error"}>{told}</p>

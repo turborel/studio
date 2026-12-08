@@ -202,6 +202,19 @@ pub(crate) struct GeneratedScript {
     data: Option<DataScript>,
 }
 
+/// What a database's script is asked of: of one schema or every one, with
+/// the tables' rows or not, its ARCHIVE settings kept or not.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub(crate) struct DatabaseScript {
+    /// The schema, or none for every schema.
+    schema: Option<String>,
+    /// Whether the tables' rows are written, as INSERTs.
+    data: bool,
+    /// Whether the ARCHIVE settings are kept.
+    archive: bool,
+}
+
 /// What a database's script saved came to: where, and how many
 /// statements it holds.
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
@@ -215,16 +228,17 @@ pub(crate) struct SavedDatabaseScript {
 
 /// Saves the script SCRIPT DATABASE gives of connection `connection`'s
 /// database, of `schema` alone if given, its rows as INSERTs if `data`,
-/// where the platform's dialog chooses: where, or none if the user
+/// its ARCHIVE settings kept if `archive`, where the platform's dialog
+/// chooses: where, or none if the user
 /// cancelled (RULES.md D91).
 #[tauri::command]
 pub(crate) async fn save_database_script<R: Runtime>(
     app: AppHandle<R>,
     studio: State<'_, Studio>,
     connection: ConnectionId,
-    schema: Option<String>,
-    data: bool,
+    request: DatabaseScript,
 ) -> Result<Option<SavedDatabaseScript>> {
+    let DatabaseScript { schema, data, archive } = request;
     if let Some(schema) = &schema {
         crate::commands::catalog::bounded("a schema", schema, crate::commands::catalog::MAX_NAME_CHARS)?;
     }
@@ -244,7 +258,7 @@ pub(crate) async fn save_database_script<R: Runtime>(
     let Some(path) = chosen else { return Ok(None) };
     let shown = path.display().to_string();
     let schemas: Vec<String> = schema.into_iter().collect();
-    let statements = blocking(&studio, move |m| m.script_database(connection, (&schemas, data), &path)).await?;
+    let statements = blocking(&studio, move |m| m.script_database(connection, (&schemas, data, archive), &path)).await?;
     Ok(Some(SavedDatabaseScript { path: shown, statements }))
 }
 

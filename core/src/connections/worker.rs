@@ -63,7 +63,7 @@ pub(crate) enum Request {
     /// says: appended to a script, or to a file of their own.
     ScriptRows { sql: String, prefix: String, path: PathBuf },
     /// The statements of a SCRIPT DATABASE written in order to a file.
-    ScriptDatabase { sql: String, path: PathBuf },
+    ScriptDatabase { sql: String, path: PathBuf, archive: bool },
     /// A file's rows imported into a table, cancelled when `stop` is set,
     /// its progress told to `tell`.
     Import { spec: Box<ImportSpec>, stop: Arc<std::sync::atomic::AtomicBool>, tell: Teller },
@@ -251,8 +251,8 @@ impl Worker {
             Request::Value { result, row, column } => self.value(result, row, column).map(Reply::Value),
             Request::Export { sql, path, format } => self.keeping(|w| w.export(&sql, &path, format)).map(Reply::Exported),
             Request::ScriptRows { sql, prefix, path } => self.keeping(|w| w.script_rows(&sql, &prefix, &path)).map(Reply::Exported),
-            Request::ScriptDatabase { sql, path } => {
-                self.keeping(|w| crate::connections::script::write(w.connection()?, &sql, &path)).map(Reply::Exported)
+            Request::ScriptDatabase { sql, path, archive } => {
+                self.keeping(|w| crate::connections::script::write(w.connection()?, &sql, (&path, archive))).map(Reply::Exported)
             }
             Request::Import { spec, stop, tell } => {
                 let watch = Watch { stop: &stop, tell: &*tell.0 };
