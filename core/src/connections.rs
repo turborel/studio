@@ -9,6 +9,7 @@ pub mod link;
 pub mod manager;
 pub mod outcome;
 pub mod pages;
+pub mod script;
 pub mod scripted;
 pub mod session;
 pub mod spec;

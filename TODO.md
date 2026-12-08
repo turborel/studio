@@ -56,11 +56,9 @@ Code never cites this file (R-DOC-5).
 
 ## M11 Administration
 
-- Waiting on Turborel: how a database spread over many nodes splits its
-  data into ranges, as a view of the Information Schema. With it, the
-  monitor's Replication tab shows each range, its leader and its
-  replicas, and the page masters, read again at the monitor's interval,
-  a range split or moved said in words as a member's role is (D79).
+- A range split, merged, moved or fenced between two reads of
+  CLUSTER_RANGES said in words in the Replication tab, as a member's new
+  role is (D79, D88).
 
 - A slower statement's alert shows the plan it ran before and the one it
   runs now side by side: the recording keeps STATEMENT_STATISTICS's

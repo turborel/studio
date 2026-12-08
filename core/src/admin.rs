@@ -63,6 +63,10 @@ pub enum View {
     /// The copies of the database kept in a store, and the one it is a
     /// copy of (D88).
     DatabaseCopies,
+    /// The nodes of the cluster this node knows, itself among them (D88).
+    ClusterNodes,
+    /// The ranges this node of a cluster logs, keeps or writes (D88).
+    ClusterRanges,
 }
 
 impl View {
@@ -105,6 +109,12 @@ impl View {
                 "SELECT TABLE_SCHEMA, TABLE_NAME, INDEX_NAME, METHOD_NAME, SEARCHES, ENTRIES_READ, ENTRY_COUNT, HEIGHT, BYTES FROM INFORMATION_SCHEMA.INDEX_STATISTICS ORDER BY TABLE_SCHEMA, TABLE_NAME, INDEX_NAME"
             }
             View::OwnerRecovery => "SELECT STATE, STAGED_AT, ENDED_AT, RECOVERED_LSN FROM INFORMATION_SCHEMA.OWNER_RECOVERY",
+            View::ClusterNodes => {
+                "SELECT NODE_KIND, NODE_NUMBER, ADDRESS, IS_SELF, IS_CONNECTED, LAST_HEARD_MS, RANGES FROM INFORMATION_SCHEMA.CLUSTER_NODES ORDER BY NODE_KIND, NODE_NUMBER, ADDRESS"
+            }
+            View::ClusterRanges => {
+                "SELECT RANGE_ID, STATE, WRITER_ADDRESS, CLAIM_EPOCH, LOG_PRIMARY, LOG_VIEW_NUMBER, PAGE_NODE, CHECKPOINT_POSITION, LOG_POSITION, FAILED_TRIES, LAST_FAILURE FROM INFORMATION_SCHEMA.CLUSTER_RANGES ORDER BY RANGE_ID"
+            }
             View::DatabaseCopies => {
                 "SELECT PARENT_LOCATION, COPY_LOCATION, CHECKPOINT_POSITION, BRANCH_POSITION, TIMELINE, CREATED, SETTLED FROM INFORMATION_SCHEMA.DATABASE_COPIES ORDER BY CREATED"
             }

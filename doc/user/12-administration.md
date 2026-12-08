@@ -310,10 +310,21 @@ STAGED, ASKED, RECOVERED or SUPERSEDED, and when
 **Cluster** says what this node is in a cluster, of its node settings:
 a log node, keeping every range's log with the other log nodes; a page
 node, keeping its ranges' pages in a store; or a compute node, writing
-one range and serving its clients. It lists the log nodes and page
+its ranges and serving their clients. It lists the log nodes and page
 nodes the node knows, the ranges it keeps or writes, and the address
 its clients reach it at, or says the node is in no cluster
 ([The Cluster](https://github.com/turborel/turborel/blob/main/doc/operator/14-cluster.md)).
+On a compute node each range is a database of its own, `RANGE_` and
+its number, and **Cluster** says which range a session that names none
+enters, or, of several ranges and no default, that such a session is
+refused (SQLSTATE 08T05): name the range in the connection's **Cluster
+range**, or its database in **Database**. Below, **Ranges** shows each
+range the node holds, its state, writer, claim, log primary, page node,
+positions and failed tries, and **Nodes** each node it knows, its kind,
+address, link and ranges, as the node knows them. A holder of MONITOR
+or OPERATOR sees no addresses there. A compute node shows every range
+in its own database, which a connection enters by the database name
+`NODE`, and a range's database shows its own range.
 
 Of a database served alone, **Make it a group of replicas** names its
 own member and one more, as `1=db1.example.com:7423,2=db2.example.com:7423`,

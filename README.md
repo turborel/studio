@@ -5,12 +5,11 @@
     </picture>
 </p>
 
-> Turborel Studio is in alpha, meaning, version 0.0.0. Its version is
-> the number of the Turborel release it is made for, and the alpha is
-> made for Turborel 0.0.0. Anything may change from one build to the
-> next, its files and behaviour alike. See [VERSIONING.md](VERSIONING.md).
-> The latest Turborel alpha is built for Linux, macOS and Windows as the
-> pre-release
+> Turborel Studio is version 0.1.0, the number of the Turborel release
+> it is made for, Turborel's first. Until that release is published,
+> anything may change from one build to the next, its files and
+> behaviour alike. See [VERSIONING.md](VERSIONING.md). The latest
+> Turborel is built for Linux, macOS and Windows as the pre-release
 > [nightly](https://github.com/turborel/turborel/releases/tag/nightly),
 > and as the image `ghcr.io/turborel/turborel:nightly`.
 
@@ -118,7 +117,7 @@ what is open.
 
 ## Download
 
-The latest alpha of Studio is built after each change of main that
+The latest build of Studio is made after each change of main that
 passed every check, as the pre-release
 [nightly](https://github.com/turborel/studio/releases/tag/nightly):
 
@@ -144,8 +143,9 @@ open each, and how to check it against the release's `SHA256SUMS`.
   ([running the server](https://github.com/turborel/turborel/blob/main/doc/operator/02-turboreld.md)).
   An embedded or in-memory database needs no server: Studio holds
   Turborel's engine itself, at the commit it is pinned to
-  ([Versions](doc/appendix/c-versions.md)). A database another alpha
-  build of Turborel made may not open with it, and Studio says so.
+  ([Versions](doc/appendix/c-versions.md)). A database a later nightly
+  of Turborel made may use a feature it does not know, and Studio says
+  so.
 
 ## Building
 

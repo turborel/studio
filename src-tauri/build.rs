@@ -10,7 +10,7 @@
 /// Every command the application defines, as `src/commands.rs` registers
 /// them and `capabilities/main.json` grants them; the checks tool holds the
 /// three lists equal.
-const COMMANDS: [&str; 141] = [
+const COMMANDS: [&str; 142] = [
     "app_info",
     "activity_start",
     "activity_sample",
@@ -128,6 +128,7 @@ const COMMANDS: [&str; 141] = [
     "save_sql_file_log",
     "ddl_model",
     "save_generated_script",
+    "save_database_script",
     "notify_finished",
     "sql_words",
     "split_script",

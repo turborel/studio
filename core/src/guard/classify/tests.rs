@@ -84,6 +84,8 @@ const CLASSES: &[(&str, Class)] = &[
     ("ALTER DATABASE REPLICATION PRIMARY TO 2", Class::Administration),
     ("CREATE DATABASE COPY 'nightly'", Class::Administration),
     ("DROP DATABASE COPY 'nightly'", Class::Administration),
+    ("ALTER RANGE 2 RESTORE AS OF RESTORE POINT before_migration", Class::Administration),
+    ("ALTER RANGE 2 MERGE INTO RANGE 1", Class::Administration),
 ];
 
 /// [RULE] R-SEC-8 [DESIGN] D29 [DOC sql/statements/explain.md EXPLAIN ANALYZE]: each
@@ -115,6 +117,7 @@ const DESTROYS: &[(&str, &str)] = &[
     ("EXPLAIN ANALYZE DELETE FROM STAFF", "DELETE of every row of STAFF, with no WHERE"),
     ("explain analyze update staff set name = 'x'", "UPDATE of every row of STAFF, with no WHERE"),
     ("DROP DATABASE COPY 'nightly'", "DROP DATABASE COPY"),
+    ("ALTER RANGE 2 RESTORE AS OF POSITION 40", "ALTER RANGE … RESTORE"),
 ];
 
 /// [RULE] R-SEC-8: every DROP, TRUNCATE, and DELETE or UPDATE without WHERE
@@ -155,6 +158,8 @@ const FLOOR: &[&str] = &[
     "ALTER USER BOB SET STATEMENT LOG ON",
     "CREATE DATABASE COPY 'nightly'",
     "DROP DATABASE COPY 'nightly'",
+    "ALTER RANGE 2 RESTORE AS OF POSITION 40",
+    "ALTER RANGE 2 BOUND",
 ];
 
 /// [DESIGN] D29: each statement of the hard floor is held by it.

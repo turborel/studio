@@ -25,6 +25,8 @@ pub fn the_monitors_views_are_read(live: &Live) {
         View::RestorePoints,
         View::Replicas,
         View::OwnerRecovery,
+        View::ClusterNodes,
+        View::ClusterRanges,
         View::Settings,
         View::Extensions,
         View::StatementStatistics,
@@ -38,6 +40,9 @@ pub fn the_monitors_views_are_read(live: &Live) {
     assert!(connections.rows.iter().any(|r| r[1].as_deref() == Some("ANN")), "the test's own connection is one");
     assert_eq!(read(&manager, id, View::Server).unwrap().rows.len(), 1);
     assert!(read(&manager, id, View::Replicas).unwrap().absent, "the tests' server is in no replica group");
+    // [DOC operator/14-cluster.md What a node shows]: a database of no
+    // cluster has none of its views.
+    assert!(read(&manager, id, View::ClusterNodes).unwrap().absent && read(&manager, id, View::ClusterRanges).unwrap().absent);
     assert!(read(&manager, id, View::Jobs).unwrap().rows.iter().any(|r| r[0].as_deref() == Some("turborel-checkpoint")));
     let mine = connections.rows.iter().find(|r| r[4].as_deref() == Some("RUNNING")).expect("the reading connection runs");
     assert!(mine[6].as_deref().is_some_and(|t| t.contains("INFORMATION_SCHEMA.CONNECTIONS")), "{mine:?}");
