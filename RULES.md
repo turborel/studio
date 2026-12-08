@@ -291,7 +291,7 @@ The tools named by "the formatter", "the linters", "the type checker" and
 |---|---|---|
 | R-DEP-1 | No dependency, Rust or npm, of the product or of its tools, **shall** be added without a decision here, saying its use, version, license and readiness. | review |
 | R-DEP-2 | A dependency **shall** be production-grade by its makers' own claims, read in its current documentation: a stable release they support. Licenses are MIT or Apache-2.0, or as `deny.toml` allows with its reason. | review; cargo deny |
-| R-DEP-3 | Versions **shall** be pinned exactly, with Cargo.lock and package-lock.json under version control; a change of a version is a commit of its own. A version taken **shall** have been published two weeks before; a patch release of a crate's own maintainers that fixes a published advisory may be taken before, each so taken named here: RUSTSEC-2026-0592, url 2.5.8 → 2.5.9, with the form_urlencoded 1.2.2 → 1.2.3 it requires, of the same rust-url project, on 2026-11-22; RUSTSEC-2026-0594, cookie 0.18.2 → 0.18.3, which Tauri takes, of the same cookie-rs project, on 2026-11-23; RUSTSEC-2026-0628, calamine 0.38.0 → 0.39.0, the release that fixes it, with no patch release of 0.38, on 2026-12-04; GHSA-3924-r96c-gp9w, minimatch 11.0.9 → 11.0.10 under Glide Data Grid's build tool, of the same minimatch project, on 2026-12-04. A version the lock file holds that its maintainers yanked may be replaced before then by the first release after it they have not yanked, and by no other; each so taken is named here, with the version yanked and the notice of its yank: pin-project-lite 0.2.18 → 0.2.19, 0.2.18 and every release before it yanked on crates.io, which Tokio takes, on 2026-12-04. | review |
+| R-DEP-3 | Versions **shall** be pinned exactly, with Cargo.lock and package-lock.json under version control; a change of a version is a commit of its own. A version taken **shall** have been published two weeks before; a patch release of a crate's own maintainers that fixes a published advisory may be taken before, each so taken named here: RUSTSEC-2026-0592, url 2.5.8 → 2.5.9, with the form_urlencoded 1.2.2 → 1.2.3 it requires, of the same rust-url project, on 2026-11-22; RUSTSEC-2026-0594, cookie 0.18.2 → 0.18.3, which Tauri takes, of the same cookie-rs project, on 2026-11-23; RUSTSEC-2026-0628, calamine 0.38.0 → 0.39.0, the release that fixes it, with no patch release of 0.38, on 2026-12-04; GHSA-3924-r96c-gp9w, minimatch 11.0.9 → 11.0.10 under Glide Data Grid's build tool, of the same minimatch project, on 2026-12-04; RUSTSEC-2026-0649, RUSTSEC-2026-0650 and RUSTSEC-2026-0659, serde_json 1.0.154 → 1.0.157, the first release that fixes all three, of the same serde-rs project, on 2026-12-08. A version the lock file holds that its maintainers yanked may be replaced before then by the first release after it they have not yanked, and by no other; each so taken is named here, with the version yanked and the notice of its yank: pin-project-lite 0.2.18 → 0.2.19, 0.2.18 and every release before it yanked on crates.io, which Tokio takes, on 2026-12-04. | review |
 
 ### R-SAFE: what a server sends, and what lasts
 
@@ -651,7 +651,7 @@ The review checklist:
 
 #### D17. serde and serde_json for the IPC and the files
 
-- **Chosen:** `serde` 1.0.229 and `serde_json` 1.0.154, MIT or
+- **Chosen:** `serde` 1.0.229 and `serde_json` 1.0.157, MIT or
   Apache-2.0.
 - **Use:** the commands' arguments and results, and Studio's files
   (R-FMT-1).
