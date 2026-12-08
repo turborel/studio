@@ -81,6 +81,24 @@ impl ConnectionManager {
         }
     }
 
+    /// Writes the script of the database `id` is connected to, as SCRIPT
+    /// DATABASE gives it, to `path`: of the schemas `schemas`, every one
+    /// but the system's if none, their rows as INSERTs if `data`; how many
+    /// statements (RULES.md D91).
+    ///
+    /// # Errors
+    ///
+    /// SQLCODE -910 for an unknown connection or a schema's name that
+    /// holds a NUL; the server's, as of a user who is not the owner nor
+    /// holds BACKUP; the file's.
+    pub fn script_database(&self, id: ConnectionId, (schemas, data): (&[String], bool), path: &Path) -> Result<u64> {
+        let sql = crate::connections::script::statement(schemas, data)?;
+        match self.ask(id, Request::ScriptDatabase { sql, path: path.to_owned() })? {
+            Reply::Exported(count) => Ok(count),
+            _ => Err(unexpected()),
+        }
+    }
+
     /// The statements that restart each identity column of `table` on `id`
     /// past its rows ([DOC sql/statements/alter-table.md SYNOPSIS]): with
     /// the greatest value plus the increment, or the least, of one below 0.

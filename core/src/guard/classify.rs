@@ -448,6 +448,13 @@ fn users(user: &UserStatement) -> Judged {
             let what = "DROP DATABASE COPY".to_owned();
             (Class::Administration, Some(what.clone()), Some(what))
         }
+        // A range restored in place loses its later history
+        // ([DOC sql/statements/alter-range.md DESCRIPTION]).
+        UserStatement::RestoreRange { .. } => {
+            let what = "ALTER RANGE … RESTORE".to_owned();
+            (Class::Administration, Some(what.clone()), Some(what))
+        }
+        UserStatement::HandRange { .. } => floored(Class::Administration, "ALTER RANGE"),
     }
 }
 

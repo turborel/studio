@@ -75,7 +75,11 @@ over, refuses for a while (SQLSTATE 08T02), and its hosts are tried
 again, each wait longer, until the connect timeout; connecting waits
 that long at most. A server whose operator holds the database refused
 (SQLSTATE 08T01) is told at once, its message whole, and no other host
-is tried.
+is tried. A compute node of a cluster that writes several ranges and has no
+default range refuses a connection that names neither a range nor a
+database (SQLSTATE 08T05), its message naming the ranges it serves:
+name one in **Cluster range**, or its database, `RANGE_` and its
+number, in **Database**.
 
 ## Where settings come from
 

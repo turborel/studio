@@ -394,3 +394,25 @@ its own:
 -- Each identity column restarted past its rows.
 ALTER TABLE "ANN"."STAFF" ALTER COLUMN "ID" RESTART WITH 3;
 ```
+
+### As the server writes it
+
+**As the Server Writes It…**, of the Generate Script dialog, and
+**Script Database…**, of an open connection's menu, save the script
+Turborel itself writes, SCRIPT DATABASE: of the schema alone, its
+objects and their grants, or of the whole database, its users, roles,
+extensions and settings too
+([SCRIPT DATABASE](https://github.com/turborel/turborel/blob/main/doc/sql/statements/script-database.md)).
+Its statements come in an order that runs: each object after what it
+needs, foreign keys, indexes, triggers and grants after the rows, each
+object made by its owner, a COMMIT before each change of user. Each is
+written whole, ended by a semicolon, a blank line between them, so
+**Run SQL File…** runs the script back, by the database's owner, into
+an empty database. **With the tables' rows, as INSERT statements**
+writes each row too. Passwords are never written: a user who signed in
+by a password signs in by certificate until the owner gives it one
+again. It is the database owner's, or a holder of BACKUP's; another
+user is told so, and the dialog saves nothing. A new database already
+has its owner's schema, so the script's CREATE SCHEMA of it fails there:
+run the script choosing **Go on, logging its line and SQLSTATE** when a
+statement fails.

@@ -386,7 +386,7 @@ fn not_opened(dir: &Path, e: turborel::error::SqlError) -> StudioError {
         )
     } else {
         format!(
-            "Studio's engine, Turborel at {}, cannot open the database in {}. A database made by another build of Turborel's alpha may not open with this one: open it with the build that made it. The engine said: {message}",
+            "Studio's engine, Turborel at {}, cannot open the database in {}. A database a later build of Turborel made may use a feature this one does not know: open it with the build that made it. The engine said: {message}",
             TURBOREL_COMMIT.get(..12).unwrap_or(TURBOREL_COMMIT),
             dir.display()
         )

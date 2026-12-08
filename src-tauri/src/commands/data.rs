@@ -202,6 +202,52 @@ pub(crate) struct GeneratedScript {
     data: Option<DataScript>,
 }
 
+/// What a database's script saved came to: where, and how many
+/// statements it holds.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SavedDatabaseScript {
+    /// Where it was saved.
+    path: String,
+    /// The statements it holds.
+    statements: u64,
+}
+
+/// Saves the script SCRIPT DATABASE gives of connection `connection`'s
+/// database, of `schema` alone if given, its rows as INSERTs if `data`,
+/// where the platform's dialog chooses: where, or none if the user
+/// cancelled (RULES.md D91).
+#[tauri::command]
+pub(crate) async fn save_database_script<R: Runtime>(
+    app: AppHandle<R>,
+    studio: State<'_, Studio>,
+    connection: ConnectionId,
+    schema: Option<String>,
+    data: bool,
+) -> Result<Option<SavedDatabaseScript>> {
+    if let Some(schema) = &schema {
+        crate::commands::catalog::bounded("a schema", schema, crate::commands::catalog::MAX_NAME_CHARS)?;
+    }
+    let files = Arc::clone(&studio.files);
+    let named = schema.clone().unwrap_or_else(|| "database".to_owned());
+    let chosen = off_the_window(move || {
+        let Some(chosen) =
+            app.dialog().file().add_filter("SQL scripts", &["sql"]).set_file_name(format!("{named}.sql")).blocking_save_file()
+        else {
+            return Ok(None);
+        };
+        let path = chosen.into_path().map_err(|e| StudioError::misuse(format!("[DESIGN] the path chosen is not a file's: {e}")))?;
+        files.choose(&path)?;
+        Ok(Some(path))
+    })
+    .await?;
+    let Some(path) = chosen else { return Ok(None) };
+    let shown = path.display().to_string();
+    let schemas: Vec<String> = schema.into_iter().collect();
+    let statements = blocking(&studio, move |m| m.script_database(connection, (&schemas, data), &path)).await?;
+    Ok(Some(SavedDatabaseScript { path: shown, statements }))
+}
+
 /// Saves `request`'s script, the definitions of its schema's objects
 /// chosen on `connection`, where the platform's dialog chooses, with the
 /// rows of its tables as it says, if it says (RULES.md D65): where, or

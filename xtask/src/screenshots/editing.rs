@@ -130,13 +130,18 @@ pub fn compare_rows_scene(scene: &Scene<'_>) -> Result<()> {
     scene.save_stacked("compare-rows", &[dialog, script])
 }
 
-/// Generate Script: the schema's objects, and its tables' rows as INSERTs.
+/// Generate Script: the schema's objects, and its tables' rows as INSERTs;
+/// then the schema's script as the server writes it.
 pub fn generate_scene(scene: &Scene<'_>) -> Result<()> {
     scene.select_row("DEMO")?;
     scene.click_text("[aria-label=\"Schema actions\"] button", "Generate Script…")?;
     scene.session.wait_for("ul[aria-label=\"Objects\"]")?;
     scene.click_text("[role=\"dialog\"] label", "as INSERT statements")?;
     scene.save_part("generate-script", DIALOG)?;
+    scene.click_exact("[role=\"dialog\"] .dialog-buttons button", "As the Server Writes It…")?;
+    scene.wait_text("[role=\"dialog\"]", "Passwords are never written")?;
+    scene.click_text("[role=\"dialog\"] label", "With the tables' rows")?;
+    scene.save_part("script-database", DIALOG)?;
     scene.escape()
 }
 

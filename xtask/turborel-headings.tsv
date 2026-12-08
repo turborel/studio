@@ -1,4 +1,4 @@
-# The headings of Turborel's manual at 654941acbeabf4065d4e25fc0dc9a9e4fae30aea, copied by `cargo xtask headings` (RULES.md D6).
+# The headings of Turborel's manual at c361187de7c95cf70cc3c0dcfac5a8509cf1a713, copied by `cargo xtask headings` (RULES.md D6).
 appendix/g-table-options.md	Appendix G: Table Options *(extension)*
 client/03-library.md	Connecting
 client/03-library.md	Timeouts
@@ -64,6 +64,8 @@ operator/12-stores.md	Dropping copies and sweeping
 operator/12-stores.md	Monitoring
 operator/14-cluster.md	Three kinds of node
 operator/14-cluster.md	Settings
+operator/14-cluster.md	Several ranges on one node
+operator/14-cluster.md	What a node shows
 sql/01-lexical.md	Comments
 sql/01-lexical.md	Key words
 sql/02-data-types.md	Data Types
@@ -81,6 +83,7 @@ sql/21-property-graphs.md	Functions
 sql/24-partitioning.md	Syntax
 sql/24-partitioning.md	The Information Schema
 sql/statements/alter-database.md	SYNOPSIS
+sql/statements/alter-range.md	DESCRIPTION
 sql/statements/alter-table.md	SYNOPSIS
 sql/statements/alter-user.md	SYNOPSIS
 sql/statements/create-database-copy.md	SYNOPSIS
@@ -104,6 +107,9 @@ sql/statements/grant.md	SYNOPSIS
 sql/statements/grant.md	Privileges on a schema's future objects
 sql/statements/insert.md	RULES
 sql/statements/prepare.md	DESCRIPTION
+sql/statements/script-database.md	SYNOPSIS
+sql/statements/script-database.md	DESCRIPTION
+sql/statements/script-database.md	RULES
 sql/statements/select.md	SYNOPSIS
 sql/statements/set-role.md	SET ROLE
 sql/statements/set-role.md	DESCRIPTION

@@ -99,6 +99,8 @@ fn each_view_names_its_columns() {
         View::RestorePoints,
         View::Replicas,
         View::OwnerRecovery,
+        View::ClusterNodes,
+        View::ClusterRanges,
         View::DatabaseCopies,
         View::Extensions,
         View::StatementStatistics,

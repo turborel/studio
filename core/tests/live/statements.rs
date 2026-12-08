@@ -445,3 +445,27 @@ pub fn a_38_digit_number_round_trips(live: &Live) {
     crate::run(&manager, id, "DROP TABLE WIDE CASCADE").unwrap();
     manager.close(id).unwrap();
 }
+
+/// [DESIGN] D91 [DOC sql/statements/script-database.md DESCRIPTION]: the
+/// owner's script of the server's database, as SCRIPT DATABASE WITH DATA
+/// gives it, is written to a file, each statement ended, a table and its
+/// rows among them; a user who is not the owner nor holds BACKUP is
+/// refused by the server.
+pub fn a_database_is_scripted(live: &Live) {
+    let (manager, _) = live.manager();
+    let id = live.owner(&manager);
+    manager.set_autocommit(id, true).unwrap();
+    crate::run(&manager, id, "CREATE TABLE SCRIPTED (N INTEGER PRIMARY KEY)").unwrap();
+    crate::run(&manager, id, "INSERT INTO SCRIPTED VALUES (7)").unwrap();
+    let dir = std::env::temp_dir().join(format!("studio-script-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("database.sql");
+    let written = manager.script_database(id, (&[], true), &path).unwrap();
+    let text = std::fs::read_to_string(&path).unwrap();
+    assert!(written > 0, "{text}");
+    assert!(text.contains("SCRIPTED") && text.contains("INSERT INTO"), "{text}");
+    assert!(text.lines().rfind(|l| !l.is_empty() && !l.starts_with("--")).is_some_and(|l| l.ends_with(';')), "{text}");
+    crate::run(&manager, id, "DROP TABLE SCRIPTED CASCADE").unwrap();
+    let _ = std::fs::remove_dir_all(&dir);
+    manager.close(id).unwrap();
+}

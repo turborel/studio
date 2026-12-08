@@ -146,6 +146,7 @@ const TESTS: &[(&str, Test)] = &[
     ("the_next_host_is_tried", connect::the_next_host_is_tried),
     ("the_application_is_named", connect::the_application_is_named),
     ("a_query_is_paged_through_its_cursor", statements::a_query_is_paged_through_its_cursor),
+    ("a_database_is_scripted", statements::a_database_is_scripted),
     ("declared_types_are_shown", statements::declared_types_are_shown),
     ("a_change_tells_its_rows_and_generated_values", statements::a_change_tells_its_rows_and_generated_values),
     ("a_failure_is_kept_whole", statements::a_failure_is_kept_whole),

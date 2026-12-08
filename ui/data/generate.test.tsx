@@ -1,8 +1,9 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, screen, within as inside } from "@testing-library/react";
 import { SchemaActions } from "../explorer/TableActions";
 import { catalogBackend, OBJECTS, opened, refused, settle, within } from "../test/catalog";
 import { DataDialog } from "./DataDialog";
 import { savedText, scriptedObjects } from "./GenerateDialog";
+import { scriptSaid } from "./ScriptDatabaseDialog";
 
 describe("a schema's script generated", () => {
   it("writes the definitions of the objects chosen, types first and routines last [DESIGN] D44", async () => {
@@ -92,5 +93,45 @@ describe("a schema's script generated", () => {
     expect(screen.queryByText(/Saved as/u)).toBeNull();
     expect(savedText({ path: "/a.sql", data: null })).toBe("Saved as /a.sql.");
     expect(savedText({ path: "/a.sql", data: { rows: 2, files: [] } })).toBe("Saved as /a.sql, with 2 rows.");
+  });
+
+  it("saves the database's script as the server writes it, of a schema from Generate Script, with rows if asked, the owner's or BACKUP's [DESIGN] D91 [DOC sql/statements/script-database.md DESCRIPTION]", async () => {
+    let fail = false;
+    const asked = catalogBackend({
+      save_database_script: () =>
+        fail
+          ? refused({ sqlcode: -551, sqlstate: "42501", message: "not the owner" })
+          : { path: "/data/ANN.sql", statements: 12 },
+    });
+    const store = await opened();
+    within(store, <DataDialog task={{ kind: "generate", connection: 1, schema: "ANN" }} />);
+    await settle();
+    fireEvent.click(screen.getByRole("button", { name: "As the Server Writes It…" }));
+    expect(store.current().dialog).toEqual({
+      kind: "data",
+      task: { kind: "scriptDatabase", connection: 1, schema: "ANN" },
+    });
+    cleanup();
+    within(store, <DataDialog task={{ kind: "scriptDatabase", connection: 1, schema: "ANN" }} />);
+    const dialog = inside(screen.getByRole("dialog", { name: "Script Schema ANN" }));
+    expect(dialog.getByText(/Passwords are never written/u)).toBeTruthy();
+    fireEvent.click(dialog.getByRole("checkbox", { name: "With the tables' rows, as INSERT statements" }));
+    await act(async () => {
+      fireEvent.click(dialog.getByRole("button", { name: "Save Script…" }));
+      await settle();
+    });
+    expect(asked.find((a) => a.command === "save_database_script")?.args).toEqual({
+      connection: 1,
+      schema: "ANN",
+      data: true,
+    });
+    expect(screen.getByText("Saved 12 statements as /data/ANN.sql.")).toBeTruthy();
+    fail = true;
+    await act(async () => {
+      fireEvent.click(dialog.getByRole("button", { name: "Save Script…" }));
+      await settle();
+    });
+    expect(screen.getByText("not the owner")).toBeTruthy();
+    expect(scriptSaid(null)).toBe("");
   });
 });

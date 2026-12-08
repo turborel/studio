@@ -330,6 +330,11 @@ describe("the explorer's menus", () => {
     expect(() => entry(openMenuOf(store, unsaved), "Copy URI")).toThrow();
     await choose(openMenuOf(store, unsaved), "Analyze Schema…");
     expect(store.current().dialog).toMatchObject({ kind: "analyzer", schema: "ANN" });
+    await choose(openMenuOf(store, unsaved), "Script Database…");
+    expect(store.current().dialog).toEqual({
+      kind: "data",
+      task: { kind: "scriptDatabase", connection: 1, schema: null },
+    });
   });
 
   it("write a connection's URI of its settings, with no password [DESIGN] D53", () => {

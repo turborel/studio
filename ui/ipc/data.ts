@@ -189,6 +189,22 @@ export function saveGeneratedScript(
   return invoke<SavedScript | null>("save_generated_script", { connection, request });
 }
 
+/**
+ * Saves the script SCRIPT DATABASE gives of `connection`'s database, of `schema` alone if given, the tables' rows as
+ * INSERTs if `data`, where the platform's dialog chooses: where and how many statements, or null if cancelled.
+ */
+export function saveDatabaseScript(
+  connection: number,
+  schema: string | null,
+  data: boolean,
+): Promise<{ readonly path: string; readonly statements: number } | null> {
+  return invoke<{ readonly path: string; readonly statements: number } | null>("save_database_script", {
+    connection,
+    schema,
+    data,
+  });
+}
+
 /** Cancels the import running on `connection`. */
 export function cancelImport(connection: number): Promise<void> {
   return invoke<undefined>("cancel_import", { connection });

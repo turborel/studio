@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Turborel Studio",
   "mainBinaryName": "turborel-studio",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "identifier": "com.turborel.studio",
   "build": {
     "frontendDist": "../dist",

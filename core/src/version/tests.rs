@@ -22,7 +22,7 @@ fn every_manifest_carries_the_workspace_version() {
     assert_eq!(package["version"], VERSION);
     let tauri: serde_json::Value = serde_json::from_str(&read("src-tauri/tauri.conf.json")).unwrap();
     assert_eq!(tauri["version"], VERSION);
-    assert_eq!(VERSION, "0.0.0");
+    assert_eq!(VERSION, "0.1.0");
 }
 
 /// [DESIGN] D10: the commit the About box names is the one every

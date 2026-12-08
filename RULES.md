@@ -43,7 +43,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D2 | The front end: React and TypeScript on Vite |
 | D3 | The platforms and the toolchains |
 | D4 | One command runs every check, before each commit and in CI on three platforms |
-| D5 | The version is the Turborel release's: 0.0.0 in the alpha |
+| D5 | The version is the Turborel release's: 0.1.0, Turborel's first |
 | D6 | Tests and code cite Turborel's documents by their headings |
 | D7 | Coverage floors, enforced in CI, that only rise |
 | D8 | Where these rules depart from the toolkits' conventions |
@@ -118,7 +118,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D76 | Activity: a server read each second on a connection of its own, kept an hour by a flight recorder in memory, drawn as a timeline, each second's sessions and statements behind it |
 | D77 | Who blocks whom and statements running long: drawn of the recorder's second, no query of their own, timed by the database's clock, acted on through the acts |
 | D78 | Activity's hot indexes and slower statements: INDEX_STATISTICS read each 5 seconds while recording, a heatmap of text and one hue; statements slowed 3 times told of what the recorder kept |
-| D79 | The replica group live: each member a node card, what changed between reads told in words, a node's ranges of its settings |
+| D79 | The replica group live: each member a node card, what changed between reads told in words |
 | D80 | Watch a Query: a result run again every few seconds through the guards, its first page compared |
 | D81 | The window minimised or hidden: told by the backend of the window's own state, beside the page's visibility |
 | D82 | What the window offers follows the session's standing: read of the server at connect and after SET ROLE, never a security boundary of its own |
@@ -130,6 +130,7 @@ Each is told in full in [§7](#7-the-decisions).
 | D88 | Where backups go, copies in a store, the cluster's nodes and a group made in place, each read of the server's own views and settings |
 | D89 | The acts of users, roles and privileges run on a session of their own |
 | D90 | A result across its transaction's end: its cursor closed with it and said so, Studio's own reads keeping it, its large objects held past a commit |
+| D91 | A database's script as the server writes it: SCRIPT DATABASE, each statement whole, saved to a file |
 
 ---
 
@@ -342,7 +343,7 @@ The tools named by "the formatter", "the linters", "the type checker" and
 
 | ID | Rule | Checked by |
 |---|---|---|
-| R-FMT-1 | Each file Studio writes (a model, saved connections, settings, the layout, the assistant's log) **shall** carry a format version of 1. During the alpha a format changes in place, and no reader of an older layout is kept; a file of another version is refused, saying so. | tests |
+| R-FMT-1 | Each file Studio writes (a model, saved connections, settings, the layout, the assistant's log) **shall** carry a format version of 1. Until the first release is published a format changes in place, and no reader of an older layout is kept; a file of another version is refused, saying so. | tests |
 | R-FMT-2 | Each format **shall** be described in the manual, with an example that Studio reads. | review |
 
 ### R-PLAT: platforms
@@ -478,10 +479,11 @@ The review checklist:
 - *Why:* one command, the same everywhere, is what a contributor runs
   and what CI holds them to.
 
-#### D5. The version is the Turborel release's: 0.0.0 in the alpha
+#### D5. The version is the Turborel release's: 0.1.0, Turborel's first
 
-- **Number:** the Turborel release Studio is made for, 0.0.0 in the
-  alpha, written once in the workspace's `Cargo.toml`;
+- **Number:** the Turborel release Studio is made for, the version of
+  the Turborel commit D10 pins, 0.1.0, Turborel's first release, written
+  once in the workspace's `Cargo.toml`;
   `package.json` and `tauri.conf.json` are held to it by a test.
 - **Tags:** exactly the server's release tag.
 - **Publishing:** nothing until the maintainers publish a release (VERSIONING.md).
@@ -555,7 +557,7 @@ The review checklist:
   an embedded database is given (D59), `turborel-aes`, `turborel-lz4`
   and `turborel-simd`, from
   github.com/turborel/turborel at commit
-  `654941acbeabf4065d4e25fc0dc9a9e4fae30aea` of `main`; BSD-2-Clause
+  `c361187de7c95cf70cc3c0dcfac5a8509cf1a713` of `main`; BSD-2-Clause
   Plus Patent.
 - **Not crates.io:** the 0.0.0 crates published there are frozen and
   never used.
@@ -2320,7 +2322,7 @@ The review checklist:
   query each 5 seconds beside the timeline's five each second, the other
   no query at all.
 
-#### D79. The replica group live: each member a node card, what changed between reads told in words, a node's ranges of its settings
+#### D79. The replica group live: each member a node card, what changed between reads told in words
 
 - **Its read:** the Replication tab reads REPLICAS as D57's other tabs
   read their views, on the user's own connection, at the monitor's
@@ -2342,11 +2344,9 @@ The review checklist:
   the time of its read. No motion.
 - **The table:** **Table** shows the rows as D57's table, each column of
   the view as the server gives it; **Nodes** the cards again.
-- **Ranges:** no view of the Information Schema tells how a database
-  spread over many nodes splits its data into ranges, their leaders, or
-  page masters, so the tab says only the ranges the node it is connected
-  to keeps or writes, of its CLUSTER settings (D88), naming no column a
-  server has not.
+- **Ranges:** a node of a cluster's ranges, their writers, state and
+  log groups, and the nodes it knows, are D88's, of CLUSTER_RANGES and
+  CLUSTER_NODES; this tab's cards are a replica group's members.
 - *Why:* an operator sees the group as it is and as it moves, a primary
   lost or a link down said in words that a screen reader reads too,
   with no more asked of the server than the table asked before.
@@ -2700,10 +2700,19 @@ The review checklist:
   owner's or OPERATOR's (`core/src/admin/stores.rs`,
   `[DOC operator/12-stores.md Copies]`).
 - **The cluster:** the node's CLUSTER.ROLE, LOG_NODES, PAGE_NODES,
-  RANGES and ADDRESS, read of SETTINGS each time the Replication tab
-  reads again, said in words: a log, page or compute node, the nodes it
-  knows and the ranges it keeps or writes (`[DOC operator/14-cluster.md
-  Settings]`). No view tells the nodes' state, so none is guessed.
+  RANGES, DEFAULT_RANGE and ADDRESS, read of SETTINGS each time the
+  Replication tab reads again, said in words: a log, page or compute
+  node, the nodes it knows, the ranges it keeps or writes, each a
+  database `RANGE_` and its number on a compute node, and the range a
+  session naming none enters, or of several and no default that such a
+  session is refused, 08T05 (`[DOC operator/14-cluster.md Settings]`,
+  `[DOC operator/14-cluster.md Several ranges on one node]`). Then
+  CLUSTER_RANGES, each range's state, writer and claim, log primary and
+  view, page node, positions and failed tries, and CLUSTER_NODES, each
+  node it knows, its kind, number, address, link and ranges, each as
+  D57's table while the database has the view; addresses NULL as the
+  server hides them from a holder of MONITOR or OPERATOR
+  (`[DOC operator/14-cluster.md What a node shows]`).
 - **Owner recovery:** OWNER_RECOVERY's row shown in the Replication tab.
 - **A group made in place:** of a database in no replica group, ALTER
   DATABASE REPLICATION MEMBERS of the members typed, which asks first as
@@ -2783,6 +2792,35 @@ The review checklist:
   embedded test of a grid across both; front end tests of a pinned grid
   across both, the bar's words, and a comparison cut short.
 
+
+#### D91. A database's script as the server writes it: SCRIPT DATABASE, each statement whole, saved to a file
+
+- **What:** **Script Database…** of an open connection's menu, and
+  **As the Server Writes It…** of Generate Script (D65) for its schema,
+  run SCRIPT DATABASE, of the schema or of every one, WITH DATA if the
+  tables' rows are asked for, and write the STATEMENT of each row it
+  gives, in order, ended by a semicolon, a blank line between, to a file
+  the platform's dialog chooses (`core/src/connections/script.rs`;
+  `[DOC sql/statements/script-database.md DESCRIPTION]`). A large
+  object's text is read whole. Run SQL File (D62) runs it back.
+- **Where:** a query of the user's own connection, kept within a grid's
+  transaction as Studio's other reads are (D90); of an embedded
+  database, run directly by its session, as it is not prepared.
+- **Standing:** the database owner's or a holder of BACKUP's (D82); the
+  dialog says so to another user, and the server refuses one all the
+  same.
+- **Not WITH DATA FILES:** the CSV files of D65 and Import already carry
+  rows file by file; the server's own files are `turborel`'s `\dump`.
+- **Beside D65:** Generate Script writes what Studio reads of each
+  object chosen; this writes what the server writes, every object, grant
+  and setting, each made by its owner, never a password.
+- *Why:* the server's script is the one its makers keep whole, in an
+  order that runs; Studio writes it as it comes rather than making its
+  own.
+- **Checked:** unit tests of the statement written and each row's line;
+  an embedded test of a database scripted WITH DATA and run back into a
+  new one by Run SQL File; front end tests of the dialog, its standing,
+  the menu item and Generate Script's button.
 ---
 
 ## 8. References

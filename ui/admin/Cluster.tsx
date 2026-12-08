@@ -3,9 +3,14 @@
  * recovery, and a database served alone made a group in place (RULES.md
  * D88). A cluster's nodes are told by node settings, read of SETTINGS:
  * this node's kind, log, page or compute, the log nodes and page nodes it
- * knows, and the ranges it keeps or writes
+ * knows, the ranges it keeps or writes, each a database of its own on a
+ * compute node, and the one a session naming none enters
  * ([DOC operator/14-cluster.md Three kinds of node],
- * [DOC operator/14-cluster.md Settings]). OWNER_RECOVERY says where a
+ * [DOC operator/14-cluster.md Settings],
+ * [DOC operator/14-cluster.md Several ranges on one node]); and by the
+ * views CLUSTER_NODES and CLUSTER_RANGES, of the nodes it knows and the
+ * ranges it holds, as it knows them
+ * ([DOC operator/14-cluster.md What a node shows]). OWNER_RECOVERY says where a
  * recovery of the owner's password stands
  * ([DOC operator/09-replication.md Where a recovery stands]). ALTER
  * DATABASE REPLICATION MEMBERS makes a database served alone a group of
@@ -25,7 +30,7 @@ import { type Read, RowsTable, useView } from "./views";
 const KINDS: Readonly<Record<string, string>> = {
   LOG: "a log node, keeping every range's log with the other log nodes",
   PAGES: "a page node, keeping the pages of its ranges in a store",
-  COMPUTE: "a compute node, keeping nothing of its own, writing one range and serving its clients",
+  COMPUTE: "a compute node, keeping nothing of its own, writing its ranges and serving their clients",
 };
 
 /** `list`'s entries, by commas, of a setting's value; none of an empty one. */
@@ -34,6 +39,20 @@ function entries(list: string | null): readonly string[] {
     .split(",")
     .map((e) => e.trim())
     .filter((e) => e !== "");
+}
+
+/**
+ * The range a session naming no range and no database enters, in words: CLUSTER.DEFAULT_RANGE's, or of 0, the one
+ * range of `ranges`, else none, such a session refused with SQLSTATE 08T05.
+ */
+function defaultSaid(setting: string | null, ranges: readonly string[]): string {
+  const named = (setting ?? "0").trim();
+  if (named !== "" && named !== "0") {
+    return `A session naming no range enters range ${named}.`;
+  }
+  return ranges.length === 1
+    ? `A session naming no range enters range ${ranges[0] ?? ""}, its only one.`
+    : "It has no default range: a session naming no range is refused with SQLSTATE 08T05.";
 }
 
 /** The cluster this node is of, in words, of the settings `read`: none if it is in none. */
@@ -54,7 +73,13 @@ export function clusterSaid(read: Read): readonly string[] | null {
   }
   const ranges = entries(settingOf(read, "CLUSTER.RANGES"));
   if (ranges.length > 0) {
-    said.push(role === "COMPUTE" ? `It writes range ${ranges.join(", ")}.` : `It keeps ranges ${ranges.join(", ")}.`);
+    const named = `range${ranges.length === 1 ? "" : "s"} ${ranges.join(", ")}`;
+    said.push(
+      role === "COMPUTE" ? `It writes ${named}, each the database RANGE_ and its number.` : `It keeps ${named}.`,
+    );
+  }
+  if (role === "COMPUTE" && ranges.length > 0) {
+    said.push(defaultSaid(settingOf(read, "CLUSTER.DEFAULT_RANGE"), ranges));
   }
   const address = settingOf(read, "CLUSTER.ADDRESS");
   if (address !== null && address.trim() !== "") {
@@ -72,14 +97,32 @@ export function Cluster({ connection, tick }: { readonly connection: number; rea
       {said === null ? (
         <p className="hint">This node is in no cluster: CLUSTER.ROLE is NONE.</p>
       ) : (
-        <ul className="cluster-roles" aria-label="This node in its cluster">
-          {said.map((s) => (
-            <li key={s}>{s}</li>
-          ))}
-        </ul>
+        <>
+          <ul className="cluster-roles" aria-label="This node in its cluster">
+            {said.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
+          <Shown connection={connection} tick={tick} view="clusterRanges" label="Ranges" />
+          <Shown connection={connection} tick={tick} view="clusterNodes" label="Nodes" />
+        </>
       )}
     </section>
   );
+}
+
+/** The rows of `view`, a view of the cluster, as a table labelled `label`, while the database has it. */
+function Shown(props: {
+  readonly connection: number;
+  readonly tick: number;
+  readonly view: "clusterRanges" | "clusterNodes";
+  readonly label: string;
+}) {
+  const read = useView(props.connection, props.view, props.tick);
+  if (typeof read === "object" && read?.absent === true) {
+    return null;
+  }
+  return <RowsTable read={read} label={props.label} />;
 }
 
 /** The latest owner recovery staged on `connection`'s member, read again as `tick` changes. */

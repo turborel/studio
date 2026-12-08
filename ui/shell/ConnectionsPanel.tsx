@@ -98,6 +98,13 @@ export function openMenuOf(store: Store, connection: OpenConnection): MenuItem[]
         show(store, { kind: "data", task: { kind: "runSqlFile", connection: connection.id } });
       },
     },
+    {
+      label: "Script Database…",
+      icon: "runScript",
+      run: () => {
+        show(store, { kind: "data", task: { kind: "scriptDatabase", connection: connection.id, schema: null } });
+      },
+    },
     { label: "Refresh Catalog", icon: "reconnect", run: () => loadSchemas(store, connection.id) },
     {
       label: "Analyze Schema…",
