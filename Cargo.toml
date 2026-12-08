@@ -31,7 +31,7 @@ turborel-lz4 = { git = "https://github.com/turborel/turborel", rev = "654941acbe
 turborel-simd = { git = "https://github.com/turborel/turborel", rev = "654941acbeabf4065d4e25fc0dc9a9e4fae30aea" }
 # The IPC's and the files' encoding (RULES.md D17).
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = { version = "=1.0.154", features = ["raw_value"] }
+serde_json = { version = "=1.0.157", features = ["raw_value"] }
 # Excel sheets imported (RULES.md D63): calamine, pure Rust, MIT, read
 # through its cell reader, a row at a time.
 calamine = { version = "=0.39.0", default-features = false }
