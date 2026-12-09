@@ -2558,10 +2558,12 @@ The review checklist:
   `std`, `CFPreferences`, `CFString` and `CFNumber`, for macOS's managed
   preferences, in place of `plist`, which read the files macOS keeps
   them in and could not tell a forced value from the user's;
-  `windows-registry` 0.6.1, MIT or Apache-2.0, Microsoft's own of the
-  windows-rs project, for the registry. Each is the version Tauri
-  already takes, so the tree gains nothing; approved on 2026-12-02
-  (R-DEP-1).
+  `windows-registry` 0.100.0, MIT or Apache-2.0, Microsoft's own of the
+  windows-rs project, for the registry. The macOS crates are the
+  versions Tauri already takes; `windows-registry` 0.100.0 brings
+  `windows-link`, `windows-result` and `windows-strings` 0.100.0 of the
+  same project beside the 0.6 line Tauri takes, on Windows alone;
+  approved on 2026-12-02 (R-DEP-1), moved to 0.100.0 on 2026-12-09.
 - **Keys,** each named for what it controls, true or absent allowing it
   and false locking it off: `adminActs`, the administration acts;
   `resultExport`, exporting and copying a result's rows;
