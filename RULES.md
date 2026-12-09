@@ -571,8 +571,8 @@ The review checklist:
 
 #### D11. React 19
 
-- **Chosen:** `react` and `react-dom` 19.3.1, `@types/react` and
-  `@types/react-dom` 19.3.0; MIT.
+- **Chosen:** `react` and `react-dom` 19.3.1, `@types/react` 19.3.1
+  and `@types/react-dom` 19.3.0; MIT.
 - **Readiness:** React 19.3 is a stable release its makers support; 18
   has had no release since 18.3.1, while their fixes come to the 19
   lines.
