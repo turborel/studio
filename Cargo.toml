@@ -55,7 +55,7 @@ zbus-secret-service-keyring-store = { version = "=1.0.1", features = ["crypto-ru
 # windows-registry, MIT or Apache-2.0, Microsoft's own, for Windows's
 # registry. Both the versions Tauri already takes.
 objc2-core-foundation = { version = "=0.3.2", default-features = false, features = ["std", "CFPreferences", "CFString", "CFNumber"] }
-windows-registry = "=0.6.1"
+windows-registry = "=0.100.0"
 # The assistant's calls of its model (RULES.md D55): HTTP on rustls, its
 # crypto aws-lc-rs and its roots the platform's, as reqwest's rustls
 # feature gives; blocking, as the backend's work runs on threads of its
