@@ -41,7 +41,7 @@ zip = { version = "=9.8.1", default-features = false, features = ["deflate"] }
 # aws-lc-rs rustls already builds on.
 aws-lc-rs = "=1.18.2"
 # The live tests' certificates (RULES.md D27), on aws-lc-rs, never ring.
-rcgen = { version = "=0.14.10", default-features = false, features = ["aws_lc_rs", "crypto", "pem"] }
+rcgen = { version = "=0.14.12", default-features = false, features = ["aws_lc_rs", "crypto", "pem"] }
 # The operating system's keychain (RULES.md D16): keyring-core, and each
 # platform's own store, as the keyring crate's makers advise an
 # application to link them.
